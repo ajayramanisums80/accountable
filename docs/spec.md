@@ -137,12 +137,13 @@ Landing screen showing the full sales picture at a glance:
      - **Line Chart**: Monthly **Deals Won** (count) or cumulative/monthly trend over the last 12 months (`Cerulean #118AB2`). *(Displayed either as a paired dual-panel chart card or two distinct dedicated charts—a bar chart and a line chart—so both required chart types are unmistakably present and clear.)*
    - **Sales Funnel / Pipeline Visual**:
      - Visual stage funnel showing each stage (`New`, `Qualified`, `Proposal`, `Negotiation`, `Won`) with deal count and total value (`$`), using brand sequence: Sea Green `#06D6A0`, Marigold `#FFC145`, Coral `#F78C6B`, Cerulean `#118AB2`, plus Raspberry `#EF476F` where appropriate.
-3. **Action & Activity Row (2 panels)**:
+3. **Action & Activity Row (50/50 symmetric equal-height cards with vertical scroll)**:
+   - Both **Open Follow-ups** and **Recent Activity** panels share an exact `50/50` split aligned with the top Bento row and a fixed matching height with a pinned header and an inner vertically scrollable list (`overflow-y: auto`), so larger backlogs never break layout symmetry.
    - **Open Follow-ups (All Upcoming & Overdue)**:
-     - Lists *all* open follow-ups sorted overdue-first, then earliest `follow_up_date` first.
-     - Each item shows checkbox/button to mark **Done** directly from the dashboard, activity type (`Call`/`Email`/`Note`), description, linked Contact or Deal link, and due badge (`Overdue` in Raspberry with white text if `< today`; `Due today` / date in Midnight/Cerulean if `>= today`).
+     - Lists *all* open follow-ups grouped into `Overdue` and `Upcoming` (overdue first, then earliest `follow_up_date` first).
+     - Each item shows a checkbox/button to mark **Done** directly from the dashboard, activity type (`Call`/`Email`/`Note`), description, linked Contact or Deal link, and due badge (`Overdue` in Raspberry with white text if `< today`; `Due today` / date in Midnight/Cerulean if `>= today`).
    - **Recent Activity**:
-     - Latest ~10–15 activities across all records (including automatic `Moved from X to Y` entries), newest first, with links to the associated Deal/Contact.
+     - Latest activities across all records (including automatic `Moved from X to Y` entries), newest first, with links to the associated Deal/Contact.
 - **Empty states**: Each chart and list panel handles zero-data gracefully (e.g., `"No won deals in the last 12 months"`, `"No open follow-ups"` with link to Contacts/Deals).
 
 #### Section 2: Organizations (`/organizations` and `/organizations/:id`)
