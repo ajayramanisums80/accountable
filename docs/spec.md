@@ -235,23 +235,25 @@ accountable/
 │   └── run-dev.mjs           # Cross-platform runner starting backend + frontend cleanly
 ├── backend/
 │   ├── app/
-│   │   ├── main.py           # FastAPI app, CORS, lifespan DB init/seed check
+│   │   ├── main.py           # FastAPI app, CORS, GET /api/health, lifespan DB init/seed check
 │   │   ├── config.py         # DB path resolution (ACCOUNTABLE_DB_PATH or data/accountable.db)
+│   │   ├── schemas.py        # Pydantic request/response models & validation
 │   │   ├── db/
-│   │   │   ├── engine.py     # SQLAlchemy Core engine
+│   │   │   ├── engine.py     # SQLAlchemy Core engine + SQLite pragmas
 │   │   │   ├── tables.py     # SQLAlchemy Core MetaData & Table definitions + indexes
 │   │   │   └── seed.py       # Realistic generic B2B sample data + idempotent/reset seeder
-│   │   ├── schemas/          # Pydantic request/response models & validation
-│   │   └── routers/          # organizations, contacts, deals, activities, dashboard
+│   │   └── routers/          # dashboard, organizations, contacts, deals, activities (SQLAlchemy Core queries + rules)
 │   └── tests/                # pytest API & business-rule tests
 ├── frontend/
 │   ├── package.json          # React 19, Vite, TS, TanStack Table, Recharts, dnd-kit, Lucide, @fontsource
 │   ├── index.html
 │   └── src/
-│       ├── api/              # Typed fetch client for /api/*
-│       ├── components/       # TopNav, DataTable, Modals, Timeline, Badges, EmptyState
+│       ├── types.ts          # API & domain interfaces
+│       ├── api.ts            # Typed fetch client for /api/*
+│       ├── utils.ts          # formatCurrency ($12,500), local YYYY-MM-DD/overdue helpers, stage config
+│       ├── styles/           # tokens.css & global.css
+│       ├── components/       # Layout, ui (badges/empty states/confirm modal), DataTable, ActivityTimeline, FormModals
 │       ├── pages/            # Dashboard, Organizations, Contacts, Deals, Pipeline, Detail pages
-│       ├── utils/            # formatCurrency ($12,500), date/overdue helpers
 │       └── test/             # Vitest unit/component tests
 └── e2e/
     ├── playwright.config.ts  # Starts isolated backend+frontend on test ports + temp DB, uses Chrome
