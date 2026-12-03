@@ -1,0 +1,331 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+
+import { api } from "../api";
+import { ActivityTimeline } from "../components/ActivityTimeline";
+import {
+  ActivityModal,
+  ContactModal,
+  DealModal,
+  OrganizationModal,
+} from "../components/FormModals";
+import { Layout } from "../components/Layout";
+import {
+  ConfirmDeleteModal,
+  ContactStatusBadge,
+  EmptyState,
+  StageBadge,
+} from "../components/ui";
+import type { Activity, Contact, Organization, OrganizationDetail } from "../types";
+import { formatCurrency, isSafeHttpUrl } from "../utils";
+
+export function OrganizationDetailPage() {
+  const { id } = useParams();
+  const orgId = Number(id);
+  const navigate = useNavigate();
+
+  const [detail, setDetail] = useState<OrganizationDetail | null>(null);
+  const [allOrgs, setAllOrgs] = useState<Organization[]>([]);
+  const [allContacts, setAllContacts] = useState<Contact[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [editingOrg, setEditingOrg] = useState(false);
+  const [deletingOrg, setDeletingOrg] = useState(false);
+  const [addingContact, setAddingContact] = useState(false);
+  const [addingDeal, setAddingDeal] = useState(false);
+  const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
+  const [deletingActivity, setDeletingActivity] = useState<Activity | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      setError(null);
+      const [orgDetail, orgs, contacts] = await Promise.all([
+        api.organizations.get(orgId),
+        api.organizations.list(),
+        api.contacts.list(),
+      ]);
+      setDetail(orgDetail);
+      setAllOrgs(orgs);
+      setAllContacts(contacts);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load organization.");
+    } finally {
+      setLoading(false);
+    }
+  }, [orgId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (loading && !detail) {
+    return (
+      <Layout>
+        <div className="card">Loading organization...</div>
+      </Layout>
+    );
+  }
+
+  if (!detail) {
+    return (
+      <Layout>
+        <div className="error-banner">{error || "Organization not found."}</div>
+        <Link to="/organizations" className="btn btn-secondary">
+          Back to organizations
+        </Link>
+      </Layout>
+    );
+  }
+
+  const { organization, contacts, deals, timeline } = detail;
+
+  return (
+    <Layout>
+      <div className="page-head">
+        <div>
+          <div style={{ marginBottom: 6 }}>
+            <Link to="/organizations" className="inline-link">
+              Organizations
+            </Link>
+            {" / "}
+            <span>{organization.name}</span>
+          </div>
+          <h1 className="page-title">{organization.name}</h1>
+          {organization.industry ? <p className="page-subtitle">{organization.industry}</p> : null}
+        </div>
+        <div className="row-actions">
+          <button type="button" className="btn btn-secondary" onClick={() => setEditingOrg(true)}>
+            Edit
+          </button>
+          <button type="button" className="btn btn-danger" onClick={() => setDeletingOrg(true)}>
+            Delete
+          </button>
+        </div>
+      </div>
+
+      {error ? <div className="error-banner">{error}</div> : null}
+
+      <div className="card" style={{ marginBottom: 16 }}>
+        <div className="meta-grid" style={{ marginTop: 0 }}>
+          <div className="meta-tile">
+            <div className="meta-label">Website</div>
+            <div className="meta-val">
+              {isSafeHttpUrl(organization.website) ? (
+                <a
+                  href={organization.website!}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-link"
+                >
+                  {organization.website}
+                </a>
+              ) : (
+                "—"
+              )}
+            </div>
+          </div>
+          <div className="meta-tile">
+            <div className="meta-label">Contacts</div>
+            <div className="meta-val mono">{contacts.length}</div>
+          </div>
+          <div className="meta-tile">
+            <div className="meta-label">Open deals value</div>
+            <div className="meta-val mono">{formatCurrency(organization.open_deals_value)}</div>
+          </div>
+        </div>
+        {organization.notes ? (
+          <p style={{ margin: "14px 0 0", color: "var(--ink-muted)" }}>{organization.notes}</p>
+        ) : null}
+      </div>
+
+      <div className="detail-grid">
+        <div className="detail-stack">
+          <section className="card">
+            <div className="section-head">
+              <h2 className="section-title">Contacts</h2>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => setAddingContact(true)}
+              >
+                Add contact
+              </button>
+            </div>
+            {contacts.length === 0 ? (
+              <EmptyState
+                title="No contacts linked"
+                description="Add a contact directly to this organization."
+              />
+            ) : (
+              <div className="fu-list">
+                {contacts.map((c) => (
+                  <div key={c.id} className="fu-row">
+                    <div>
+                      <Link to={`/contacts/${c.id}`} className="entity-link">
+                        {c.name}
+                      </Link>
+                      <div className="fu-meta">
+                        {c.job_title ? `${c.job_title} · ` : ""}
+                        {c.email}
+                      </div>
+                    </div>
+                    <ContactStatusBadge status={c.status} />
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="card">
+            <div className="section-head">
+              <h2 className="section-title">Deals</h2>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => setAddingDeal(true)}
+                disabled={contacts.length === 0}
+                title={contacts.length === 0 ? "Add a contact first" : undefined}
+              >
+                Add deal
+              </button>
+            </div>
+            {deals.length === 0 ? (
+              <EmptyState
+                title="No deals linked"
+                description={
+                  contacts.length === 0
+                    ? "Add a contact first, then create a deal for this organization."
+                    : "Create a deal linked to this organization."
+                }
+              />
+            ) : (
+              <div className="fu-list">
+                {deals.map((d) => (
+                  <div key={d.id} className={`fu-row${d.is_overdue ? " overdue" : ""}`}>
+                    <div>
+                      <Link to={`/deals/${d.id}`} className="entity-link">
+                        {d.name}
+                      </Link>
+                      <div className="fu-meta mono">
+                        Close {d.close_date} · {d.probability}%
+                      </div>
+                    </div>
+                    <div className="row-actions" style={{ alignItems: "center" }}>
+                      {d.is_overdue ? <span className="pill pill-alert">Overdue</span> : null}
+                      <StageBadge stage={d.stage} />
+                      <span className="mono" style={{ fontWeight: 600 }}>
+                        {formatCurrency(d.value)}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+
+        <section className="card">
+          <div className="section-head">
+            <h2 className="section-title">Rolled-up activity timeline</h2>
+          </div>
+          <ActivityTimeline
+            activities={timeline}
+            showSourceChip
+            onToggleFollowUp={async (act) => {
+              await api.activities.update(act.id, { follow_up_done: !act.follow_up_done });
+              await load();
+            }}
+            onEdit={(act) => setEditingActivity(act)}
+            onDelete={(act) => setDeletingActivity(act)}
+          />
+        </section>
+      </div>
+
+      {editingOrg ? (
+        <OrganizationModal
+          initial={organization}
+          onClose={() => setEditingOrg(false)}
+          onSave={async (input) => {
+            await api.organizations.update(orgId, input);
+            await load();
+          }}
+        />
+      ) : null}
+
+      {deletingOrg ? (
+        <ConfirmDeleteModal
+          title={`Delete ${organization.name}`}
+          message={`Deleting this organization will unlink ${contacts.length} contact(s) and ${deals.length} deal(s) (they will remain without an organization).`}
+          busy={busy}
+          onCancel={() => setDeletingOrg(false)}
+          onConfirm={async () => {
+            setBusy(true);
+            try {
+              await api.organizations.remove(orgId);
+              navigate("/organizations");
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+      ) : null}
+
+      {addingContact ? (
+        <ContactModal
+          defaultOrganizationId={orgId}
+          organizations={allOrgs}
+          onClose={() => setAddingContact(false)}
+          onSave={async (input) => {
+            await api.contacts.create(input);
+            await load();
+          }}
+        />
+      ) : null}
+
+      {addingDeal ? (
+        <DealModal
+          defaultOrganizationId={orgId}
+          organizations={allOrgs}
+          contacts={allContacts}
+          onClose={() => setAddingDeal(false)}
+          onSave={async (input) => {
+            await api.deals.create(input);
+            await load();
+          }}
+        />
+      ) : null}
+
+      {editingActivity ? (
+        <ActivityModal
+          initial={editingActivity}
+          onClose={() => setEditingActivity(null)}
+          onSave={async (input) => {
+            await api.activities.update(editingActivity.id, input);
+            await load();
+          }}
+        />
+      ) : null}
+
+      {deletingActivity ? (
+        <ConfirmDeleteModal
+          title="Delete activity"
+          message="Deleting this activity will remove it permanently."
+          busy={busy}
+          onCancel={() => setDeletingActivity(null)}
+          onConfirm={async () => {
+            setBusy(true);
+            try {
+              await api.activities.remove(deletingActivity.id);
+              setDeletingActivity(null);
+              await load();
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+      ) : null}
+    </Layout>
+  );
+}

@@ -1,0 +1,39 @@
+:root {
+  --bg-page: #F0F4F5;
+  --bg-card: #FFFFFF;
+  --bg-alt: #F6F9FA;
+  --bg-overdue: #FFF1F4;
+
+  --ink: #073B4C;
+  --ink-muted: #496A75;
+  --ink-subtle: #6E8C96;
+
+  --sea: #06D6A0;
+  --sea-text: #047857;
+  --sea-soft: #E1FAF3;
+
+  --marigold: #FFC145;
+  --marigold-text: #8F5E00;
+  --marigold-soft: #FFF5DD;
+
+  --coral: #F78C6B;
+  --coral-text: #B4421F;
+  --coral-soft: #FFEBE5;
+
+  --cerulean: #118AB2;
+  --cerulean-soft: #E3F3F8;
+
+  --raspberry: #EF476F;
+  --slate-soft: #E8EEF0;
+
+  --shadow: 0 3px 14px rgba(7, 59, 76, 0.05);
+  --shadow-lg: 0 14px 36px rgba(7, 59, 76, 0.14);
+
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+
+  --font-sans: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}

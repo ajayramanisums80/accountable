@@ -1,0 +1,19 @@
+{
+  "name": "accountable",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "node scripts/run-dev.mjs",
+    "seed": "uv run python -m backend.app.db.seed --reset",
+    "test:backend": "uv run pytest",
+    "test:frontend": "npm --workspace=frontend test",
+    "test:e2e": "npx playwright test -c e2e/playwright.config.ts",
+    "test": "npm run test:backend && npm run test:frontend && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.50.0"
+  }
+}
