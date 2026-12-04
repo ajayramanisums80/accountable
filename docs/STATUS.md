@@ -49,6 +49,9 @@
   - Rewrote `docs/spec.md` as the single authoritative product specification as it stands today (incorporating the problem statement without delegating authority to `intent.md`).
   - Updated `AGENTS.md` to direct reading `docs/spec.md` first and storing per-change `intent.md` / `plan.md` under `docs/changes/<branch name>/` (reading only the current change's folder).
   - Updated `docs/REVIEW.md` to explicitly flag any code or behavior not described in `docs/spec.md`.
+- **Coding Standards Wiring (`main`)**:
+  - Added `docs/STANDARDS.md` to `AGENTS.md` (`## Where to find things`).
+  - Updated `docs/REVIEW.md` (`## Passes`) to check changes against `docs/STANDARDS.md`.
 
 ## Next
 - Start future changes on feature branches with `docs/changes/<branch name>/intent.md` and `plan.md`, keeping `docs/spec.md` updated as the source of truth.
