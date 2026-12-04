@@ -263,7 +263,7 @@ export function DashboardPage() {
                 }
               />
             ) : (
-              <div style={{ width: "100%", height: 240 }}>
+              <div style={{ width: "100%", height: 220 }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <ComposedChart
                     data={data.monthly_won}
@@ -303,11 +303,11 @@ export function DashboardPage() {
                     />
                     <Line
                       yAxisId="cnt"
-                      type="monotone"
+                      type="linear"
                       dataKey="deals_won"
                       stroke="#118AB2"
                       strokeWidth={2.75}
-                      dot={{ r: 4, fill: "#FFFFFF", stroke: "#118AB2", strokeWidth: 2 }}
+                      dot={{ r: 4.5, fill: "#FFFFFF", stroke: "#118AB2", strokeWidth: 2.5 }}
                     />
                   </ComposedChart>
                 </ResponsiveContainer>
@@ -388,6 +388,11 @@ export function DashboardPage() {
                   <h2 className="chart-title">Recent activity</h2>
                   <p className="chart-sub">Calls, emails, notes, and stage moves</p>
                 </div>
+                {data.recent_activity.length > 0 ? (
+                  <span className="pill pill-sea mono">
+                    {data.recent_activity.length} latest
+                  </span>
+                ) : null}
               </div>
 
               <div className="card-scroll-body">
@@ -407,30 +412,29 @@ export function DashboardPage() {
                     }
                   />
                 ) : (
-                  <div className="fu-list">
+                  <div className="act-list">
                     {data.recent_activity.map((item) => (
-                      <div key={item.id} className="fu-row" style={{ alignItems: "flex-start" }}>
+                      <div key={item.id} className="act-row">
                         <div style={{ minWidth: 0, flex: 1 }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                            <ActivityKindBadge kind={item.kind} />
-                            <span className="mono" style={{ fontSize: 11, color: "var(--ink-muted)" }}>
-                              {formatTimestamp(item.occurred_at)}
-                            </span>
-                          </div>
-                          <div className="fu-title" style={{ fontWeight: 500 }}>
-                            {item.description}
-                          </div>
-                          <div className="fu-meta">
-                            {item.deal_id ? (
-                              <Link to={`/deals/${item.deal_id}`} className="inline-link">
-                                Deal: {item.deal_name}
-                              </Link>
-                            ) : item.contact_id ? (
-                              <Link to={`/contacts/${item.contact_id}`} className="inline-link">
-                                Contact: {item.contact_name}
-                              </Link>
-                            ) : null}
-                          </div>
+                          <div className="act-title">{item.description}</div>
+                          {item.deal_id ? (
+                            <Link to={`/deals/${item.deal_id}`} className="act-link">
+                              Deal: {item.deal_name}
+                            </Link>
+                          ) : item.contact_id ? (
+                            <Link to={`/contacts/${item.contact_id}`} className="act-link">
+                              Contact: {item.contact_name}
+                            </Link>
+                          ) : null}
+                        </div>
+                        <div className="act-meta-col">
+                          <ActivityKindBadge kind={item.kind} />
+                          <span
+                            className="mono"
+                            style={{ fontSize: 11, color: "var(--ink-muted)", whiteSpace: "nowrap" }}
+                          >
+                            {formatTimestamp(item.occurred_at)}
+                          </span>
                         </div>
                       </div>
                     ))}

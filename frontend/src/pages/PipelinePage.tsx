@@ -68,36 +68,38 @@ function PipelineCard({
         isOverlay ? " pcard-overlay" : ""
       }`}
     >
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 6 }}>
-        <Link
-          to={`/deals/${deal.id}`}
-          className="pcard-title entity-link"
-        >
-          {deal.name}
-        </Link>
-        {deal.is_overdue ? (
-          <span className="pill pill-alert" style={{ fontSize: 10, padding: "2px 6px" }}>
-            Overdue
-          </span>
-        ) : null}
-      </div>
+      <Link to={`/deals/${deal.id}`} className="pcard-title entity-link">
+        {deal.name}
+      </Link>
 
       <div className="pcard-org">{deal.organization_name || "Unassigned"}</div>
 
       <div className="pcard-bottom mono">
         <span className="pcard-val">{formatCurrency(deal.value)}</span>
-        <span style={{ color: "var(--ink-muted)" }}>{formatPercent(deal.probability)}</span>
+        {deal.stage === "Won" ? (
+          <span className="pill pill-sea mono" style={{ fontSize: 10.5, padding: "2px 7px" }}>
+            {formatPercent(deal.probability)}
+          </span>
+        ) : (
+          <span style={{ color: "var(--ink-muted)" }}>{formatPercent(deal.probability)}</span>
+        )}
       </div>
 
-      <div
-        className="mono"
-        style={{
-          fontSize: 10.5,
-          color: deal.is_overdue ? "var(--raspberry)" : "var(--ink-subtle)",
-          fontWeight: deal.is_overdue ? 600 : 400,
-        }}
-      >
-        {formatShortDate(deal.close_date)}
+      <div className="pcard-bottom mono">
+        <span
+          style={{
+            fontSize: 10.5,
+            color: deal.is_overdue ? "var(--ink)" : "var(--ink-subtle)",
+            fontWeight: deal.is_overdue ? 500 : 400,
+          }}
+        >
+          {formatShortDate(deal.close_date)}
+        </span>
+        {deal.is_overdue ? (
+          <span className="pill pill-alert" style={{ fontSize: 10, padding: "2px 6px" }}>
+            Overdue
+          </span>
+        ) : null}
       </div>
     </div>
   );
@@ -132,7 +134,12 @@ function StageColumn({
       <div>
         <div className="track-bar" style={{ background: STAGE_META[stage].color }} />
         <div className="track-top">
-          <span className="track-name">{stage}</span>
+          <span className="track-name">
+            {stage}{" "}
+            <span className="mono" style={{ color: "var(--ink-muted)", fontWeight: 500 }}>
+              {deals.length}
+            </span>
+          </span>
           <button
             type="button"
             className="track-add"
@@ -140,20 +147,13 @@ function StageColumn({
             title={`Add deal to ${stage}`}
             onClick={() => onAddDeal(stage)}
           >
-            <Plus size={14} strokeWidth={2.5} />
+            <Plus size={13} strokeWidth={2.5} />
           </button>
         </div>
         <div className="track-sum mono">
-          <span>{deals.length} deals</span>
           <strong>{formatCurrency(totalValue)}</strong>
+          <span>{isOpen ? `Exp. ${formatCurrency(expValue)}` : "Closed"}</span>
         </div>
-        {isOpen ? (
-          <div className="track-exp mono">Exp. {formatCurrency(expValue)}</div>
-        ) : (
-          <div className="track-exp mono" style={{ visibility: "hidden" }}>
-            Exp. $0
-          </div>
-        )}
       </div>
 
       <SortableContext items={deals.map((d) => d.id)} strategy={verticalListSortingStrategy}>

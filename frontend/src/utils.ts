@@ -22,7 +22,7 @@ export const STAGE_META: Record<
   Proposal: { defaultProbability: 50, color: "#F78C6B", pillClass: "pill-coral" },
   Negotiation: { defaultProbability: 75, color: "#118AB2", pillClass: "pill-cerulean" },
   Won: { defaultProbability: 100, color: "#047857", pillClass: "pill-sea" },
-  Lost: { defaultProbability: 0, color: "#6E8C96", pillClass: "pill-neutral" },
+  Lost: { defaultProbability: 0, color: "#EF476F", pillClass: "pill-neutral" },
 };
 
 export const CONTACT_STATUS_META: Record<ContactStatus, { label: string; pillClass: string }> = {

@@ -49,13 +49,11 @@ textarea:focus-visible {
 }
 
 .topbar-wrap {
-  background: var(--bg-card);
-  box-shadow: var(--shadow);
+  padding-top: 14px;
 }
 
 .topbar {
   max-width: 1248px;
-  height: 56px;
   margin: 0 auto;
   padding: 0 16px;
   display: grid;
@@ -84,9 +82,10 @@ textarea:focus-visible {
 }
 
 .seg-nav {
-  background: var(--bg-page);
-  padding: 4px;
+  background: var(--bg-card);
+  padding: 5px;
   border-radius: 999px;
+  box-shadow: var(--shadow);
   display: flex;
   align-items: center;
   gap: 4px;
@@ -485,7 +484,11 @@ textarea:focus-visible {
   font-size: 12px;
   font-weight: 700;
   color: var(--ink-muted);
-  margin: 10px 0 6px;
+  margin: 12px 0 8px;
+}
+
+.group-label:first-child {
+  margin-top: 0;
 }
 
 .fu-list {
@@ -516,8 +519,8 @@ textarea:focus-visible {
 }
 
 .fu-check-btn {
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
   border-radius: 999px;
   border: none;
   background: var(--bg-card);
@@ -528,11 +531,66 @@ textarea:focus-visible {
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
+  padding: 0;
 }
 
-.fu-check-btn:hover {
+.fu-check-btn svg {
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.fu-check-btn:hover,
+.fu-check-btn:focus-visible {
   box-shadow: inset 0 0 0 2px var(--sea-text);
   background: var(--sea-soft);
+}
+
+.fu-check-btn:hover svg,
+.fu-check-btn:focus-visible svg {
+  opacity: 1;
+}
+
+.act-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.act-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 0;
+}
+
+.act-row + .act-row {
+  box-shadow: inset 0 1px 0 var(--bg-page);
+}
+
+.act-title {
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.act-link {
+  display: inline-block;
+  font-size: 12px;
+  color: var(--cerulean);
+  font-weight: 500;
+  margin-top: 3px;
+}
+
+.act-link:hover {
+  text-decoration: underline;
+}
+
+.act-meta-col {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .fu-title {
@@ -769,8 +827,8 @@ textarea:focus-visible {
 
 .track-add {
   border: none;
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   border-radius: 999px;
   background: var(--bg-page);
   color: var(--ink);
@@ -779,6 +837,7 @@ textarea:focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .track-add:hover {
@@ -788,15 +847,15 @@ textarea:focus-visible {
 .track-sum {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
   font-size: 11px;
   color: var(--ink-muted);
   gap: 4px;
+  margin-bottom: 4px;
 }
 
-.track-exp {
-  font-size: 11px;
-  color: var(--cerulean);
-  font-weight: 600;
+.track-sum strong {
+  color: var(--ink);
 }
 
 .track-cards {
