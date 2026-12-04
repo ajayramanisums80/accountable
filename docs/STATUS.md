@@ -63,6 +63,7 @@
     - `PreToolUse` (`.agents/hooks/block_env_edit.py`): blocks edits to `.env` across file-editing tools and mutating shell commands.
 - **GitHub Actions CI (`harness`)**:
   - Added `.github/workflows/ci.yml` with a `check` job on every branch push (`push.branches: ["**"]`) that installs checksum-verified `gitleaks` (`8.30.1`) and scans the repo first, sets up Node `26` (`actions/setup-node@v7`) and latest `uv` (`astral-sh/setup-uv@v10.4.2`), installs locked dependencies (`npm ci`, `uv sync --locked`), runs `npm run check` using the runner's Google Chrome, and uploads `playwright-report/` and `test-results/` on failure (`e2e/playwright.config.ts` configured with `html` reporter + `open: "never"`).
+  - Hardened `e2e/tests/startup-and-restart.spec.ts` for slower 2-core CI runners (`test.slow()`, `30s` readiness polling with drained child logs, distinct port pairs per restart, and `20s` first-render wait).
 
 ## Next
 - Start future changes on feature branches with `docs/changes/<branch name>/intent.md` and `plan.md`, keeping `docs/spec.md` updated as the source of truth.
