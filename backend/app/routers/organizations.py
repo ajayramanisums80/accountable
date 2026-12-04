@@ -2,7 +2,7 @@ import sqlalchemy as sa
 from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
 
-from backend.app.db.engine import get_engine
+from backend.app.db.engine import get_engine, require_inserted_id
 from backend.app.db.tables import activities, contacts, deals, organizations
 from backend.app.routers import (
     ensure_exists,
@@ -75,7 +75,7 @@ def create_organization(payload: OrganizationCreate) -> OrganizationOut:
                     updated_at=now,
                 )
             )
-            org_id = int(res.inserted_primary_key[0])
+            org_id = require_inserted_id(res)
             return fetch_org_out_map(conn, [org_id])[org_id]
     except IntegrityError as exc:
         raise HTTPException(

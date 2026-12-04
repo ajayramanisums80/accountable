@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.app import main as main_module
-from backend.app.db.engine import dispose_engines, ensure_tables, get_engine
+from backend.app.db.engine import dispose_engines, get_engine
 
 
 @pytest.fixture

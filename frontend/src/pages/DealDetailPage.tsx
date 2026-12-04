@@ -16,13 +16,17 @@ import {
 
 export function DealDetailPage() {
   const { id } = useParams();
+  return <DealDetailContent key={id ?? ""} id={id} />;
+}
+
+function DealDetailContent({ id }: { id: string | undefined }) {
   const dealId = parsePositiveId(id);
   const navigate = useNavigate();
 
   const [detail, setDetail] = useState<DealDetail | null>(null);
   const [allOrgs, setAllOrgs] = useState<Organization[]>([]);
   const [allContacts, setAllContacts] = useState<Contact[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(dealId !== null);
   const [error, setError] = useState<string | null>(null);
 
   const [editingDeal, setEditingDeal] = useState(false);
@@ -46,7 +50,6 @@ export function DealDetailPage() {
         return;
       }
       try {
-        setError(null);
         const [dealDetail, orgs, contacts] = await Promise.all([
           api.deals.get(dealId, signal),
           api.organizations.list(undefined, signal),
@@ -56,6 +59,7 @@ export function DealDetailPage() {
         setDetail(dealDetail);
         setAllOrgs(orgs);
         setAllContacts(contacts);
+        setError(null);
         setLoading(false);
       } catch (err) {
         if (isAbortError(err) || loadSeqRef.current !== seq) return;
@@ -67,23 +71,33 @@ export function DealDetailPage() {
   );
 
   useEffect(() => {
+    if (dealId === null) return;
+    let active = true;
     const controller = new AbortController();
-    setDetail(null);
-    setError(null);
-    setLoading(true);
-    setEditingDeal(false);
-    setDeletingDeal(false);
-    setLoggingActivity(false);
-    setEditingActivity(null);
-    setDeletingActivity(null);
-    setBusy(false);
-    setDeleteError(null);
-    void load(controller.signal);
+    const seq = ++loadSeqRef.current;
+    void Promise.all([
+      api.deals.get(dealId, controller.signal),
+      api.organizations.list(undefined, controller.signal),
+      api.contacts.list(undefined, controller.signal),
+    ])
+      .then(([dealDetail, orgs, contacts]) => {
+        if (!active || loadSeqRef.current !== seq) return;
+        setDetail(dealDetail);
+        setAllOrgs(orgs);
+        setAllContacts(contacts);
+        setError(null);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!active || isAbortError(err) || loadSeqRef.current !== seq) return;
+        setError(err instanceof Error ? err.message : "Could not load deal.");
+        setLoading(false);
+      });
     return () => {
-      ++loadSeqRef.current;
+      active = false;
       controller.abort();
     };
-  }, [load]);
+  }, [dealId]);
 
   if (loading && !detail) {
     return (

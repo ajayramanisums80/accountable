@@ -8,11 +8,11 @@ from backend.app.db.tables import activities, deals
 from backend.app.routers import fetch_activity_outs, today_local_iso
 from backend.app.schemas import (
     CLOSED_STAGES,
+    FUNNEL_STAGES,
     DashboardKpis,
     DashboardMonthlyWon,
     DashboardOut,
     DashboardStageSummary,
-    FUNNEL_STAGES,
 )
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])

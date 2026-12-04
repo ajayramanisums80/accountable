@@ -25,10 +25,10 @@ export function OrganizationsPage() {
   const load = useCallback(async (q: string, signal?: AbortSignal) => {
     const seq = ++loadSeqRef.current;
     try {
-      setError(null);
       const list = await api.organizations.list(q, signal);
       if (loadSeqRef.current !== seq) return;
       setRows(list);
+      setError(null);
       setLoading(false);
     } catch (err) {
       if (isAbortError(err) || loadSeqRef.current !== seq) return;
@@ -40,13 +40,29 @@ export function OrganizationsPage() {
   }, []);
 
   useEffect(() => {
+    let active = true;
     const controller = new AbortController();
-    void load(search, controller.signal);
+    const seq = ++loadSeqRef.current;
+    void api.organizations
+      .list(search, controller.signal)
+      .then((list) => {
+        if (!active || loadSeqRef.current !== seq) return;
+        setRows(list);
+        setError(null);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!active || isAbortError(err) || loadSeqRef.current !== seq) return;
+        setError(
+          err instanceof Error ? err.message : "Could not load organizations.",
+        );
+        setLoading(false);
+      });
     return () => {
-      ++loadSeqRef.current;
+      active = false;
       controller.abort();
     };
-  }, [load, search]);
+  }, [search]);
 
   const columns = useMemo<ColumnDef<Organization, unknown>[]>(
     () => [

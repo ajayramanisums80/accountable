@@ -1,7 +1,9 @@
+from typing import Annotated
+
 import sqlalchemy as sa
 from fastapi import APIRouter, HTTPException, Query, status
 
-from backend.app.db.engine import get_engine
+from backend.app.db.engine import get_engine, require_inserted_id
 from backend.app.db.tables import activities, contacts, deals, organizations
 from backend.app.routers import (
     ensure_exists,
@@ -14,6 +16,7 @@ from backend.app.routers import (
 )
 from backend.app.schemas import (
     CLOSED_STAGES,
+    STAGE_DEFAULT_PROBABILITY,
     DealCreate,
     DealDeleteResult,
     DealDetailOut,
@@ -22,7 +25,6 @@ from backend.app.schemas import (
     DealStage,
     DealUpdate,
     PathId,
-    STAGE_DEFAULT_PROBABILITY,
 )
 
 router = APIRouter(prefix="/api/deals", tags=["deals"])
@@ -113,8 +115,8 @@ def _insert_stage_change(
 
 @router.get("", response_model=list[DealOut])
 def list_deals(
-    search: str | None = Query(default=None),
-    stage: DealStage | None = Query(default=None),
+    search: Annotated[str | None, Query()] = None,
+    stage: Annotated[DealStage | None, Query()] = None,
 ) -> list[DealOut]:
     engine = get_engine()
     with engine.connect() as conn:
@@ -154,7 +156,7 @@ def create_deal(payload: DealCreate) -> DealOut:
                 updated_at=now,
             )
         )
-        deal_id = int(res.inserted_primary_key[0])
+        deal_id = require_inserted_id(res)
         ordered = existing_ids[:insert_pos] + [deal_id] + existing_ids[insert_pos:]
         _write_positions(conn, ordered)
         return fetch_deal_outs(conn, deal_ids=[deal_id])[0]

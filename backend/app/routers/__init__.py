@@ -5,8 +5,8 @@ from fastapi import HTTPException, status
 
 from backend.app.db import tables as tbl
 from backend.app.schemas import (
-    ActivityOut,
     CLOSED_STAGES,
+    ActivityOut,
     ContactOut,
     DealOut,
     OrganizationOut,

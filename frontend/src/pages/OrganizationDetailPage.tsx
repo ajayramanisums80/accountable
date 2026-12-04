@@ -31,13 +31,17 @@ import {
 
 export function OrganizationDetailPage() {
   const { id } = useParams();
+  return <OrganizationDetailContent key={id ?? ""} id={id} />;
+}
+
+function OrganizationDetailContent({ id }: { id: string | undefined }) {
   const orgId = parsePositiveId(id);
   const navigate = useNavigate();
 
   const [detail, setDetail] = useState<OrganizationDetail | null>(null);
   const [allOrgs, setAllOrgs] = useState<Organization[]>([]);
   const [allContacts, setAllContacts] = useState<Contact[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(orgId !== null);
   const [error, setError] = useState<string | null>(null);
 
   const [editingOrg, setEditingOrg] = useState(false);
@@ -62,7 +66,6 @@ export function OrganizationDetailPage() {
         return;
       }
       try {
-        setError(null);
         const [orgDetail, orgs, contacts] = await Promise.all([
           api.organizations.get(orgId, signal),
           api.organizations.list(undefined, signal),
@@ -72,6 +75,7 @@ export function OrganizationDetailPage() {
         setDetail(orgDetail);
         setAllOrgs(orgs);
         setAllContacts(contacts);
+        setError(null);
         setLoading(false);
       } catch (err) {
         if (isAbortError(err) || loadSeqRef.current !== seq) return;
@@ -85,24 +89,35 @@ export function OrganizationDetailPage() {
   );
 
   useEffect(() => {
+    if (orgId === null) return;
+    let active = true;
     const controller = new AbortController();
-    setDetail(null);
-    setError(null);
-    setLoading(true);
-    setEditingOrg(false);
-    setDeletingOrg(false);
-    setAddingContact(false);
-    setAddingDeal(false);
-    setEditingActivity(null);
-    setDeletingActivity(null);
-    setBusy(false);
-    setDeleteError(null);
-    void load(controller.signal);
+    const seq = ++loadSeqRef.current;
+    void Promise.all([
+      api.organizations.get(orgId, controller.signal),
+      api.organizations.list(undefined, controller.signal),
+      api.contacts.list(undefined, controller.signal),
+    ])
+      .then(([orgDetail, orgs, contacts]) => {
+        if (!active || loadSeqRef.current !== seq) return;
+        setDetail(orgDetail);
+        setAllOrgs(orgs);
+        setAllContacts(contacts);
+        setError(null);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!active || isAbortError(err) || loadSeqRef.current !== seq) return;
+        setError(
+          err instanceof Error ? err.message : "Could not load organization.",
+        );
+        setLoading(false);
+      });
     return () => {
-      ++loadSeqRef.current;
+      active = false;
       controller.abort();
     };
-  }, [load]);
+  }, [orgId]);
 
   if (loading && !detail) {
     return (

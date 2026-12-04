@@ -35,7 +35,6 @@ export function ContactsPage() {
     async (st: string, q: string, signal?: AbortSignal) => {
       const seq = ++loadSeqRef.current;
       try {
-        setError(null);
         const [contacts, orgs] = await Promise.all([
           api.contacts.list({ status: st, search: q }, signal),
           api.organizations.list(undefined, signal),
@@ -43,6 +42,7 @@ export function ContactsPage() {
         if (loadSeqRef.current !== seq) return;
         setRows(contacts);
         setOrganizations(orgs);
+        setError(null);
         setLoading(false);
       } catch (err) {
         if (isAbortError(err) || loadSeqRef.current !== seq) return;
@@ -56,13 +56,32 @@ export function ContactsPage() {
   );
 
   useEffect(() => {
+    let active = true;
     const controller = new AbortController();
-    void load(statusFilter, search, controller.signal);
+    const seq = ++loadSeqRef.current;
+    void Promise.all([
+      api.contacts.list({ status: statusFilter, search }, controller.signal),
+      api.organizations.list(undefined, controller.signal),
+    ])
+      .then(([contacts, orgs]) => {
+        if (!active || loadSeqRef.current !== seq) return;
+        setRows(contacts);
+        setOrganizations(orgs);
+        setError(null);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!active || isAbortError(err) || loadSeqRef.current !== seq) return;
+        setError(
+          err instanceof Error ? err.message : "Could not load contacts.",
+        );
+        setLoading(false);
+      });
     return () => {
-      ++loadSeqRef.current;
+      active = false;
       controller.abort();
     };
-  }, [load, statusFilter, search]);
+  }, [statusFilter, search]);
 
   const columns = useMemo<ColumnDef<Contact, unknown>[]>(
     () => [

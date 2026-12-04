@@ -3,7 +3,7 @@ import datetime as dt
 
 import sqlalchemy as sa
 
-from backend.app.db.engine import ensure_tables, get_engine
+from backend.app.db.engine import ensure_tables, get_engine, require_inserted_id
 from backend.app.db.tables import activities, contacts, deals, organizations
 
 
@@ -93,7 +93,7 @@ def _insert_sample_data(conn: sa.Connection) -> dict[str, int]:
                 updated_at=created_stamp,
             )
         )
-        org_ids[org["name"]] = int(res.inserted_primary_key[0])
+        org_ids[org["name"]] = require_inserted_id(res)
 
     contact_rows = [
         (
@@ -256,7 +256,7 @@ def _insert_sample_data(conn: sa.Connection) -> dict[str, int]:
                 updated_at=created_stamp,
             )
         )
-        contact_ids[name] = int(res.inserted_primary_key[0])
+        contact_ids[name] = require_inserted_id(res)
 
     # 22 deals across all 6 stages:
     # - 10 open deals across New, Qualified, Proposal, Negotiation (including 2 overdue & 1 custom probability)
@@ -488,7 +488,7 @@ def _insert_sample_data(conn: sa.Connection) -> dict[str, int]:
                 updated_at=created_stamp,
             )
         )
-        deal_ids[name] = int(res.inserted_primary_key[0])
+        deal_ids[name] = require_inserted_id(res)
 
     # 32 activities across manual notes/calls/emails and historical stage_change entries
     activity_rows = [

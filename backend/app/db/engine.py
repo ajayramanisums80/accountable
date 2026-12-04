@@ -1,4 +1,6 @@
+import sqlite3
 from pathlib import Path
+from typing import Protocol
 
 import sqlalchemy as sa
 from sqlalchemy import event
@@ -10,11 +12,29 @@ _ENGINE_CACHE: dict[Path, sa.Engine] = {}
 
 
 def _configure_sqlite(dbapi_connection: object, _connection_record: object) -> None:
-    cursor = dbapi_connection.cursor()  # type: ignore[attr-defined]
+    if not isinstance(dbapi_connection, sqlite3.Connection):
+        return
+    cursor = dbapi_connection.cursor()
     cursor.execute("PRAGMA foreign_keys=ON")
     cursor.execute("PRAGMA busy_timeout=30000")
     cursor.execute("PRAGMA journal_mode=WAL")
     cursor.close()
+
+
+class _InsertResult(Protocol):
+    @property
+    def inserted_primary_key(self) -> tuple[object, ...] | None: ...
+
+
+def require_inserted_id(result: _InsertResult) -> int:
+    """Return the integer primary key from a SQLAlchemy insert result."""
+    pk = result.inserted_primary_key
+    if pk is None or not pk:
+        raise RuntimeError("Insert did not return a primary key.")
+    first = pk[0]
+    if not isinstance(first, int):
+        raise RuntimeError("Inserted primary key must be an integer.")
+    return first
 
 
 def create_db_engine(db_path: Path | None = None) -> sa.Engine:

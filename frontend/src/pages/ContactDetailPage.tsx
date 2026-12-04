@@ -16,12 +16,16 @@ import { formatCurrency, isAbortError, parsePositiveId } from "../utils";
 
 export function ContactDetailPage() {
   const { id } = useParams();
+  return <ContactDetailContent key={id ?? ""} id={id} />;
+}
+
+function ContactDetailContent({ id }: { id: string | undefined }) {
   const contactId = parsePositiveId(id);
   const navigate = useNavigate();
 
   const [detail, setDetail] = useState<ContactDetail | null>(null);
   const [allOrgs, setAllOrgs] = useState<Organization[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(contactId !== null);
   const [error, setError] = useState<string | null>(null);
 
   const [editingContact, setEditingContact] = useState(false);
@@ -45,7 +49,6 @@ export function ContactDetailPage() {
         return;
       }
       try {
-        setError(null);
         const [contactDetail, orgs] = await Promise.all([
           api.contacts.get(contactId, signal),
           api.organizations.list(undefined, signal),
@@ -53,6 +56,7 @@ export function ContactDetailPage() {
         if (loadSeqRef.current !== seq) return;
         setDetail(contactDetail);
         setAllOrgs(orgs);
+        setError(null);
         setLoading(false);
       } catch (err) {
         if (isAbortError(err) || loadSeqRef.current !== seq) return;
@@ -66,23 +70,33 @@ export function ContactDetailPage() {
   );
 
   useEffect(() => {
+    if (contactId === null) return;
+    let active = true;
     const controller = new AbortController();
-    setDetail(null);
-    setError(null);
-    setLoading(true);
-    setEditingContact(false);
-    setDeletingContact(false);
-    setLoggingActivity(false);
-    setEditingActivity(null);
-    setDeletingActivity(null);
-    setBusy(false);
-    setDeleteError(null);
-    void load(controller.signal);
+    const seq = ++loadSeqRef.current;
+    void Promise.all([
+      api.contacts.get(contactId, controller.signal),
+      api.organizations.list(undefined, controller.signal),
+    ])
+      .then(([contactDetail, orgs]) => {
+        if (!active || loadSeqRef.current !== seq) return;
+        setDetail(contactDetail);
+        setAllOrgs(orgs);
+        setError(null);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!active || isAbortError(err) || loadSeqRef.current !== seq) return;
+        setError(
+          err instanceof Error ? err.message : "Could not load contact.",
+        );
+        setLoading(false);
+      });
     return () => {
-      ++loadSeqRef.current;
+      active = false;
       controller.abort();
     };
-  }, [load]);
+  }, [contactId]);
 
   if (loading && !detail) {
     return (

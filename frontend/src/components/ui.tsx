@@ -111,10 +111,17 @@ export function Modal({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !disableClose) onClose();
-      }}
     >
+      <button
+        type="button"
+        className="modal-backdrop-dismiss"
+        aria-label="Close modal"
+        tabIndex={-1}
+        disabled={disableClose}
+        onClick={() => {
+          if (!disableClose) onClose();
+        }}
+      />
       <div className="modal-card">
         <div className="modal-head">
           <h2 className="modal-title">{title}</h2>

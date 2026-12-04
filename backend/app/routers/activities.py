@@ -1,7 +1,7 @@
 import sqlalchemy as sa
 from fastapi import APIRouter, HTTPException, status
 
-from backend.app.db.engine import get_engine
+from backend.app.db.engine import get_engine, require_inserted_id
 from backend.app.db.tables import activities, contacts, deals
 from backend.app.routers import ensure_exists, fetch_activity_outs, now_local_iso
 from backend.app.schemas import ActivityCreate, ActivityOut, ActivityUpdate, PathId
@@ -50,7 +50,7 @@ def create_activity(payload: ActivityCreate) -> ActivityOut:
                 updated_at=now,
             )
         )
-        activity_id = int(res.inserted_primary_key[0])
+        activity_id = require_inserted_id(res)
         return fetch_activity_outs(conn, where_clause=(activities.c.id == activity_id))[0]
 
 

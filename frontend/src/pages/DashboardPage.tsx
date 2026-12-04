@@ -60,10 +60,10 @@ export function DashboardPage() {
   const load = useCallback(async () => {
     const seq = ++loadSeqRef.current;
     try {
-      setError(null);
       const res = await api.dashboard();
       if (loadSeqRef.current !== seq) return;
       setData(res);
+      setError(null);
       setLoading(false);
     } catch (err) {
       if (loadSeqRef.current !== seq) return;
@@ -75,11 +75,27 @@ export function DashboardPage() {
   }, []);
 
   useEffect(() => {
-    void load();
+    let active = true;
+    const seq = ++loadSeqRef.current;
+    void api
+      .dashboard()
+      .then((res) => {
+        if (!active || loadSeqRef.current !== seq) return;
+        setData(res);
+        setError(null);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!active || loadSeqRef.current !== seq) return;
+        setError(
+          err instanceof Error ? err.message : "Could not load dashboard.",
+        );
+        setLoading(false);
+      });
     return () => {
-      ++loadSeqRef.current;
+      active = false;
     };
-  }, [load]);
+  }, []);
 
   async function handleMarkDone(activity: Activity) {
     try {

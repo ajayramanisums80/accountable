@@ -278,9 +278,6 @@ export function PipelinePage() {
 
   const load = useCallback(async (preserveError = false) => {
     try {
-      if (!preserveError) {
-        setError(null);
-      }
       const [dealList, orgList, contactList] = await Promise.all([
         api.deals.list(),
         api.organizations.list(),
@@ -289,6 +286,9 @@ export function PipelinePage() {
       setDeals(dealList);
       setOrganizations(orgList);
       setContacts(contactList);
+      if (!preserveError) {
+        setError(null);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load pipeline.");
     } finally {
@@ -297,8 +297,31 @@ export function PipelinePage() {
   }, []);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let active = true;
+    void Promise.all([
+      api.deals.list(),
+      api.organizations.list(),
+      api.contacts.list(),
+    ])
+      .then(([dealList, orgList, contactList]) => {
+        if (!active) return;
+        setDeals(dealList);
+        setOrganizations(orgList);
+        setContacts(contactList);
+        setError(null);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(
+          err instanceof Error ? err.message : "Could not load pipeline.",
+        );
+        setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const grouped = useMemo(() => {
     const map: Record<DealStage, Deal[]> = {

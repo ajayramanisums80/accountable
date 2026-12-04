@@ -27,7 +27,6 @@ export function DealsPage() {
   const load = useCallback(async (q: string, signal?: AbortSignal) => {
     const seq = ++loadSeqRef.current;
     try {
-      setError(null);
       const [dealList, orgList, contactList] = await Promise.all([
         api.deals.list({ search: q }, signal),
         api.organizations.list(undefined, signal),
@@ -37,6 +36,7 @@ export function DealsPage() {
       setRows(dealList);
       setOrganizations(orgList);
       setContacts(contactList);
+      setError(null);
       setLoading(false);
     } catch (err) {
       if (isAbortError(err) || loadSeqRef.current !== seq) return;
@@ -46,13 +46,32 @@ export function DealsPage() {
   }, []);
 
   useEffect(() => {
+    let active = true;
     const controller = new AbortController();
-    void load(search, controller.signal);
+    const seq = ++loadSeqRef.current;
+    void Promise.all([
+      api.deals.list({ search }, controller.signal),
+      api.organizations.list(undefined, controller.signal),
+      api.contacts.list(undefined, controller.signal),
+    ])
+      .then(([dealList, orgList, contactList]) => {
+        if (!active || loadSeqRef.current !== seq) return;
+        setRows(dealList);
+        setOrganizations(orgList);
+        setContacts(contactList);
+        setError(null);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!active || isAbortError(err) || loadSeqRef.current !== seq) return;
+        setError(err instanceof Error ? err.message : "Could not load deals.");
+        setLoading(false);
+      });
     return () => {
-      ++loadSeqRef.current;
+      active = false;
       controller.abort();
     };
-  }, [load, search]);
+  }, [search]);
 
   const columns = useMemo<ColumnDef<Deal, unknown>[]>(
     () => [

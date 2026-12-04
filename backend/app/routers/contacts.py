@@ -1,8 +1,10 @@
+from typing import Annotated
+
 import sqlalchemy as sa
 from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
 
-from backend.app.db.engine import get_engine
+from backend.app.db.engine import get_engine, require_inserted_id
 from backend.app.db.tables import activities, contacts, deals, organizations
 from backend.app.routers import (
     ensure_exists,
@@ -53,8 +55,8 @@ def _check_duplicate_email(conn: sa.Connection, email: str, exclude_id: int | No
 
 @router.get("", response_model=list[ContactOut])
 def list_contacts(
-    status_filter: ContactStatus | None = Query(default=None, alias="status"),
-    search: str | None = Query(default=None),
+    status_filter: Annotated[ContactStatus | None, Query(alias="status")] = None,
+    search: Annotated[str | None, Query()] = None,
 ) -> list[ContactOut]:
     engine = get_engine()
     with engine.connect() as conn:
@@ -85,7 +87,7 @@ def create_contact(payload: ContactCreate) -> ContactOut:
                     updated_at=now,
                 )
             )
-            contact_id = int(res.inserted_primary_key[0])
+            contact_id = require_inserted_id(res)
             return fetch_contact_outs(conn, contact_ids=[contact_id])[0]
     except IntegrityError as exc:
         raise HTTPException(
