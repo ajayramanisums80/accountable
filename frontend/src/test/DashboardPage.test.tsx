@@ -48,7 +48,25 @@ const populatedDashboard: DashboardData = {
       updated_at: "2026-12-01T10:00:00",
     },
   ],
-  recent_activity: [],
+  recent_activity: [
+    {
+      id: 100,
+      kind: "stage_change",
+      contact_id: null,
+      contact_name: null,
+      deal_id: 8,
+      deal_name: "Northstar Pilot",
+      description: "Moved from Proposal to Negotiation",
+      occurred_at: "2026-12-03T09:00:00",
+      follow_up_date: null,
+      follow_up_done: false,
+      is_follow_up_overdue: false,
+      is_system: true,
+      source_label: null,
+      created_at: "2026-12-03T09:00:00",
+      updated_at: "2026-12-03T09:00:00",
+    },
+  ],
 };
 
 describe("DashboardPage", () => {

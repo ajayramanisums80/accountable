@@ -65,6 +65,31 @@ def test_contact_crud_filters_and_validation(empty_client):
     by_org_name = empty_client.get("/api/contacts", params={"search": "harborline"}).json()
     assert len(by_org_name) == 2
 
+    # Update contact fields, validate duplicate email and unlinked contact org requirement
+    updated = empty_client.patch(
+        f"/api/contacts/{c1_data['id']}",
+        json={
+            "name": "Alice Updated",
+            "phone": "+1-555-0199",
+            "job_title": "Director",
+            "status": "qualified",
+            "organization_id": org["id"],
+        },
+    )
+    assert updated.status_code == 200
+    assert updated.json()["name"] == "Alice Updated"
+    assert updated.json()["status"] == "qualified"
+
+    dup_patch = empty_client.patch(
+        f"/api/contacts/{c1_data['id']}",
+        json={"email": "bob@harborline.example"},
+    )
+    assert dup_patch.status_code == 409
+
+    detail = empty_client.get(f"/api/contacts/{c1_data['id']}")
+    assert detail.status_code == 200
+    assert detail.json()["organization"]["id"] == org["id"]
+
 
 def test_contact_delete_removes_activities_and_unlinks_deals(empty_client):
     org = empty_client.post("/api/organizations", json={"name": "Kestrel"}).json()

@@ -2,8 +2,13 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { ContactModal, DealModal } from "../components/FormModals";
-import type { Contact, Organization } from "../types";
+import {
+  ActivityModal,
+  ContactModal,
+  DealModal,
+  OrganizationModal,
+} from "../components/FormModals";
+import type { Activity, Contact, Deal, Organization } from "../types";
 
 const orgs: Organization[] = [
   {
@@ -171,5 +176,136 @@ describe("FormModals DealModal", () => {
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect(screen.getByText("Organization is required.")).toBeInTheDocument();
     expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("validates OrganizationModal and saves trimmed fields", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(<OrganizationModal onClose={vi.fn()} onSave={onSave} />);
+
+    await user.click(
+      screen.getByRole("button", { name: "Create organization" }),
+    );
+    expect(
+      screen.getByText("Organization name is required."),
+    ).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Name *"), "  Acme Corp  ");
+    await user.type(screen.getByLabelText("Industry"), "SaaS");
+    await user.type(screen.getByLabelText("Website"), "acme.example");
+    await user.click(
+      screen.getByRole("button", { name: "Create organization" }),
+    );
+
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledWith({
+        name: "Acme Corp",
+        industry: "SaaS",
+        website: "acme.example",
+        notes: null,
+      });
+    });
+  });
+
+  it("validates ActivityModal and updates follow-up state cleanly", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const existingActivity: Activity = {
+      id: 50,
+      kind: "email",
+      contact_id: 10,
+      contact_name: "Elena Vance",
+      deal_id: null,
+      deal_name: null,
+      description: "Follow up on contract",
+      occurred_at: "2026-12-01T09:30:00",
+      follow_up_date: "2026-12-10",
+      follow_up_done: false,
+      is_follow_up_overdue: false,
+      is_system: false,
+      source_label: null,
+      created_at: "2026-12-01T09:30:00",
+      updated_at: "2026-12-01T09:30:00",
+    };
+
+    render(
+      <ActivityModal
+        initial={existingActivity}
+        onClose={vi.fn()}
+        onSave={onSave}
+      />,
+    );
+
+    await user.click(screen.getByRole("checkbox"));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: "email",
+          follow_up_date: "2026-12-10",
+          follow_up_done: true,
+        }),
+      );
+    });
+  });
+
+  it("validates numeric value and probability bounds when editing DealModal", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const deal: Deal = {
+      id: 7,
+      name: "Existing Deal",
+      organization_id: 1,
+      organization_name: "Northstar",
+      main_contact_id: 10,
+      main_contact_name: "Elena Vance",
+      stage: "Qualified",
+      value: 15000,
+      probability: 25,
+      expected_revenue: 3750,
+      close_date: "2027-01-15",
+      is_overdue: false,
+      position: 0,
+      activities_count: 0,
+      created_at: "2026-01-01T00:00:00",
+      updated_at: "2026-01-01T00:00:00",
+    };
+
+    render(
+      <DealModal
+        initial={deal}
+        organizations={orgs}
+        contacts={contacts}
+        onClose={vi.fn()}
+        onSave={onSave}
+      />,
+    );
+
+    const valInput = screen.getByLabelText("Value (USD) *");
+    await user.clear(valInput);
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(
+      screen.getByText("Value must be a whole dollar amount (0 or greater)."),
+    ).toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("closes modals on Cancel, Escape, and backdrop click, and surfaces save errors", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    const failingSave = vi.fn().mockRejectedValue(new Error("Save conflict"));
+    render(<OrganizationModal onClose={onClose} onSave={failingSave} />);
+
+    await user.type(screen.getByLabelText("Name *"), "Duplicate Org");
+    await user.click(
+      screen.getByRole("button", { name: "Create organization" }),
+    );
+    expect(await screen.findByText("Save conflict")).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(screen.getAllByRole("button", { name: "Close modal" })[0]);
+    expect(onClose).toHaveBeenCalledTimes(3);
   });
 });

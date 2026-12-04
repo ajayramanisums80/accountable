@@ -103,6 +103,93 @@ describe("Detail navigation & Pipeline error preservation", () => {
   });
 
   it("preserves error state cleanly when pipeline load runs cleanly on mount", async () => {
+    const user = userEvent.setup();
+    const wonDeal: Deal = {
+      ...dealOne,
+      id: 3,
+      name: "Won Deal",
+      stage: "Won",
+      probability: 100,
+    };
+    const overdueDeal: Deal = {
+      ...dealOne,
+      id: 4,
+      name: "Late Deal",
+      stage: "Proposal",
+      is_overdue: true,
+    };
+    vi.spyOn(api.deals, "list").mockResolvedValue([
+      dealOne,
+      wonDeal,
+      overdueDeal,
+    ]);
+    vi.spyOn(api.organizations, "list").mockResolvedValue([
+      {
+        id: 1,
+        name: "Northstar",
+        website: null,
+        industry: null,
+        notes: null,
+        contacts_count: 1,
+        deals_count: 1,
+        open_deals_count: 1,
+        open_deals_value: 10000,
+        created_at: "2026-01-01T00:00:00",
+        updated_at: "2026-01-01T00:00:00",
+      },
+    ]);
+    vi.spyOn(api.contacts, "list").mockResolvedValue([
+      {
+        id: 1,
+        name: "Elena Vance",
+        email: "elena@northstar.example",
+        phone: null,
+        job_title: null,
+        organization_id: 1,
+        organization_name: "Northstar",
+        status: "customer",
+        deals_count: 1,
+        activities_count: 0,
+        created_at: "2026-01-01T00:00:00",
+        updated_at: "2026-01-01T00:00:00",
+      },
+    ]);
+    const createDealSpy = vi
+      .spyOn(api.deals, "create")
+      .mockResolvedValue(dealOne);
+
+    render(
+      <MemoryRouter>
+        <PipelinePage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText("Initial Deal")).toBeInTheDocument();
+    expect(screen.getByText("100%")).toBeInTheDocument();
+    expect(screen.getByText("Overdue")).toBeInTheDocument();
+
+    const addBtn = screen.getByRole("button", { name: "Add deal to Proposal" });
+    await waitFor(() => expect(addBtn).not.toBeDisabled());
+    await user.click(addBtn);
+    await user.type(
+      screen.getByLabelText("Deal name *"),
+      "Stage Proposal Deal",
+    );
+    await user.selectOptions(screen.getByLabelText("Organization *"), "1");
+    await user.selectOptions(screen.getByLabelText("Main contact *"), "1");
+    await user.type(screen.getByLabelText("Value (USD) *"), "8000");
+    await user.click(screen.getByRole("button", { name: "Create deal" }));
+    await waitFor(() => {
+      expect(createDealSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          stage: "Proposal",
+          name: "Stage Proposal Deal",
+        }),
+      );
+    });
+  });
+
+  it("shows disabled add buttons when pipeline has no organizations or contacts", async () => {
     vi.spyOn(api.deals, "list").mockResolvedValue([dealOne]);
     vi.spyOn(api.organizations, "list").mockResolvedValue([]);
     vi.spyOn(api.contacts, "list").mockResolvedValue([]);
