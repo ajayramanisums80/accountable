@@ -61,6 +61,8 @@
   - Added Antigravity lifecycle hooks in `.agents/hooks.json`:
     - `Stop` (`.agents/hooks/check_quick_on_stop.py`): runs `npm run check:quick` at turn completion, feeds failures back once (`decision: "continue"`), and allows stop on continuation (`continuationActive: true` or `executionNum > 0`).
     - `PreToolUse` (`.agents/hooks/block_env_edit.py`): blocks edits to `.env` across file-editing tools and mutating shell commands.
+- **GitHub Actions CI (`harness`)**:
+  - Added `.github/workflows/ci.yml` with a `check` job on every branch push (`push.branches: ["**"]`) that installs checksum-verified `gitleaks` (`8.30.1`) and scans the repo first, sets up Node `26` (`actions/setup-node@v7`) and latest `uv` (`astral-sh/setup-uv@v10.4.2`), installs locked dependencies (`npm ci`, `uv sync --locked`), runs `npm run check` using the runner's Google Chrome, and uploads `playwright-report/` and `test-results/` on failure (`e2e/playwright.config.ts` configured with `html` reporter + `open: "never"`).
 
 ## Next
 - Start future changes on feature branches with `docs/changes/<branch name>/intent.md` and `plan.md`, keeping `docs/spec.md` updated as the source of truth.

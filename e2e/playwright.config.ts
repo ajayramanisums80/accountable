@@ -3,7 +3,8 @@ import path from "node:path";
 import { defineConfig } from "@playwright/test";
 
 const e2eDbPath =
-  process.env.E2E_DB_PATH || path.join(os.tmpdir(), `accountable-e2e-${process.pid}.db`);
+  process.env.E2E_DB_PATH ||
+  path.join(os.tmpdir(), `accountable-e2e-${process.pid}.db`);
 const backendPort = process.env.E2E_BACKEND_PORT || "18110";
 const frontendPort = process.env.E2E_FRONTEND_PORT || "15280";
 
@@ -16,7 +17,17 @@ export default defineConfig({
   expect: {
     timeout: 8_000,
   },
-  reporter: "list",
+  outputDir: path.resolve(__dirname, "../test-results"),
+  reporter: [
+    ["list"],
+    [
+      "html",
+      {
+        open: "never",
+        outputFolder: path.resolve(__dirname, "../playwright-report"),
+      },
+    ],
+  ],
   use: {
     baseURL: `http://127.0.0.1:${frontendPort}`,
     channel: "chrome",
