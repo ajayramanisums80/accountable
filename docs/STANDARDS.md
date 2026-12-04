@@ -71,7 +71,7 @@ These standards apply to all code in this repository, whether a human or an AI c
 - **Don't comment out unused code; delete it.** Version control keeps the history.
 - Remove unused imports, variables, functions, parameters and files.
 - Remove debugging leftovers before finishing: `print` statements, ad-hoc logging, breakpoints, scratch files.
-- Code must pass the project's formatter and linter with no new warnings (e.g. `ruff` / `black` / `mypy` for Python). Don't disable lint rules inline without a comment explaining why.
+- Code must pass the project's formatter, linter and type checker with no new warnings: Prettier, ESLint and tsc for the frontend; ruff format, ruff check and ty for the backend. Run `npm run check` to verify. Don't disable or suppress lint, type-check or coverage rules (inline or in config) without approval from a maintainer.
 - Use type hints/annotations on all public functions in languages that support them.
 - No hard-coded absolute paths, machine names, usernames or environment-specific values.
 
