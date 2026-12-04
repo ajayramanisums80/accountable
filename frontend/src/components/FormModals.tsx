@@ -135,6 +135,80 @@ export function OrganizationModal({
   );
 }
 
+function validateContactFields({
+  name,
+  email,
+  organizationId,
+}: {
+  name: string;
+  email: string;
+  organizationId: string;
+}): string | null {
+  if (!name.trim()) return "Contact name is required.";
+  if (!email.trim()) return "Email is required.";
+  if (!organizationId) return "Organization is required.";
+  return null;
+}
+
+function ModalFormFooter({
+  error,
+  saving,
+  submitLabel,
+  onClose,
+}: {
+  error: string | null;
+  saving: boolean;
+  submitLabel: string;
+  onClose: () => void;
+}) {
+  return (
+    <>
+      {error ? <div className="form-error">{error}</div> : null}
+      <div className="modal-actions">
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={onClose}
+          disabled={saving}
+        >
+          Cancel
+        </button>
+        <button type="submit" className="btn btn-primary" disabled={saving}>
+          {saving ? "Saving..." : submitLabel}
+        </button>
+      </div>
+    </>
+  );
+}
+
+function getContactDefaults(
+  initial: Contact | null | undefined,
+  defaultOrganizationId: number | null | undefined,
+  organizations: Organization[],
+) {
+  if (initial) {
+    return {
+      name: initial.name,
+      email: initial.email,
+      phone: initial.phone ?? "",
+      jobTitle: initial.job_title ?? "",
+      organizationId: initial.organization_id
+        ? String(initial.organization_id)
+        : "",
+      status: initial.status,
+    };
+  }
+  const initialOrg = defaultOrganizationId ?? organizations[0]?.id ?? "";
+  return {
+    name: "",
+    email: "",
+    phone: "",
+    jobTitle: "",
+    organizationId: initialOrg ? String(initialOrg) : "",
+    status: "lead" as ContactStatus,
+  };
+}
+
 export function ContactModal({
   initial,
   defaultOrganizationId,
@@ -148,34 +222,29 @@ export function ContactModal({
   onClose: () => void;
   onSave: (data: ContactInput) => Promise<void>;
 }) {
-  const initialOrg = initial
-    ? (initial.organization_id ?? "")
-    : (defaultOrganizationId ?? organizations[0]?.id ?? "");
-  const [name, setName] = useState(initial?.name ?? "");
-  const [email, setEmail] = useState(initial?.email ?? "");
-  const [phone, setPhone] = useState(initial?.phone ?? "");
-  const [jobTitle, setJobTitle] = useState(initial?.job_title ?? "");
-  const [organizationId, setOrganizationId] = useState<string>(
-    initialOrg ? String(initialOrg) : "",
+  const defaults = getContactDefaults(
+    initial,
+    defaultOrganizationId,
+    organizations,
   );
-  const [status, setStatus] = useState<ContactStatus>(
-    initial?.status ?? "lead",
-  );
+  const [name, setName] = useState(defaults.name);
+  const [email, setEmail] = useState(defaults.email);
+  const [phone, setPhone] = useState(defaults.phone);
+  const [jobTitle, setJobTitle] = useState(defaults.jobTitle);
+  const [organizationId, setOrganizationId] = useState(defaults.organizationId);
+  const [status, setStatus] = useState<ContactStatus>(defaults.status);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!name.trim()) {
-      setError("Contact name is required.");
-      return;
-    }
-    if (!email.trim()) {
-      setError("Email is required.");
-      return;
-    }
-    if (!organizationId) {
-      setError("Organization is required.");
+    const validationError = validateContactFields({
+      name,
+      email,
+      organizationId,
+    });
+    if (validationError) {
+      setError(validationError);
       return;
     }
     setSaving(true);
@@ -280,23 +349,91 @@ export function ContactModal({
             />
           </div>
         </div>
-        {error ? <div className="form-error">{error}</div> : null}
-        <div className="modal-actions">
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={onClose}
-            disabled={saving}
-          >
-            Cancel
-          </button>
-          <button type="submit" className="btn btn-primary" disabled={saving}>
-            {saving ? "Saving..." : initial ? "Save changes" : "Create contact"}
-          </button>
-        </div>
+        <ModalFormFooter
+          error={error}
+          saving={saving}
+          submitLabel={initial ? "Save changes" : "Create contact"}
+          onClose={onClose}
+        />
       </form>
     </Modal>
   );
+}
+
+function validateDealFields({
+  name,
+  organizationId,
+  mainContactId,
+  value,
+  probability,
+  closeDate,
+}: {
+  name: string;
+  organizationId: string;
+  mainContactId: string;
+  value: string;
+  probability: string;
+  closeDate: string;
+}): { error: string } | { value: number; probability: number } {
+  if (!name.trim()) return { error: "Deal name is required." };
+  if (!organizationId) return { error: "Organization is required." };
+  if (!mainContactId) return { error: "Main contact is required." };
+
+  const parsedValue = Number(value);
+  if (
+    value.trim() === "" ||
+    !Number.isInteger(parsedValue) ||
+    parsedValue < 0
+  ) {
+    return {
+      error: "Value must be a whole dollar amount (0 or greater).",
+    };
+  }
+
+  const parsedProb = Number(probability);
+  if (
+    probability.trim() === "" ||
+    !Number.isInteger(parsedProb) ||
+    parsedProb < 0 ||
+    parsedProb > 100
+  ) {
+    return { error: "Probability must be an integer between 0 and 100." };
+  }
+
+  if (!closeDate) return { error: "Close date is required." };
+  return { value: parsedValue, probability: parsedProb };
+}
+
+function mainContactPlaceholder(
+  organizationId: string,
+  filteredCount: number,
+): string {
+  if (!organizationId) return "Select an organization first";
+  return filteredCount > 0
+    ? "Select main contact"
+    : "No contacts in selected organization";
+}
+
+function getDealDefaults(
+  initial: Deal | null | undefined,
+  defaultStage: DealStage,
+  defaultOrganizationId: number | null | undefined,
+) {
+  const startStage = initial?.stage ?? defaultStage;
+  const startOrgId = initial?.organization_id ?? defaultOrganizationId ?? "";
+  return {
+    name: initial?.name ?? "",
+    organizationId: startOrgId ? String(startOrgId) : "",
+    mainContactId: initial?.main_contact_id
+      ? String(initial.main_contact_id)
+      : "",
+    stage: startStage,
+    value: initial ? String(initial.value) : "",
+    probability: initial
+      ? String(initial.probability)
+      : String(STAGE_META[startStage].defaultProbability),
+    closeDate: initial?.close_date ?? todayLocalISO(),
+  };
 }
 
 export function DealModal({
@@ -316,27 +453,18 @@ export function DealModal({
   onClose: () => void;
   onSave: (data: DealInput) => Promise<void>;
 }) {
-  const startStage = initial?.stage ?? defaultStage;
-  const startOrgId = initial?.organization_id ?? defaultOrganizationId ?? "";
-  const [name, setName] = useState(initial?.name ?? "");
-  const [organizationId, setOrganizationId] = useState<string>(
-    startOrgId ? String(startOrgId) : "",
+  const defaults = getDealDefaults(
+    initial,
+    defaultStage,
+    defaultOrganizationId,
   );
-  const [mainContactId, setMainContactId] = useState<string>(
-    initial?.main_contact_id ? String(initial.main_contact_id) : "",
-  );
-  const [stage, setStage] = useState<DealStage>(startStage);
-  const [value, setValue] = useState<string>(
-    initial ? String(initial.value) : "",
-  );
-  const [probability, setProbability] = useState<string>(
-    initial
-      ? String(initial.probability)
-      : String(STAGE_META[startStage].defaultProbability),
-  );
-  const [closeDate, setCloseDate] = useState<string>(
-    initial?.close_date ?? todayLocalISO(),
-  );
+  const [name, setName] = useState(defaults.name);
+  const [organizationId, setOrganizationId] = useState(defaults.organizationId);
+  const [mainContactId, setMainContactId] = useState(defaults.mainContactId);
+  const [stage, setStage] = useState<DealStage>(defaults.stage);
+  const [value, setValue] = useState(defaults.value);
+  const [probability, setProbability] = useState(defaults.probability);
+  const [closeDate, setCloseDate] = useState(defaults.closeDate);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -363,39 +491,16 @@ export function DealModal({
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!name.trim()) {
-      setError("Deal name is required.");
-      return;
-    }
-    if (!organizationId) {
-      setError("Organization is required.");
-      return;
-    }
-    if (!mainContactId) {
-      setError("Main contact is required.");
-      return;
-    }
-    const parsedValue = Number(value);
-    if (
-      value.trim() === "" ||
-      !Number.isInteger(parsedValue) ||
-      parsedValue < 0
-    ) {
-      setError("Value must be a whole dollar amount (0 or greater).");
-      return;
-    }
-    const parsedProb = Number(probability);
-    if (
-      probability.trim() === "" ||
-      !Number.isInteger(parsedProb) ||
-      parsedProb < 0 ||
-      parsedProb > 100
-    ) {
-      setError("Probability must be an integer between 0 and 100.");
-      return;
-    }
-    if (!closeDate) {
-      setError("Close date is required.");
+    const validation = validateDealFields({
+      name,
+      organizationId,
+      mainContactId,
+      value,
+      probability,
+      closeDate,
+    });
+    if ("error" in validation) {
+      setError(validation.error);
       return;
     }
 
@@ -407,8 +512,8 @@ export function DealModal({
         organization_id: Number(organizationId),
         main_contact_id: Number(mainContactId),
         stage,
-        value: parsedValue,
-        probability: parsedProb,
+        value: validation.value,
+        probability: validation.probability,
         close_date: closeDate,
       });
       onClose();
@@ -463,11 +568,10 @@ export function DealModal({
               disabled={!organizationId}
             >
               <option value="">
-                {organizationId
-                  ? filteredContacts.length > 0
-                    ? "Select main contact"
-                    : "No contacts in selected organization"
-                  : "Select an organization first"}
+                {mainContactPlaceholder(
+                  organizationId,
+                  filteredContacts.length,
+                )}
               </option>
               {filteredContacts.map((contact) => (
                 <option key={contact.id} value={contact.id}>
@@ -532,20 +636,12 @@ export function DealModal({
             />
           </div>
         </div>
-        {error ? <div className="form-error">{error}</div> : null}
-        <div className="modal-actions">
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={onClose}
-            disabled={saving}
-          >
-            Cancel
-          </button>
-          <button type="submit" className="btn btn-primary" disabled={saving}>
-            {saving ? "Saving..." : initial ? "Save changes" : "Create deal"}
-          </button>
-        </div>
+        <ModalFormFooter
+          error={error}
+          saving={saving}
+          submitLabel={initial ? "Save changes" : "Create deal"}
+          onClose={onClose}
+        />
       </form>
     </Modal>
   );

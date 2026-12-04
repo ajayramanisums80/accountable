@@ -119,6 +119,20 @@ function ContactDetailContent({ id }: { id: string | undefined }) {
 
   const { contact, organization, deals, timeline } = detail;
 
+  async function handleToggleFollowUp(act: Activity) {
+    try {
+      setError(null);
+      await api.activities.update(act.id, {
+        follow_up_done: !act.follow_up_done,
+      });
+      await load();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not update follow-up.",
+      );
+    }
+  }
+
   return (
     <Layout>
       <div className="page-head">
@@ -161,73 +175,10 @@ function ContactDetailContent({ id }: { id: string | undefined }) {
 
       {error ? <div className="error-banner">{error}</div> : null}
 
-      <div className="card" style={{ marginBottom: 16 }}>
-        <div className="meta-grid" style={{ marginTop: 0 }}>
-          <div className="meta-tile">
-            <div className="meta-label">Email</div>
-            <div className="meta-val">{contact.email}</div>
-          </div>
-          <div className="meta-tile">
-            <div className="meta-label">Phone</div>
-            <div className="meta-val mono">{contact.phone || "—"}</div>
-          </div>
-          <div className="meta-tile">
-            <div className="meta-label">Organization</div>
-            <div className="meta-val">
-              {organization ? (
-                <Link
-                  to={`/organizations/${organization.id}`}
-                  className="inline-link"
-                >
-                  {organization.name}
-                </Link>
-              ) : (
-                <span style={{ color: "var(--ink-subtle)" }}>Unassigned</span>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
+      <ContactSummaryCard contact={contact} organization={organization} />
 
       <div className="detail-grid">
-        <section className="card">
-          <div className="section-head">
-            <h2 className="section-title">Linked deals</h2>
-          </div>
-          {deals.length === 0 ? (
-            <EmptyState
-              title="No linked deals"
-              description="Deals with this contact as main contact appear here."
-            />
-          ) : (
-            <div className="fu-list">
-              {deals.map((d) => (
-                <div
-                  key={d.id}
-                  className={`fu-row${d.is_overdue ? " overdue" : ""}`}
-                >
-                  <div>
-                    <Link to={`/deals/${d.id}`} className="entity-link">
-                      {d.name}
-                    </Link>
-                    <div className="fu-meta mono">
-                      Close {d.close_date} · {d.probability}%
-                    </div>
-                  </div>
-                  <div className="row-actions" style={{ alignItems: "center" }}>
-                    {d.is_overdue ? (
-                      <span className="pill pill-alert">Overdue</span>
-                    ) : null}
-                    <StageBadge stage={d.stage} />
-                    <span className="mono" style={{ fontWeight: 600 }}>
-                      {formatCurrency(d.value)}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
+        <ContactLinkedDealsCard deals={deals} />
 
         <section className="card">
           <div className="section-head">
@@ -242,21 +193,7 @@ function ContactDetailContent({ id }: { id: string | undefined }) {
           </div>
           <ActivityTimeline
             activities={timeline}
-            onToggleFollowUp={async (act) => {
-              try {
-                setError(null);
-                await api.activities.update(act.id, {
-                  follow_up_done: !act.follow_up_done,
-                });
-                await load();
-              } catch (err) {
-                setError(
-                  err instanceof Error
-                    ? err.message
-                    : "Could not update follow-up.",
-                );
-              }
-            }}
+            onToggleFollowUp={handleToggleFollowUp}
             onEdit={(act) => setEditingActivity(act)}
             onDelete={(act) => {
               setDeleteError(null);
@@ -275,6 +212,190 @@ function ContactDetailContent({ id }: { id: string | undefined }) {
         </section>
       </div>
 
+      <ContactDetailModals
+        contactId={contactId}
+        detail={detail}
+        allOrgs={allOrgs}
+        editingContact={editingContact}
+        deletingContact={deletingContact}
+        loggingActivity={loggingActivity}
+        editingActivity={editingActivity}
+        deletingActivity={deletingActivity}
+        busy={busy}
+        deleteError={deleteError}
+        setEditingContact={setEditingContact}
+        setDeletingContact={setDeletingContact}
+        setLoggingActivity={setLoggingActivity}
+        setEditingActivity={setEditingActivity}
+        setDeletingActivity={setDeletingActivity}
+        setBusy={setBusy}
+        setDeleteError={setDeleteError}
+        onReload={() => load()}
+        onDeleted={() => navigate("/contacts")}
+      />
+    </Layout>
+  );
+}
+
+function ContactSummaryCard({
+  contact,
+  organization,
+}: {
+  contact: ContactDetail["contact"];
+  organization: ContactDetail["organization"];
+}) {
+  return (
+    <div className="card" style={{ marginBottom: 16 }}>
+      <div className="meta-grid" style={{ marginTop: 0 }}>
+        <div className="meta-tile">
+          <div className="meta-label">Email</div>
+          <div className="meta-val">{contact.email}</div>
+        </div>
+        <div className="meta-tile">
+          <div className="meta-label">Phone</div>
+          <div className="meta-val mono">{contact.phone || "—"}</div>
+        </div>
+        <div className="meta-tile">
+          <div className="meta-label">Organization</div>
+          <div className="meta-val">
+            {organization ? (
+              <Link
+                to={`/organizations/${organization.id}`}
+                className="inline-link"
+              >
+                {organization.name}
+              </Link>
+            ) : (
+              <span style={{ color: "var(--ink-subtle)" }}>Unassigned</span>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ContactLinkedDealsCard({ deals }: { deals: ContactDetail["deals"] }) {
+  return (
+    <section className="card">
+      <div className="section-head">
+        <h2 className="section-title">Linked deals</h2>
+      </div>
+      {deals.length === 0 ? (
+        <EmptyState
+          title="No linked deals"
+          description="Deals with this contact as main contact appear here."
+        />
+      ) : (
+        <div className="fu-list">
+          {deals.map((d) => (
+            <div
+              key={d.id}
+              className={`fu-row${d.is_overdue ? " overdue" : ""}`}
+            >
+              <div>
+                <Link to={`/deals/${d.id}`} className="entity-link">
+                  {d.name}
+                </Link>
+                <div className="fu-meta mono">
+                  Close {d.close_date} · {d.probability}%
+                </div>
+              </div>
+              <div className="row-actions" style={{ alignItems: "center" }}>
+                {d.is_overdue ? (
+                  <span className="pill pill-alert">Overdue</span>
+                ) : null}
+                <StageBadge stage={d.stage} />
+                <span className="mono" style={{ fontWeight: 600 }}>
+                  {formatCurrency(d.value)}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function ContactDetailModals({
+  contactId,
+  detail,
+  allOrgs,
+  editingContact,
+  deletingContact,
+  loggingActivity,
+  editingActivity,
+  deletingActivity,
+  busy,
+  deleteError,
+  setEditingContact,
+  setDeletingContact,
+  setLoggingActivity,
+  setEditingActivity,
+  setDeletingActivity,
+  setBusy,
+  setDeleteError,
+  onReload,
+  onDeleted,
+}: {
+  contactId: number | null;
+  detail: ContactDetail;
+  allOrgs: Organization[];
+  editingContact: boolean;
+  deletingContact: boolean;
+  loggingActivity: boolean;
+  editingActivity: Activity | null;
+  deletingActivity: Activity | null;
+  busy: boolean;
+  deleteError: string | null;
+  setEditingContact: (v: boolean) => void;
+  setDeletingContact: (v: boolean) => void;
+  setLoggingActivity: (v: boolean) => void;
+  setEditingActivity: (v: Activity | null) => void;
+  setDeletingActivity: (v: Activity | null) => void;
+  setBusy: (v: boolean) => void;
+  setDeleteError: (v: string | null) => void;
+  onReload: () => Promise<void>;
+  onDeleted: () => void;
+}) {
+  const { contact, deals, timeline } = detail;
+
+  async function confirmDeleteContact() {
+    if (contactId === null) return;
+    setBusy(true);
+    setDeleteError(null);
+    try {
+      await api.contacts.remove(contactId);
+      onDeleted();
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error ? err.message : "Could not delete contact.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function confirmDeleteActivity() {
+    if (!deletingActivity) return;
+    setBusy(true);
+    setDeleteError(null);
+    try {
+      await api.activities.remove(deletingActivity.id);
+      setDeletingActivity(null);
+      await onReload();
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error ? err.message : "Could not delete activity.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
       {editingContact && contactId !== null ? (
         <ContactModal
           initial={contact}
@@ -282,7 +403,7 @@ function ContactDetailContent({ id }: { id: string | undefined }) {
           onClose={() => setEditingContact(false)}
           onSave={async (input) => {
             await api.contacts.update(contactId, input);
-            await load();
+            await onReload();
           }}
         />
       ) : null}
@@ -297,22 +418,7 @@ function ContactDetailContent({ id }: { id: string | undefined }) {
             setDeleteError(null);
             setDeletingContact(false);
           }}
-          onConfirm={async () => {
-            setBusy(true);
-            setDeleteError(null);
-            try {
-              await api.contacts.remove(contactId);
-              navigate("/contacts");
-            } catch (err) {
-              setDeleteError(
-                err instanceof Error
-                  ? err.message
-                  : "Could not delete contact.",
-              );
-            } finally {
-              setBusy(false);
-            }
-          }}
+          onConfirm={confirmDeleteContact}
         />
       ) : null}
 
@@ -322,7 +428,7 @@ function ContactDetailContent({ id }: { id: string | undefined }) {
           onClose={() => setLoggingActivity(false)}
           onSave={async (input) => {
             await api.activities.create(input);
-            await load();
+            await onReload();
           }}
         />
       ) : null}
@@ -333,7 +439,7 @@ function ContactDetailContent({ id }: { id: string | undefined }) {
           onClose={() => setEditingActivity(null)}
           onSave={async (input) => {
             await api.activities.update(editingActivity.id, input);
-            await load();
+            await onReload();
           }}
         />
       ) : null}
@@ -348,25 +454,9 @@ function ContactDetailContent({ id }: { id: string | undefined }) {
             setDeleteError(null);
             setDeletingActivity(null);
           }}
-          onConfirm={async () => {
-            setBusy(true);
-            setDeleteError(null);
-            try {
-              await api.activities.remove(deletingActivity.id);
-              setDeletingActivity(null);
-              await load();
-            } catch (err) {
-              setDeleteError(
-                err instanceof Error
-                  ? err.message
-                  : "Could not delete activity.",
-              );
-            } finally {
-              setBusy(false);
-            }
-          }}
+          onConfirm={confirmDeleteActivity}
         />
       ) : null}
-    </Layout>
+    </>
   );
 }

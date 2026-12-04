@@ -120,6 +120,20 @@ function DealDetailContent({ id }: { id: string | undefined }) {
 
   const { deal, organization, main_contact: mainContact, timeline } = detail;
 
+  async function handleToggleFollowUp(act: Activity) {
+    try {
+      setError(null);
+      await api.activities.update(act.id, {
+        follow_up_done: !act.follow_up_done,
+      });
+      await load();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not update follow-up.",
+      );
+    }
+  }
+
   return (
     <Layout>
       <div className="page-head">
@@ -162,67 +176,11 @@ function DealDetailContent({ id }: { id: string | undefined }) {
 
       {error ? <div className="error-banner">{error}</div> : null}
 
-      <div className="card" style={{ marginBottom: 16 }}>
-        <div className="meta-grid" style={{ marginTop: 0 }}>
-          <div className="meta-tile">
-            <div className="meta-label">Value</div>
-            <div className="meta-val mono">{formatCurrency(deal.value)}</div>
-          </div>
-          <div className="meta-tile">
-            <div className="meta-label">Probability</div>
-            <div className="meta-val mono">
-              {formatPercent(deal.probability)}
-            </div>
-          </div>
-          <div className="meta-tile">
-            <div className="meta-label">Expected revenue</div>
-            <div className="meta-val mono">
-              {formatCurrency(deal.expected_revenue)}
-            </div>
-          </div>
-          <div className="meta-tile">
-            <div className="meta-label">Close date</div>
-            <div
-              className="meta-val mono"
-              style={{
-                color: deal.is_overdue ? "var(--raspberry)" : undefined,
-              }}
-            >
-              {deal.close_date}
-            </div>
-          </div>
-          <div className="meta-tile">
-            <div className="meta-label">Organization</div>
-            <div className="meta-val">
-              {organization ? (
-                <Link
-                  to={`/organizations/${organization.id}`}
-                  className="inline-link"
-                >
-                  {organization.name}
-                </Link>
-              ) : (
-                <span style={{ color: "var(--ink-subtle)" }}>Unassigned</span>
-              )}
-            </div>
-          </div>
-          <div className="meta-tile">
-            <div className="meta-label">Main contact</div>
-            <div className="meta-val">
-              {mainContact ? (
-                <Link
-                  to={`/contacts/${mainContact.id}`}
-                  className="inline-link"
-                >
-                  {mainContact.name}
-                </Link>
-              ) : (
-                <span style={{ color: "var(--ink-subtle)" }}>Unassigned</span>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
+      <DealSummaryCard
+        deal={deal}
+        organization={organization}
+        mainContact={mainContact}
+      />
 
       <section className="card">
         <div className="section-head">
@@ -238,21 +196,7 @@ function DealDetailContent({ id }: { id: string | undefined }) {
 
         <ActivityTimeline
           activities={timeline}
-          onToggleFollowUp={async (act) => {
-            try {
-              setError(null);
-              await api.activities.update(act.id, {
-                follow_up_done: !act.follow_up_done,
-              });
-              await load();
-            } catch (err) {
-              setError(
-                err instanceof Error
-                  ? err.message
-                  : "Could not update follow-up.",
-              );
-            }
-          }}
+          onToggleFollowUp={handleToggleFollowUp}
           onEdit={(act) => setEditingActivity(act)}
           onDelete={(act) => {
             setDeleteError(null);
@@ -270,6 +214,179 @@ function DealDetailContent({ id }: { id: string | undefined }) {
         />
       </section>
 
+      <DealDetailModals
+        dealId={dealId}
+        detail={detail}
+        allOrgs={allOrgs}
+        allContacts={allContacts}
+        editingDeal={editingDeal}
+        deletingDeal={deletingDeal}
+        loggingActivity={loggingActivity}
+        editingActivity={editingActivity}
+        deletingActivity={deletingActivity}
+        busy={busy}
+        deleteError={deleteError}
+        setEditingDeal={setEditingDeal}
+        setDeletingDeal={setDeletingDeal}
+        setLoggingActivity={setLoggingActivity}
+        setEditingActivity={setEditingActivity}
+        setDeletingActivity={setDeletingActivity}
+        setBusy={setBusy}
+        setDeleteError={setDeleteError}
+        onReload={() => load()}
+        onDeleted={() => navigate("/deals")}
+      />
+    </Layout>
+  );
+}
+
+function DealSummaryCard({
+  deal,
+  organization,
+  mainContact,
+}: {
+  deal: DealDetail["deal"];
+  organization: DealDetail["organization"];
+  mainContact: DealDetail["main_contact"];
+}) {
+  return (
+    <div className="card" style={{ marginBottom: 16 }}>
+      <div className="meta-grid" style={{ marginTop: 0 }}>
+        <div className="meta-tile">
+          <div className="meta-label">Value</div>
+          <div className="meta-val mono">{formatCurrency(deal.value)}</div>
+        </div>
+        <div className="meta-tile">
+          <div className="meta-label">Probability</div>
+          <div className="meta-val mono">{formatPercent(deal.probability)}</div>
+        </div>
+        <div className="meta-tile">
+          <div className="meta-label">Expected revenue</div>
+          <div className="meta-val mono">
+            {formatCurrency(deal.expected_revenue)}
+          </div>
+        </div>
+        <div className="meta-tile">
+          <div className="meta-label">Close date</div>
+          <div
+            className="meta-val mono"
+            style={{ color: deal.is_overdue ? "var(--raspberry)" : undefined }}
+          >
+            {deal.close_date}
+          </div>
+        </div>
+        <div className="meta-tile">
+          <div className="meta-label">Organization</div>
+          <div className="meta-val">
+            {organization ? (
+              <Link
+                to={`/organizations/${organization.id}`}
+                className="inline-link"
+              >
+                {organization.name}
+              </Link>
+            ) : (
+              <span style={{ color: "var(--ink-subtle)" }}>Unassigned</span>
+            )}
+          </div>
+        </div>
+        <div className="meta-tile">
+          <div className="meta-label">Main contact</div>
+          <div className="meta-val">
+            {mainContact ? (
+              <Link to={`/contacts/${mainContact.id}`} className="inline-link">
+                {mainContact.name}
+              </Link>
+            ) : (
+              <span style={{ color: "var(--ink-subtle)" }}>Unassigned</span>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DealDetailModals({
+  dealId,
+  detail,
+  allOrgs,
+  allContacts,
+  editingDeal,
+  deletingDeal,
+  loggingActivity,
+  editingActivity,
+  deletingActivity,
+  busy,
+  deleteError,
+  setEditingDeal,
+  setDeletingDeal,
+  setLoggingActivity,
+  setEditingActivity,
+  setDeletingActivity,
+  setBusy,
+  setDeleteError,
+  onReload,
+  onDeleted,
+}: {
+  dealId: number | null;
+  detail: DealDetail;
+  allOrgs: Organization[];
+  allContacts: Contact[];
+  editingDeal: boolean;
+  deletingDeal: boolean;
+  loggingActivity: boolean;
+  editingActivity: Activity | null;
+  deletingActivity: Activity | null;
+  busy: boolean;
+  deleteError: string | null;
+  setEditingDeal: (v: boolean) => void;
+  setDeletingDeal: (v: boolean) => void;
+  setLoggingActivity: (v: boolean) => void;
+  setEditingActivity: (v: Activity | null) => void;
+  setDeletingActivity: (v: Activity | null) => void;
+  setBusy: (v: boolean) => void;
+  setDeleteError: (v: string | null) => void;
+  onReload: () => Promise<void>;
+  onDeleted: () => void;
+}) {
+  const { deal, timeline } = detail;
+
+  async function confirmDeleteDeal() {
+    if (dealId === null) return;
+    setBusy(true);
+    setDeleteError(null);
+    try {
+      await api.deals.remove(dealId);
+      onDeleted();
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error ? err.message : "Could not delete deal.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function confirmDeleteActivity() {
+    if (!deletingActivity) return;
+    setBusy(true);
+    setDeleteError(null);
+    try {
+      await api.activities.remove(deletingActivity.id);
+      setDeletingActivity(null);
+      await onReload();
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error ? err.message : "Could not delete activity.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
       {editingDeal && dealId !== null ? (
         <DealModal
           initial={deal}
@@ -278,7 +395,7 @@ function DealDetailContent({ id }: { id: string | undefined }) {
           onClose={() => setEditingDeal(false)}
           onSave={async (input) => {
             await api.deals.update(dealId, input);
-            await load();
+            await onReload();
           }}
         />
       ) : null}
@@ -293,20 +410,7 @@ function DealDetailContent({ id }: { id: string | undefined }) {
             setDeleteError(null);
             setDeletingDeal(false);
           }}
-          onConfirm={async () => {
-            setBusy(true);
-            setDeleteError(null);
-            try {
-              await api.deals.remove(dealId);
-              navigate("/deals");
-            } catch (err) {
-              setDeleteError(
-                err instanceof Error ? err.message : "Could not delete deal.",
-              );
-            } finally {
-              setBusy(false);
-            }
-          }}
+          onConfirm={confirmDeleteDeal}
         />
       ) : null}
 
@@ -316,7 +420,7 @@ function DealDetailContent({ id }: { id: string | undefined }) {
           onClose={() => setLoggingActivity(false)}
           onSave={async (input) => {
             await api.activities.create(input);
-            await load();
+            await onReload();
           }}
         />
       ) : null}
@@ -327,7 +431,7 @@ function DealDetailContent({ id }: { id: string | undefined }) {
           onClose={() => setEditingActivity(null)}
           onSave={async (input) => {
             await api.activities.update(editingActivity.id, input);
-            await load();
+            await onReload();
           }}
         />
       ) : null}
@@ -342,25 +446,9 @@ function DealDetailContent({ id }: { id: string | undefined }) {
             setDeleteError(null);
             setDeletingActivity(null);
           }}
-          onConfirm={async () => {
-            setBusy(true);
-            setDeleteError(null);
-            try {
-              await api.activities.remove(deletingActivity.id);
-              setDeletingActivity(null);
-              await load();
-            } catch (err) {
-              setDeleteError(
-                err instanceof Error
-                  ? err.message
-                  : "Could not delete activity.",
-              );
-            } finally {
-              setBusy(false);
-            }
-          }}
+          onConfirm={confirmDeleteActivity}
         />
       ) : null}
-    </Layout>
+    </>
   );
 }
