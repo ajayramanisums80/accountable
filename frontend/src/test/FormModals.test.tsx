@@ -75,17 +75,23 @@ describe("FormModals DealModal", () => {
         contacts={contacts}
         onClose={vi.fn()}
         onSave={onSave}
-      />
+      />,
     );
 
-    const contactSelect = screen.getByLabelText("Main contact *") as HTMLSelectElement;
+    const contactSelect = screen.getByLabelText(
+      "Main contact *",
+    ) as HTMLSelectElement;
     expect(contactSelect).toBeDisabled();
 
     // Select Org 1 -> Elena available, Hannah absent
     await user.selectOptions(screen.getByLabelText("Organization *"), "1");
     expect(contactSelect).not.toBeDisabled();
-    expect(screen.getByRole("option", { name: "Elena Vance" })).toBeInTheDocument();
-    expect(screen.queryByRole("option", { name: "Hannah Abbott" })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "Elena Vance" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("option", { name: "Hannah Abbott" }),
+    ).not.toBeInTheDocument();
 
     await user.selectOptions(contactSelect, "10");
     expect(contactSelect.value).toBe("10");
@@ -96,7 +102,9 @@ describe("FormModals DealModal", () => {
     await user.selectOptions(contactSelect, "20");
 
     // Change stage -> pre-fills probability, then manual override persists
-    const probInput = screen.getByLabelText("Probability (%) *") as HTMLInputElement;
+    const probInput = screen.getByLabelText(
+      "Probability (%) *",
+    ) as HTMLInputElement;
     expect(probInput.value).toBe("10");
     await user.selectOptions(screen.getByLabelText("Stage *"), "Proposal");
     expect(probInput.value).toBe("50");
@@ -123,7 +131,7 @@ describe("FormModals DealModal", () => {
           stage: "Proposal",
           value: 42000,
           probability: 68,
-        })
+        }),
       );
     });
   });
@@ -152,10 +160,12 @@ describe("FormModals DealModal", () => {
         organizations={orgs}
         onClose={vi.fn()}
         onSave={onSave}
-      />
+      />,
     );
 
-    const orgSelect = screen.getByLabelText("Organization *") as HTMLSelectElement;
+    const orgSelect = screen.getByLabelText(
+      "Organization *",
+    ) as HTMLSelectElement;
     expect(orgSelect.value).toBe("");
 
     await user.click(screen.getByRole("button", { name: "Save changes" }));

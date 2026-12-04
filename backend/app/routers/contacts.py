@@ -27,7 +27,9 @@ router = APIRouter(prefix="/api/contacts", tags=["contacts"])
 
 def _require_valid_org(conn: sa.Connection, organization_id: int) -> None:
     if (
-        conn.execute(sa.select(organizations.c.id).where(organizations.c.id == organization_id)).first()
+        conn.execute(
+            sa.select(organizations.c.id).where(organizations.c.id == organization_id)
+        ).first()
         is None
     ):
         raise HTTPException(

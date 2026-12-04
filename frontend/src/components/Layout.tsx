@@ -32,7 +32,9 @@ export function Layout({ children, headerAction }: LayoutProps) {
                 key={item.to}
                 to={item.to}
                 end={item.end}
-                className={({ isActive }) => `seg-link${isActive ? " active" : ""}`}
+                className={({ isActive }) =>
+                  `seg-link${isActive ? " active" : ""}`
+                }
               >
                 {item.label}
               </NavLink>

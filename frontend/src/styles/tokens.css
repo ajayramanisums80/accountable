@@ -1,30 +1,30 @@
 :root {
-  --bg-page: #F0F4F5;
-  --bg-card: #FFFFFF;
-  --bg-alt: #F6F9FA;
-  --bg-overdue: #FFF1F4;
+  --bg-page: #f0f4f5;
+  --bg-card: #ffffff;
+  --bg-alt: #f6f9fa;
+  --bg-overdue: #fff1f4;
 
-  --ink: #073B4C;
-  --ink-muted: #496A75;
-  --ink-subtle: #6E8C96;
+  --ink: #073b4c;
+  --ink-muted: #496a75;
+  --ink-subtle: #6e8c96;
 
-  --sea: #06D6A0;
+  --sea: #06d6a0;
   --sea-text: #047857;
-  --sea-soft: #E1FAF3;
+  --sea-soft: #e1faf3;
 
-  --marigold: #FFC145;
-  --marigold-text: #8F5E00;
-  --marigold-soft: #FFF5DD;
+  --marigold: #ffc145;
+  --marigold-text: #8f5e00;
+  --marigold-soft: #fff5dd;
 
-  --coral: #F78C6B;
-  --coral-text: #B4421F;
-  --coral-soft: #FFEBE5;
+  --coral: #f78c6b;
+  --coral-text: #b4421f;
+  --coral-soft: #ffebe5;
 
-  --cerulean: #118AB2;
-  --cerulean-soft: #E3F3F8;
+  --cerulean: #118ab2;
+  --cerulean-soft: #e3f3f8;
 
-  --raspberry: #EF476F;
-  --slate-soft: #E8EEF0;
+  --raspberry: #ef476f;
+  --slate-soft: #e8eef0;
 
   --shadow: 0 3px 14px rgba(7, 59, 76, 0.05);
   --shadow-lg: 0 14px 36px rgba(7, 59, 76, 0.14);
@@ -33,7 +33,8 @@
   --radius-md: 14px;
   --radius-lg: 18px;
 
-  --font-sans: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans:
+    "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-serif: "Instrument Serif", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }

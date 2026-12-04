@@ -36,7 +36,9 @@ export function ActivityTimeline({
     <div className="timeline-list">
       {activities.map((activity) => {
         const isOverdueOpen = Boolean(
-          activity.follow_up_date && !activity.follow_up_done && activity.is_follow_up_overdue
+          activity.follow_up_date &&
+          !activity.follow_up_done &&
+          activity.is_follow_up_overdue,
         );
         const itemClass = [
           "timeline-item",
@@ -53,15 +55,23 @@ export function ActivityTimeline({
                 <ActivityKindBadge kind={activity.kind} />
                 {showSourceChip && activity.source_label ? (
                   activity.deal_id ? (
-                    <Link to={`/deals/${activity.deal_id}`} className="pill pill-neutral">
+                    <Link
+                      to={`/deals/${activity.deal_id}`}
+                      className="pill pill-neutral"
+                    >
                       {activity.source_label}
                     </Link>
                   ) : activity.contact_id ? (
-                    <Link to={`/contacts/${activity.contact_id}`} className="pill pill-neutral">
+                    <Link
+                      to={`/contacts/${activity.contact_id}`}
+                      className="pill pill-neutral"
+                    >
                       {activity.source_label}
                     </Link>
                   ) : (
-                    <span className="pill pill-neutral">{activity.source_label}</span>
+                    <span className="pill pill-neutral">
+                      {activity.source_label}
+                    </span>
                   )
                 ) : null}
                 {activity.follow_up_date ? (
@@ -75,7 +85,12 @@ export function ActivityTimeline({
 
               <span
                 className="mono"
-                style={{ fontSize: 12, color: "var(--ink-muted)", whiteSpace: "nowrap", flexShrink: 0 }}
+                style={{
+                  fontSize: 12,
+                  color: "var(--ink-muted)",
+                  whiteSpace: "nowrap",
+                  flexShrink: 0,
+                }}
               >
                 {formatTimestamp(activity.occurred_at)}
               </span>
@@ -87,13 +102,24 @@ export function ActivityTimeline({
               <div className="timeline-foot">
                 <div>
                   {activity.follow_up_date && onToggleFollowUp ? (
-                    <label style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
+                    <label
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 6,
+                        cursor: "pointer",
+                      }}
+                    >
                       <input
                         type="checkbox"
                         checked={activity.follow_up_done}
                         onChange={() => onToggleFollowUp(activity)}
                       />
-                      <span>{activity.follow_up_done ? "Completed" : "Mark follow-up done"}</span>
+                      <span>
+                        {activity.follow_up_done
+                          ? "Completed"
+                          : "Mark follow-up done"}
+                      </span>
                     </label>
                   ) : null}
                 </div>

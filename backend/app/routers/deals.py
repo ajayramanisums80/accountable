@@ -53,7 +53,9 @@ def _validate_org_and_contact(
         )
     contact_row = (
         conn.execute(
-            sa.select(contacts.c.id, contacts.c.organization_id).where(contacts.c.id == main_contact_id)
+            sa.select(contacts.c.id, contacts.c.organization_id).where(
+                contacts.c.id == main_contact_id
+            )
         )
         .mappings()
         .first()
@@ -135,7 +137,9 @@ def create_deal(payload: DealCreate) -> DealOut:
             else STAGE_DEFAULT_PROBABILITY[payload.stage]
         )
         existing_ids = _stage_deal_ids(conn, payload.stage)
-        insert_pos = min(payload.insert_at, len(existing_ids)) if payload.insert_at is not None else 0
+        insert_pos = (
+            min(payload.insert_at, len(existing_ids)) if payload.insert_at is not None else 0
+        )
         res = conn.execute(
             sa.insert(deals).values(
                 name=payload.name,
@@ -190,14 +194,18 @@ def update_deal(deal_id: PathId, payload: DealUpdate) -> DealOut:
 
     with engine.begin() as conn:
         existing = ensure_exists(conn, deals, deal_id, "Deal")
-        target_org = payload.organization_id if "organization_id" in fields else existing["organization_id"]
+        target_org = (
+            payload.organization_id if "organization_id" in fields else existing["organization_id"]
+        )
         target_contact = (
             payload.main_contact_id if "main_contact_id" in fields else existing["main_contact_id"]
         )
         _validate_org_and_contact(conn, target_org, target_contact)
 
         old_stage = existing["stage"]
-        new_stage = payload.stage if ("stage" in fields and payload.stage is not None) else old_stage
+        new_stage = (
+            payload.stage if ("stage" in fields and payload.stage is not None) else old_stage
+        )
         stage_changed = new_stage != old_stage
 
         values: dict[str, object] = {
@@ -217,7 +225,11 @@ def update_deal(deal_id: PathId, payload: DealUpdate) -> DealOut:
             else:
                 values["probability"] = STAGE_DEFAULT_PROBABILITY[new_stage]
 
-            close_overridden = "close_date" in fields and payload.close_date is not None and payload.close_date != existing["close_date"]
+            close_overridden = (
+                "close_date" in fields
+                and payload.close_date is not None
+                and payload.close_date != existing["close_date"]
+            )
             if new_stage in CLOSED_STAGES and not close_overridden:
                 values["close_date"] = today
             elif "close_date" in fields and payload.close_date is not None:
@@ -226,7 +238,9 @@ def update_deal(deal_id: PathId, payload: DealUpdate) -> DealOut:
             remaining_old = _stage_deal_ids(conn, old_stage, exclude_id=deal_id)
             _write_positions(conn, remaining_old)
             conn.execute(
-                sa.update(deals).where(deals.c.stage == new_stage).values(position=deals.c.position + 1)
+                sa.update(deals)
+                .where(deals.c.stage == new_stage)
+                .values(position=deals.c.position + 1)
             )
             values["position"] = 0
             _insert_stage_change(conn, deal_id, old_stage, new_stage, now)

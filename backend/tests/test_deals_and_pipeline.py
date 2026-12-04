@@ -274,7 +274,10 @@ def test_deal_overflow_null_patch_insert_at_and_delete_reindex(empty_client):
 
     # Explicit null on required scalar fields rejects with 422
     assert empty_client.patch(f"/api/deals/{first['id']}", json={"value": None}).status_code == 422
-    assert empty_client.patch(f"/api/deals/{first['id']}", json={"probability": None}).status_code == 422
+    assert (
+        empty_client.patch(f"/api/deals/{first['id']}", json={"probability": None}).status_code
+        == 422
+    )
     # Changing stage with probability=None resets probability to new stage default
     stage_reset = empty_client.patch(
         f"/api/deals/{first['id']}", json={"stage": "Qualified", "probability": None}

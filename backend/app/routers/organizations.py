@@ -133,7 +133,9 @@ def update_organization(org_id: PathId, payload: OrganizationUpdate) -> Organiza
             if "notes" in fields:
                 values["notes"] = payload.notes
 
-            conn.execute(sa.update(organizations).where(organizations.c.id == org_id).values(**values))
+            conn.execute(
+                sa.update(organizations).where(organizations.c.id == org_id).values(**values)
+            )
             return fetch_org_out_map(conn, [org_id])[org_id]
     except IntegrityError as exc:
         raise HTTPException(
@@ -154,9 +156,7 @@ def delete_organization(org_id: PathId) -> OrganizationDeleteResult:
             .where(contacts.c.organization_id == org_id)
         ).scalar_one()
         unlinked_deals = conn.execute(
-            sa.select(sa.func.count())
-            .select_from(deals)
-            .where(deals.c.organization_id == org_id)
+            sa.select(sa.func.count()).select_from(deals).where(deals.c.organization_id == org_id)
         ).scalar_one()
 
         conn.execute(

@@ -67,7 +67,9 @@ export function DashboardPage() {
       setLoading(false);
     } catch (err) {
       if (loadSeqRef.current !== seq) return;
-      setError(err instanceof Error ? err.message : "Could not load dashboard.");
+      setError(
+        err instanceof Error ? err.message : "Could not load dashboard.",
+      );
       setLoading(false);
     }
   }, []);
@@ -84,7 +86,9 @@ export function DashboardPage() {
       await api.activities.update(activity.id, { follow_up_done: true });
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not complete follow-up.");
+      setError(
+        err instanceof Error ? err.message : "Could not complete follow-up.",
+      );
     }
   }
 
@@ -109,7 +113,9 @@ export function DashboardPage() {
       <div className="page-head">
         <div>
           <h1 className="page-title">Sales overview</h1>
-          <p className="page-subtitle">Pipeline progress, closed revenue, and open follow-ups</p>
+          <p className="page-subtitle">
+            Pipeline progress, closed revenue, and open follow-ups
+          </p>
         </div>
       </div>
 
@@ -137,7 +143,10 @@ export function DashboardPage() {
                 </div>
               </div>
 
-              <div className="stage-stack" aria-label="Pipeline stage distribution">
+              <div
+                className="stage-stack"
+                aria-label="Pipeline stage distribution"
+              >
                 {funnelTotalValue > 0 ? (
                   data.stage_funnel
                     .filter((item) => item.value > 0)
@@ -153,13 +162,19 @@ export function DashboardPage() {
                       />
                     ))
                 ) : (
-                  <div className="stage-seg" style={{ width: "100%", background: "var(--slate-soft)" }} />
+                  <div
+                    className="stage-seg"
+                    style={{ width: "100%", background: "var(--slate-soft)" }}
+                  />
                 )}
               </div>
 
               <div className="funnel-list">
                 {data.stage_funnel.map((item) => {
-                  const pct = maxFunnelValue > 0 ? Math.round((item.value / maxFunnelValue) * 100) : 0;
+                  const pct =
+                    maxFunnelValue > 0
+                      ? Math.round((item.value / maxFunnelValue) * 100)
+                      : 0;
                   return (
                     <div key={item.stage} className="funnel-row">
                       <div className="funnel-label">
@@ -184,7 +199,9 @@ export function DashboardPage() {
                         />
                       </div>
                       <div className="funnel-meta mono">
-                        <span style={{ color: "var(--ink-muted)", fontSize: 11.5 }}>
+                        <span
+                          style={{ color: "var(--ink-muted)", fontSize: 11.5 }}
+                        >
                           {item.count}
                         </span>
                         <strong>{formatCurrency(item.value)}</strong>
@@ -198,7 +215,9 @@ export function DashboardPage() {
             <section className="kpi-2x2" aria-label="Key metrics">
               <div className="mini-kpi">
                 <div className="mk-label">Expected revenue</div>
-                <div className="mk-val mono">{formatCurrency(data.kpis.expected_revenue)}</div>
+                <div className="mk-val mono">
+                  {formatCurrency(data.kpis.expected_revenue)}
+                </div>
                 <div className="mk-foot">Weighted across open deals</div>
               </div>
 
@@ -226,7 +245,9 @@ export function DashboardPage() {
 
               <div className="mini-kpi">
                 <div className="mk-label">Open follow-ups</div>
-                <div className="mk-val mono">{data.kpis.open_follow_ups_count}</div>
+                <div className="mk-val mono">
+                  {data.kpis.open_follow_ups_count}
+                </div>
                 <div className="mk-foot">
                   {data.kpis.overdue_follow_ups_count > 0 ? (
                     <span className="pill pill-alert mono">
@@ -241,19 +262,30 @@ export function DashboardPage() {
           </div>
 
           {/* Row 2: Full-Width Combined 12-Month Chart */}
-          <section className="bento-full" aria-label="Won revenue and deal count chart">
+          <section
+            className="bento-full"
+            aria-label="Won revenue and deal count chart"
+          >
             <div className="chart-head">
               <div>
                 <h2 className="chart-title">Won revenue and deal count</h2>
-                <p className="chart-sub">Monthly closed won performance over the last 12 months</p>
+                <p className="chart-sub">
+                  Monthly closed won performance over the last 12 months
+                </p>
               </div>
               <div className="legend">
                 <span className="legend-item">
-                  <span className="swatch" style={{ background: "var(--sea)" }} />
+                  <span
+                    className="swatch"
+                    style={{ background: "var(--sea)" }}
+                  />
                   Revenue won ($)
                 </span>
                 <span className="legend-item">
-                  <span className="swatch" style={{ background: "var(--cerulean)" }} />
+                  <span
+                    className="swatch"
+                    style={{ background: "var(--cerulean)" }}
+                  />
                   Deals won (count)
                 </span>
               </div>
@@ -281,7 +313,11 @@ export function DashboardPage() {
                       dataKey="label"
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fill: "#496A75", fontSize: 11, fontFamily: "JetBrains Mono" }}
+                      tick={{
+                        fill: "#496A75",
+                        fontSize: 11,
+                        fontFamily: "JetBrains Mono",
+                      }}
                     />
                     <YAxis
                       yAxisId="rev"
@@ -290,7 +326,11 @@ export function DashboardPage() {
                       tickFormatter={(val: number) =>
                         val >= 1000 ? `$${Math.round(val / 1000)}k` : `$${val}`
                       }
-                      tick={{ fill: "#6E8C96", fontSize: 11, fontFamily: "JetBrains Mono" }}
+                      tick={{
+                        fill: "#6E8C96",
+                        fontSize: 11,
+                        fontFamily: "JetBrains Mono",
+                      }}
                     />
                     <YAxis
                       yAxisId="cnt"
@@ -298,7 +338,11 @@ export function DashboardPage() {
                       allowDecimals={false}
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fill: "#118AB2", fontSize: 11, fontFamily: "JetBrains Mono" }}
+                      tick={{
+                        fill: "#118AB2",
+                        fontSize: 11,
+                        fontFamily: "JetBrains Mono",
+                      }}
                     />
                     <Tooltip content={<WonChartTooltip />} />
                     <Bar
@@ -314,7 +358,12 @@ export function DashboardPage() {
                       dataKey="deals_won"
                       stroke="#118AB2"
                       strokeWidth={2.75}
-                      dot={{ r: 4.5, fill: "#FFFFFF", stroke: "#118AB2", strokeWidth: 2.5 }}
+                      dot={{
+                        r: 4.5,
+                        fill: "#FFFFFF",
+                        stroke: "#118AB2",
+                        strokeWidth: 2.5,
+                      }}
                     />
                   </ComposedChart>
                 </ResponsiveContainer>
@@ -324,7 +373,10 @@ export function DashboardPage() {
 
           {/* Row 3: Symmetric Equal-Height Scrollable Cards */}
           <div className="bento-pair">
-            <section className="bento-card bento-scroll-card" aria-label="Open follow-ups">
+            <section
+              className="bento-card bento-scroll-card"
+              aria-label="Open follow-ups"
+            >
               <div className="card-top">
                 <div>
                   <h2 className="chart-title">Follow-ups</h2>
@@ -344,7 +396,10 @@ export function DashboardPage() {
                     description="Schedule follow-up dates from any contact or deal timeline."
                     action={
                       <div className="row-actions">
-                        <Link to="/contacts" className="btn btn-secondary btn-sm">
+                        <Link
+                          to="/contacts"
+                          className="btn btn-secondary btn-sm"
+                        >
                           Contacts
                         </Link>
                         <Link to="/deals" className="btn btn-secondary btn-sm">
@@ -389,11 +444,16 @@ export function DashboardPage() {
               </div>
             </section>
 
-            <section className="bento-card bento-scroll-card" aria-label="Recent activity">
+            <section
+              className="bento-card bento-scroll-card"
+              aria-label="Recent activity"
+            >
               <div className="card-top">
                 <div>
                   <h2 className="chart-title">Recent activity</h2>
-                  <p className="chart-sub">Calls, emails, notes, and stage moves</p>
+                  <p className="chart-sub">
+                    Calls, emails, notes, and stage moves
+                  </p>
                 </div>
                 {data.recent_activity.length > 0 ? (
                   <span className="pill pill-sea mono">
@@ -409,7 +469,10 @@ export function DashboardPage() {
                     description="Log calls, emails, or notes on Contacts and Deals."
                     action={
                       <div className="row-actions">
-                        <Link to="/contacts" className="btn btn-secondary btn-sm">
+                        <Link
+                          to="/contacts"
+                          className="btn btn-secondary btn-sm"
+                        >
                           Contacts
                         </Link>
                         <Link to="/deals" className="btn btn-secondary btn-sm">
@@ -425,11 +488,17 @@ export function DashboardPage() {
                         <div style={{ minWidth: 0, flex: 1 }}>
                           <div className="act-title">{item.description}</div>
                           {item.deal_id ? (
-                            <Link to={`/deals/${item.deal_id}`} className="act-link">
+                            <Link
+                              to={`/deals/${item.deal_id}`}
+                              className="act-link"
+                            >
                               Deal: {item.deal_name}
                             </Link>
                           ) : item.contact_id ? (
-                            <Link to={`/contacts/${item.contact_id}`} className="act-link">
+                            <Link
+                              to={`/contacts/${item.contact_id}`}
+                              className="act-link"
+                            >
                               Contact: {item.contact_name}
                             </Link>
                           ) : null}
@@ -438,7 +507,11 @@ export function DashboardPage() {
                           <ActivityKindBadge kind={item.kind} />
                           <span
                             className="mono"
-                            style={{ fontSize: 11, color: "var(--ink-muted)", whiteSpace: "nowrap" }}
+                            style={{
+                              fontSize: 11,
+                              color: "var(--ink-muted)",
+                              whiteSpace: "nowrap",
+                            }}
                           >
                             {formatTimestamp(item.occurred_at)}
                           </span>
@@ -489,7 +562,10 @@ function FollowUpItem({
             ) : activity.contact_id ? (
               <>
                 {" · "}
-                <Link to={`/contacts/${activity.contact_id}`} className="inline-link">
+                <Link
+                  to={`/contacts/${activity.contact_id}`}
+                  className="inline-link"
+                >
                   {activity.contact_name}
                 </Link>
               </>

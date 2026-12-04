@@ -64,7 +64,12 @@ def test_activity_crud_system_protection_and_org_rollup(empty_client):
     assert sys_entry["description"] == "Moved from New to Qualified"
 
     # System entries cannot be edited or deleted (400)
-    assert empty_client.patch(f"/api/activities/{sys_entry['id']}", json={"description": "Hack"}).status_code == 400
+    assert (
+        empty_client.patch(
+            f"/api/activities/{sys_entry['id']}", json={"description": "Hack"}
+        ).status_code
+        == 400
+    )
     assert empty_client.delete(f"/api/activities/{sys_entry['id']}").status_code == 400
 
     # Manual entry editable & follow-up toggleable & deletable

@@ -81,14 +81,22 @@ export function DataTable<T>({
             description={noResultsDescription}
             action={
               onClearFilters ? (
-                <button type="button" className="btn btn-secondary" onClick={onClearFilters}>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={onClearFilters}
+                >
                   {clearLabel}
                 </button>
               ) : null
             }
           />
         ) : (
-          <EmptyState title={emptyTitle} description={emptyDescription} action={emptyAction} />
+          <EmptyState
+            title={emptyTitle}
+            description={emptyDescription}
+            action={emptyAction}
+          />
         )
       ) : (
         <div className="data-table-wrap">
@@ -107,17 +115,27 @@ export function DataTable<T>({
                             className="th-sort-btn"
                             onClick={header.column.getToggleSortingHandler()}
                           >
-                            {flexRender(header.column.columnDef.header, header.getContext())}
+                            {flexRender(
+                              header.column.columnDef.header,
+                              header.getContext(),
+                            )}
                             {sorted === "asc" ? (
                               <ArrowUp size={13} aria-hidden="true" />
                             ) : sorted === "desc" ? (
                               <ArrowDown size={13} aria-hidden="true" />
                             ) : (
-                              <ArrowUpDown size={13} aria-hidden="true" style={{ opacity: 0.45 }} />
+                              <ArrowUpDown
+                                size={13}
+                                aria-hidden="true"
+                                style={{ opacity: 0.45 }}
+                              />
                             )}
                           </button>
                         ) : (
-                          flexRender(header.column.columnDef.header, header.getContext())
+                          flexRender(
+                            header.column.columnDef.header,
+                            header.getContext(),
+                          )
                         )}
                       </th>
                     );
@@ -130,7 +148,10 @@ export function DataTable<T>({
                 <tr key={row.id}>
                   {row.getVisibleCells().map((cell) => (
                     <td key={cell.id}>
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext(),
+                      )}
                     </td>
                   ))}
                 </tr>

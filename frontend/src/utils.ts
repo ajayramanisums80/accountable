@@ -9,8 +9,19 @@ export const STAGES: DealStage[] = [
   "Lost",
 ];
 
-export const OPEN_STAGES: DealStage[] = ["New", "Qualified", "Proposal", "Negotiation"];
-export const FUNNEL_STAGES: DealStage[] = ["New", "Qualified", "Proposal", "Negotiation", "Won"];
+export const OPEN_STAGES: DealStage[] = [
+  "New",
+  "Qualified",
+  "Proposal",
+  "Negotiation",
+];
+export const FUNNEL_STAGES: DealStage[] = [
+  "New",
+  "Qualified",
+  "Proposal",
+  "Negotiation",
+  "Won",
+];
 export const CLOSED_STAGES: ReadonlySet<DealStage> = new Set(["Won", "Lost"]);
 
 export const STAGE_META: Record<
@@ -18,14 +29,29 @@ export const STAGE_META: Record<
   { defaultProbability: number; color: string; pillClass: string }
 > = {
   New: { defaultProbability: 10, color: "#06D6A0", pillClass: "pill-sea" },
-  Qualified: { defaultProbability: 25, color: "#FFC145", pillClass: "pill-marigold" },
-  Proposal: { defaultProbability: 50, color: "#F78C6B", pillClass: "pill-coral" },
-  Negotiation: { defaultProbability: 75, color: "#118AB2", pillClass: "pill-cerulean" },
+  Qualified: {
+    defaultProbability: 25,
+    color: "#FFC145",
+    pillClass: "pill-marigold",
+  },
+  Proposal: {
+    defaultProbability: 50,
+    color: "#F78C6B",
+    pillClass: "pill-coral",
+  },
+  Negotiation: {
+    defaultProbability: 75,
+    color: "#118AB2",
+    pillClass: "pill-cerulean",
+  },
   Won: { defaultProbability: 100, color: "#047857", pillClass: "pill-sea" },
   Lost: { defaultProbability: 0, color: "#EF476F", pillClass: "pill-neutral" },
 };
 
-export const CONTACT_STATUS_META: Record<ContactStatus, { label: string; pillClass: string }> = {
+export const CONTACT_STATUS_META: Record<
+  ContactStatus,
+  { label: string; pillClass: string }
+> = {
   lead: { label: "Lead", pillClass: "pill-marigold" },
   qualified: { label: "Qualified", pillClass: "pill-cerulean" },
   customer: { label: "Customer", pillClass: "pill-sea" },
@@ -75,7 +101,10 @@ export function isDateOverdue(ymd: string, now: Date = new Date()): boolean {
 export function formatShortDate(ymd: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return ymd;
   const date = parseLocalDate(ymd);
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(date);
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+  }).format(date);
 }
 
 export function formatTimestamp(iso: string): string {
@@ -89,7 +118,10 @@ export function isSafeHttpUrl(url: string | null | undefined): boolean {
 }
 
 export function isAbortError(err: unknown): boolean {
-  return (err instanceof DOMException || err instanceof Error) && err.name === "AbortError";
+  return (
+    (err instanceof DOMException || err instanceof Error) &&
+    err.name === "AbortError"
+  );
 }
 
 export function parsePositiveId(raw: string | undefined): number | null {

@@ -16,7 +16,9 @@ def create_activity(payload: ActivityCreate) -> ActivityOut:
     with engine.begin() as conn:
         if payload.contact_id is not None:
             if (
-                conn.execute(sa.select(contacts.c.id).where(contacts.c.id == payload.contact_id)).first()
+                conn.execute(
+                    sa.select(contacts.c.id).where(contacts.c.id == payload.contact_id)
+                ).first()
                 is None
             ):
                 raise HTTPException(

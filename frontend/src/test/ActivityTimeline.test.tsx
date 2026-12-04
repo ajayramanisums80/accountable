@@ -53,10 +53,12 @@ describe("ActivityTimeline", () => {
           onEdit={vi.fn()}
           onDelete={vi.fn()}
         />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
-    expect(screen.getByText("Moved from Proposal to Negotiation")).toBeInTheDocument();
+    expect(
+      screen.getByText("Moved from Proposal to Negotiation"),
+    ).toBeInTheDocument();
     expect(screen.getByText("Reviewed security terms")).toBeInTheDocument();
     expect(screen.getByText("Deal: Harborline Hub")).toBeInTheDocument();
     expect(screen.getByText("Contact: Hannah Abbott")).toBeInTheDocument();

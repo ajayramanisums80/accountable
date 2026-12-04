@@ -39,7 +39,9 @@ STAGE_DEFAULT_PROBABILITY: dict[str, int] = {
     "Lost": 0,
 }
 
-_HOST_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$")
+_HOST_RE = re.compile(
+    r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$"
+)
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -344,7 +346,11 @@ class DealUpdate(BaseModel):
                 "close_date": "Close date",
             },
         )
-        if "probability" in self.model_fields_set and self.probability is None and "stage" not in self.model_fields_set:
+        if (
+            "probability" in self.model_fields_set
+            and self.probability is None
+            and "stage" not in self.model_fields_set
+        ):
             raise ValueError("Probability is required.")
         return self
 

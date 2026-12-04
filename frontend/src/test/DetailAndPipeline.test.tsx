@@ -75,23 +75,31 @@ describe("Detail navigation & Pipeline error preservation", () => {
         <Routes>
           <Route path="/deals/:id" element={<DealDetailPage />} />
         </Routes>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
-    expect(await screen.findByRole("heading", { name: "Initial Deal" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Initial Deal" }),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Edit" }));
-    expect(screen.getByRole("dialog", { name: "Edit deal" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("dialog", { name: "Edit deal" }),
+    ).toBeInTheDocument();
 
     // Navigating to deal 2 closes the open Edit modal instead of leaking it across records
     await user.click(screen.getByRole("button", { name: "Go second deal" }));
-    expect(await screen.findByRole("heading", { name: "Second Deal" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Second Deal" }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Go missing deal" }));
 
     expect(await screen.findByText("Deal not found.")).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Second Deal" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Second Deal" }),
+    ).not.toBeInTheDocument();
   });
 
   it("preserves error state cleanly when pipeline load runs cleanly on mount", async () => {
@@ -102,7 +110,7 @@ describe("Detail navigation & Pipeline error preservation", () => {
     render(
       <MemoryRouter>
         <PipelinePage />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(await screen.findByText("Initial Deal")).toBeInTheDocument();

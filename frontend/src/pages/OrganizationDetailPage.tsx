@@ -16,8 +16,18 @@ import {
   EmptyState,
   StageBadge,
 } from "../components/ui";
-import type { Activity, Contact, Organization, OrganizationDetail } from "../types";
-import { formatCurrency, isAbortError, isSafeHttpUrl, parsePositiveId } from "../utils";
+import type {
+  Activity,
+  Contact,
+  Organization,
+  OrganizationDetail,
+} from "../types";
+import {
+  formatCurrency,
+  isAbortError,
+  isSafeHttpUrl,
+  parsePositiveId,
+} from "../utils";
 
 export function OrganizationDetailPage() {
   const { id } = useParams();
@@ -35,7 +45,9 @@ export function OrganizationDetailPage() {
   const [addingContact, setAddingContact] = useState(false);
   const [addingDeal, setAddingDeal] = useState(false);
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
-  const [deletingActivity, setDeletingActivity] = useState<Activity | null>(null);
+  const [deletingActivity, setDeletingActivity] = useState<Activity | null>(
+    null,
+  );
   const [busy, setBusy] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const loadSeqRef = useRef(0);
@@ -63,11 +75,13 @@ export function OrganizationDetailPage() {
         setLoading(false);
       } catch (err) {
         if (isAbortError(err) || loadSeqRef.current !== seq) return;
-        setError(err instanceof Error ? err.message : "Could not load organization.");
+        setError(
+          err instanceof Error ? err.message : "Could not load organization.",
+        );
         setLoading(false);
       }
     },
-    [orgId]
+    [orgId],
   );
 
   useEffect(() => {
@@ -123,10 +137,16 @@ export function OrganizationDetailPage() {
             <span>{organization.name}</span>
           </div>
           <h1 className="page-title">{organization.name}</h1>
-          {organization.industry ? <p className="page-subtitle">{organization.industry}</p> : null}
+          {organization.industry ? (
+            <p className="page-subtitle">{organization.industry}</p>
+          ) : null}
         </div>
         <div className="row-actions">
-          <button type="button" className="btn btn-secondary" onClick={() => setEditingOrg(true)}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setEditingOrg(true)}
+          >
             Edit
           </button>
           <button
@@ -169,11 +189,15 @@ export function OrganizationDetailPage() {
           </div>
           <div className="meta-tile">
             <div className="meta-label">Open deals value</div>
-            <div className="meta-val mono">{formatCurrency(organization.open_deals_value)}</div>
+            <div className="meta-val mono">
+              {formatCurrency(organization.open_deals_value)}
+            </div>
           </div>
         </div>
         {organization.notes ? (
-          <p style={{ margin: "14px 0 0", color: "var(--ink-muted)" }}>{organization.notes}</p>
+          <p style={{ margin: "14px 0 0", color: "var(--ink-muted)" }}>
+            {organization.notes}
+          </p>
         ) : null}
       </div>
 
@@ -223,7 +247,9 @@ export function OrganizationDetailPage() {
                 className="btn btn-primary btn-sm"
                 onClick={() => setAddingDeal(true)}
                 disabled={contacts.length === 0}
-                title={contacts.length === 0 ? "Add a contact first" : undefined}
+                title={
+                  contacts.length === 0 ? "Add a contact first" : undefined
+                }
               >
                 Add deal
               </button>
@@ -240,7 +266,10 @@ export function OrganizationDetailPage() {
             ) : (
               <div className="fu-list">
                 {deals.map((d) => (
-                  <div key={d.id} className={`fu-row${d.is_overdue ? " overdue" : ""}`}>
+                  <div
+                    key={d.id}
+                    className={`fu-row${d.is_overdue ? " overdue" : ""}`}
+                  >
                     <div>
                       <Link to={`/deals/${d.id}`} className="entity-link">
                         {d.name}
@@ -249,8 +278,13 @@ export function OrganizationDetailPage() {
                         Close {d.close_date} · {d.probability}%
                       </div>
                     </div>
-                    <div className="row-actions" style={{ alignItems: "center" }}>
-                      {d.is_overdue ? <span className="pill pill-alert">Overdue</span> : null}
+                    <div
+                      className="row-actions"
+                      style={{ alignItems: "center" }}
+                    >
+                      {d.is_overdue ? (
+                        <span className="pill pill-alert">Overdue</span>
+                      ) : null}
                       <StageBadge stage={d.stage} />
                       <span className="mono" style={{ fontWeight: 600 }}>
                         {formatCurrency(d.value)}
@@ -273,10 +307,16 @@ export function OrganizationDetailPage() {
             onToggleFollowUp={async (act) => {
               try {
                 setError(null);
-                await api.activities.update(act.id, { follow_up_done: !act.follow_up_done });
+                await api.activities.update(act.id, {
+                  follow_up_done: !act.follow_up_done,
+                });
                 await load();
               } catch (err) {
-                setError(err instanceof Error ? err.message : "Could not update follow-up.");
+                setError(
+                  err instanceof Error
+                    ? err.message
+                    : "Could not update follow-up.",
+                );
               }
             }}
             onEdit={(act) => setEditingActivity(act)}
@@ -316,7 +356,11 @@ export function OrganizationDetailPage() {
               await api.organizations.remove(orgId);
               navigate("/organizations");
             } catch (err) {
-              setDeleteError(err instanceof Error ? err.message : "Could not delete organization.");
+              setDeleteError(
+                err instanceof Error
+                  ? err.message
+                  : "Could not delete organization.",
+              );
             } finally {
               setBusy(false);
             }
@@ -378,7 +422,11 @@ export function OrganizationDetailPage() {
               setDeletingActivity(null);
               await load();
             } catch (err) {
-              setDeleteError(err instanceof Error ? err.message : "Could not delete activity.");
+              setDeleteError(
+                err instanceof Error
+                  ? err.message
+                  : "Could not delete activity.",
+              );
             } finally {
               setBusy(false);
             }

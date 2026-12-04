@@ -67,18 +67,28 @@ describe("DashboardPage", () => {
     render(
       <MemoryRouter>
         <DashboardPage />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(await screen.findByText("$125,000")).toBeInTheDocument();
     expect(screen.getByText("$62,500")).toBeInTheDocument();
     // Funnel covers New, Qualified, Proposal, Negotiation, Won
-    for (const stage of ["New", "Qualified", "Proposal", "Negotiation", "Won"]) {
+    for (const stage of [
+      "New",
+      "Qualified",
+      "Proposal",
+      "Negotiation",
+      "Won",
+    ]) {
       expect(screen.getByText(stage)).toBeInTheDocument();
     }
     expect(screen.getAllByText("1 overdue").length).toBeGreaterThanOrEqual(1);
 
-    await user.click(screen.getByRole("button", { name: /Mark follow-up done: Call back on procurement/i }));
+    await user.click(
+      screen.getByRole("button", {
+        name: /Mark follow-up done: Call back on procurement/i,
+      }),
+    );
     await waitFor(() => {
       expect(updateSpy).toHaveBeenCalledWith(99, { follow_up_done: true });
     });
@@ -111,10 +121,12 @@ describe("DashboardPage", () => {
     render(
       <MemoryRouter>
         <DashboardPage />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
-    expect(await screen.findByText("No won deals in the last 12 months")).toBeInTheDocument();
+    expect(
+      await screen.findByText("No won deals in the last 12 months"),
+    ).toBeInTheDocument();
     expect(screen.getByText("No open follow-ups")).toBeInTheDocument();
     expect(screen.getByText("No recent activity yet")).toBeInTheDocument();
   });

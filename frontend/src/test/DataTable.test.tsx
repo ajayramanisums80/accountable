@@ -19,7 +19,9 @@ const columns: ColumnDef<Row, unknown>[] = [
 
 function Harness({ rows }: { rows: Row[] }) {
   const [search, setSearch] = useState("");
-  const filtered = rows.filter((r) => r.name.toLowerCase().includes(search.toLowerCase()));
+  const filtered = rows.filter((r) =>
+    r.name.toLowerCase().includes(search.toLowerCase()),
+  );
   return (
     <DataTable
       data={filtered}
@@ -45,7 +47,7 @@ describe("DataTable", () => {
           { id: 1, name: "Zeta", amount: 100 },
           { id: 2, name: "Alpha", amount: 300 },
         ]}
-      />
+      />,
     );
 
     const nameSort = screen.getByRole("button", { name: /Name/i });
@@ -73,9 +75,11 @@ describe("DataTable", () => {
         emptyTitle="No organizations yet"
         emptyDescription="Add your first organization."
         emptyAction={<button type="button">Add organization</button>}
-      />
+      />,
     );
     expect(screen.getByText("No organizations yet")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add organization" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Add organization" }),
+    ).toBeInTheDocument();
   });
 });

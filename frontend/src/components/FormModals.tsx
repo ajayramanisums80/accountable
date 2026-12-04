@@ -13,7 +13,12 @@ import type {
   Organization,
   OrganizationInput,
 } from "../types";
-import { STAGE_META, STAGES, nowLocalDatetimeInput, todayLocalISO } from "../utils";
+import {
+  STAGE_META,
+  STAGES,
+  nowLocalDatetimeInput,
+  todayLocalISO,
+} from "../utils";
 import { Modal } from "./ui";
 
 export function OrganizationModal({
@@ -49,14 +54,20 @@ export function OrganizationModal({
       });
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save organization.");
+      setError(
+        err instanceof Error ? err.message : "Could not save organization.",
+      );
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <Modal title={initial ? "Edit organization" : "Add organization"} onClose={onClose} disableClose={saving}>
+    <Modal
+      title={initial ? "Edit organization" : "Add organization"}
+      onClose={onClose}
+      disableClose={saving}
+    >
       <form className="form-grid" onSubmit={handleSubmit}>
         <div className="field">
           <label htmlFor="org-name">Name *</label>
@@ -103,11 +114,20 @@ export function OrganizationModal({
         </div>
         {error ? <div className="form-error">{error}</div> : null}
         <div className="modal-actions">
-          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={saving}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={onClose}
+            disabled={saving}
+          >
             Cancel
           </button>
           <button type="submit" className="btn btn-primary" disabled={saving}>
-            {saving ? "Saving..." : initial ? "Save changes" : "Create organization"}
+            {saving
+              ? "Saving..."
+              : initial
+                ? "Save changes"
+                : "Create organization"}
           </button>
         </div>
       </form>
@@ -129,14 +149,18 @@ export function ContactModal({
   onSave: (data: ContactInput) => Promise<void>;
 }) {
   const initialOrg = initial
-    ? initial.organization_id ?? ""
-    : defaultOrganizationId ?? organizations[0]?.id ?? "";
+    ? (initial.organization_id ?? "")
+    : (defaultOrganizationId ?? organizations[0]?.id ?? "");
   const [name, setName] = useState(initial?.name ?? "");
   const [email, setEmail] = useState(initial?.email ?? "");
   const [phone, setPhone] = useState(initial?.phone ?? "");
   const [jobTitle, setJobTitle] = useState(initial?.job_title ?? "");
-  const [organizationId, setOrganizationId] = useState<string>(initialOrg ? String(initialOrg) : "");
-  const [status, setStatus] = useState<ContactStatus>(initial?.status ?? "lead");
+  const [organizationId, setOrganizationId] = useState<string>(
+    initialOrg ? String(initialOrg) : "",
+  );
+  const [status, setStatus] = useState<ContactStatus>(
+    initial?.status ?? "lead",
+  );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -174,7 +198,11 @@ export function ContactModal({
   }
 
   return (
-    <Modal title={initial ? "Edit contact" : "Add contact"} onClose={onClose} disableClose={saving}>
+    <Modal
+      title={initial ? "Edit contact" : "Add contact"}
+      onClose={onClose}
+      disableClose={saving}
+    >
       <form className="form-grid" onSubmit={handleSubmit}>
         <div className="form-row-2">
           <div className="field">
@@ -254,7 +282,12 @@ export function ContactModal({
         </div>
         {error ? <div className="form-error">{error}</div> : null}
         <div className="modal-actions">
-          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={saving}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={onClose}
+            disabled={saving}
+          >
             Cancel
           </button>
           <button type="submit" className="btn btn-primary" disabled={saving}>
@@ -286,26 +319,37 @@ export function DealModal({
   const startStage = initial?.stage ?? defaultStage;
   const startOrgId = initial?.organization_id ?? defaultOrganizationId ?? "";
   const [name, setName] = useState(initial?.name ?? "");
-  const [organizationId, setOrganizationId] = useState<string>(startOrgId ? String(startOrgId) : "");
+  const [organizationId, setOrganizationId] = useState<string>(
+    startOrgId ? String(startOrgId) : "",
+  );
   const [mainContactId, setMainContactId] = useState<string>(
-    initial?.main_contact_id ? String(initial.main_contact_id) : ""
+    initial?.main_contact_id ? String(initial.main_contact_id) : "",
   );
   const [stage, setStage] = useState<DealStage>(startStage);
-  const [value, setValue] = useState<string>(initial ? String(initial.value) : "");
-  const [probability, setProbability] = useState<string>(
-    initial ? String(initial.probability) : String(STAGE_META[startStage].defaultProbability)
+  const [value, setValue] = useState<string>(
+    initial ? String(initial.value) : "",
   );
-  const [closeDate, setCloseDate] = useState<string>(initial?.close_date ?? todayLocalISO());
+  const [probability, setProbability] = useState<string>(
+    initial
+      ? String(initial.probability)
+      : String(STAGE_META[startStage].defaultProbability),
+  );
+  const [closeDate, setCloseDate] = useState<string>(
+    initial?.close_date ?? todayLocalISO(),
+  );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const filteredContacts = contacts.filter(
-    (c) => organizationId !== "" && c.organization_id === Number(organizationId)
+    (c) =>
+      organizationId !== "" && c.organization_id === Number(organizationId),
   );
 
   function handleOrganizationChange(nextOrgId: string) {
     setOrganizationId(nextOrgId);
-    const matching = contacts.filter((c) => nextOrgId !== "" && c.organization_id === Number(nextOrgId));
+    const matching = contacts.filter(
+      (c) => nextOrgId !== "" && c.organization_id === Number(nextOrgId),
+    );
     const stillValid = matching.some((c) => String(c.id) === mainContactId);
     if (!stillValid) {
       setMainContactId("");
@@ -332,7 +376,11 @@ export function DealModal({
       return;
     }
     const parsedValue = Number(value);
-    if (value.trim() === "" || !Number.isInteger(parsedValue) || parsedValue < 0) {
+    if (
+      value.trim() === "" ||
+      !Number.isInteger(parsedValue) ||
+      parsedValue < 0
+    ) {
       setError("Value must be a whole dollar amount (0 or greater).");
       return;
     }
@@ -372,7 +420,11 @@ export function DealModal({
   }
 
   return (
-    <Modal title={initial ? "Edit deal" : "Add deal"} onClose={onClose} disableClose={saving}>
+    <Modal
+      title={initial ? "Edit deal" : "Add deal"}
+      onClose={onClose}
+      disableClose={saving}
+    >
       <form className="form-grid" onSubmit={handleSubmit}>
         <div className="field">
           <label htmlFor="deal-name">Deal name *</label>
@@ -482,7 +534,12 @@ export function DealModal({
         </div>
         {error ? <div className="form-error">{error}</div> : null}
         <div className="modal-actions">
-          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={saving}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={onClose}
+            disabled={saving}
+          >
             Cancel
           </button>
           <button type="submit" className="btn btn-primary" disabled={saving}>
@@ -512,10 +569,14 @@ export function ActivityModal({
   const [kind, setKind] = useState<ManualActivityKind>(initialKind);
   const [description, setDescription] = useState(initial?.description ?? "");
   const [occurredAt, setOccurredAt] = useState(
-    initial ? initial.occurred_at.slice(0, 16) : nowLocalDatetimeInput()
+    initial ? initial.occurred_at.slice(0, 16) : nowLocalDatetimeInput(),
   );
-  const [followUpDate, setFollowUpDate] = useState(initial?.follow_up_date ?? "");
-  const [followUpDone, setFollowUpDone] = useState(initial?.follow_up_done ?? false);
+  const [followUpDate, setFollowUpDate] = useState(
+    initial?.follow_up_date ?? "",
+  );
+  const [followUpDone, setFollowUpDone] = useState(
+    initial?.follow_up_done ?? false,
+  );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -534,8 +595,8 @@ export function ActivityModal({
     try {
       await onSave({
         kind,
-        contact_id: initial ? initial.contact_id : contactId ?? null,
-        deal_id: initial ? initial.deal_id : dealId ?? null,
+        contact_id: initial ? initial.contact_id : (contactId ?? null),
+        deal_id: initial ? initial.deal_id : (dealId ?? null),
         description: description.trim(),
         occurred_at: occurredAt.length === 16 ? `${occurredAt}:00` : occurredAt,
         follow_up_date: followUpDate || null,
@@ -550,7 +611,11 @@ export function ActivityModal({
   }
 
   return (
-    <Modal title={initial ? "Edit activity" : "Log activity"} onClose={onClose} disableClose={saving}>
+    <Modal
+      title={initial ? "Edit activity" : "Log activity"}
+      onClose={onClose}
+      disableClose={saving}
+    >
       <form className="form-grid" onSubmit={handleSubmit}>
         <div className="form-row-2">
           <div className="field">
@@ -604,7 +669,14 @@ export function ActivityModal({
           </div>
           {followUpDate ? (
             <div className="field" style={{ justifyContent: "flex-end" }}>
-              <label style={{ display: "inline-flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
+              <label
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                  cursor: "pointer",
+                }}
+              >
                 <input
                   type="checkbox"
                   checked={followUpDone}
@@ -619,7 +691,12 @@ export function ActivityModal({
         </div>
         {error ? <div className="form-error">{error}</div> : null}
         <div className="modal-actions">
-          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={saving}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={onClose}
+            disabled={saving}
+          >
             Cancel
           </button>
           <button type="submit" className="btn btn-primary" disabled={saving}>

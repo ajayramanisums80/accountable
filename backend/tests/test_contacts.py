@@ -107,7 +107,10 @@ def test_contact_delete_removes_activities_and_unlinks_deals(empty_client):
     }
 
     assert empty_client.get(f"/api/contacts/{contact['id']}").status_code == 404
-    assert empty_client.patch(f"/api/activities/{act['id']}", json={"description": "x"}).status_code == 404
+    assert (
+        empty_client.patch(f"/api/activities/{act['id']}", json={"description": "x"}).status_code
+        == 404
+    )
 
     deal_after = empty_client.get(f"/api/deals/{deal['id']}").json()["deal"]
     assert deal_after["main_contact_id"] is None

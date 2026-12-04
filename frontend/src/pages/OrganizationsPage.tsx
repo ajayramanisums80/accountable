@@ -32,7 +32,9 @@ export function OrganizationsPage() {
       setLoading(false);
     } catch (err) {
       if (isAbortError(err) || loadSeqRef.current !== seq) return;
-      setError(err instanceof Error ? err.message : "Could not load organizations.");
+      setError(
+        err instanceof Error ? err.message : "Could not load organizations.",
+      );
       setLoading(false);
     }
   }, []);
@@ -52,7 +54,10 @@ export function OrganizationsPage() {
         accessorKey: "name",
         header: "Name",
         cell: ({ row }) => (
-          <Link to={`/organizations/${row.original.id}`} className="entity-link">
+          <Link
+            to={`/organizations/${row.original.id}`}
+            className="entity-link"
+          >
             {row.original.name}
           </Link>
         ),
@@ -82,14 +87,17 @@ export function OrganizationsPage() {
       {
         accessorKey: "contacts_count",
         header: "Contacts",
-        cell: ({ row }) => <span className="mono">{row.original.contacts_count}</span>,
+        cell: ({ row }) => (
+          <span className="mono">{row.original.contacts_count}</span>
+        ),
       },
       {
         accessorKey: "open_deals_value",
         header: "Open deals",
         cell: ({ row }) => (
           <span className="mono">
-            {row.original.open_deals_count} ({formatCurrency(row.original.open_deals_value)})
+            {row.original.open_deals_count} (
+            {formatCurrency(row.original.open_deals_value)})
           </span>
         ),
       },
@@ -120,13 +128,17 @@ export function OrganizationsPage() {
         ),
       },
     ],
-    []
+    [],
   );
 
   return (
     <Layout
       headerAction={
-        <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => setCreating(true)}
+        >
           Add organization
         </button>
       }
@@ -134,7 +146,9 @@ export function OrganizationsPage() {
       <div className="page-head">
         <div>
           <h1 className="page-title">Organizations</h1>
-          <p className="page-subtitle">Accounts, contacts, and open revenue across companies</p>
+          <p className="page-subtitle">
+            Accounts, contacts, and open revenue across companies
+          </p>
         </div>
       </div>
 
@@ -153,7 +167,11 @@ export function OrganizationsPage() {
           emptyTitle="No organizations yet"
           emptyDescription="Add your first organization to group contacts and deals."
           emptyAction={
-            <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => setCreating(true)}
+            >
               Add organization
             </button>
           }
@@ -198,7 +216,11 @@ export function OrganizationsPage() {
               setDeleting(null);
               await load(search);
             } catch (err) {
-              setDeleteError(err instanceof Error ? err.message : "Could not delete organization.");
+              setDeleteError(
+                err instanceof Error
+                  ? err.message
+                  : "Could not delete organization.",
+              );
             } finally {
               setDeleteBusy(false);
             }

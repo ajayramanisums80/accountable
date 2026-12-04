@@ -60,7 +60,9 @@ export const api = {
 
   organizations: {
     list: (search?: string, signal?: AbortSignal) =>
-      apiFetch<Organization[]>(`/api/organizations${buildQuery({ search })}`, { signal }),
+      apiFetch<Organization[]>(`/api/organizations${buildQuery({ search })}`, {
+        signal,
+      }),
     get: (id: number, signal?: AbortSignal) =>
       apiFetch<OrganizationDetail>(`/api/organizations/${id}`, { signal }),
     create: (data: OrganizationInput) =>
@@ -80,13 +82,16 @@ export const api = {
   },
 
   contacts: {
-    list: (params?: { status?: string; search?: string }, signal?: AbortSignal) =>
+    list: (
+      params?: { status?: string; search?: string },
+      signal?: AbortSignal,
+    ) =>
       apiFetch<Contact[]>(
         `/api/contacts${buildQuery({
           status: params?.status === "all" ? undefined : params?.status,
           search: params?.search,
         })}`,
-        { signal }
+        { signal },
       ),
     get: (id: number, signal?: AbortSignal) =>
       apiFetch<ContactDetail>(`/api/contacts/${id}`, { signal }),
@@ -107,10 +112,13 @@ export const api = {
   },
 
   deals: {
-    list: (params?: { search?: string; stage?: string }, signal?: AbortSignal) =>
+    list: (
+      params?: { search?: string; stage?: string },
+      signal?: AbortSignal,
+    ) =>
       apiFetch<Deal[]>(
         `/api/deals${buildQuery({ search: params?.search, stage: params?.stage })}`,
-        { signal }
+        { signal },
       ),
     get: (id: number, signal?: AbortSignal) =>
       apiFetch<DealDetail>(`/api/deals/${id}`, { signal }),

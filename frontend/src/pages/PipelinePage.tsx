@@ -43,7 +43,14 @@ function PipelineCard({
   deal: Deal;
   isOverlay?: boolean;
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
     id: deal.id,
     data: { stage: deal.stage },
     disabled: isOverlay,
@@ -77,11 +84,16 @@ function PipelineCard({
       <div className="pcard-bottom mono">
         <span className="pcard-val">{formatCurrency(deal.value)}</span>
         {deal.stage === "Won" ? (
-          <span className="pill pill-sea mono" style={{ fontSize: 10.5, padding: "2px 7px" }}>
+          <span
+            className="pill pill-sea mono"
+            style={{ fontSize: 10.5, padding: "2px 7px" }}
+          >
             {formatPercent(deal.probability)}
           </span>
         ) : (
-          <span style={{ color: "var(--ink-muted)" }}>{formatPercent(deal.probability)}</span>
+          <span style={{ color: "var(--ink-muted)" }}>
+            {formatPercent(deal.probability)}
+          </span>
         )}
       </div>
 
@@ -96,7 +108,10 @@ function PipelineCard({
           {formatShortDate(deal.close_date)}
         </span>
         {deal.is_overdue ? (
-          <span className="pill pill-alert" style={{ fontSize: 10, padding: "2px 6px" }}>
+          <span
+            className="pill pill-alert"
+            style={{ fontSize: 10, padding: "2px 6px" }}
+          >
             Overdue
           </span>
         ) : null}
@@ -122,7 +137,10 @@ function StageColumn({
   });
 
   const totalValue = deals.reduce((sum, d) => sum + d.value, 0);
-  const expValue = deals.reduce((sum, d) => sum + expectedRevenue(d.value, d.probability), 0);
+  const expValue = deals.reduce(
+    (sum, d) => sum + expectedRevenue(d.value, d.probability),
+    0,
+  );
   const isOpen = !CLOSED_STAGES.has(stage);
 
   return (
@@ -134,11 +152,17 @@ function StageColumn({
       aria-label={`${stage} stage`}
     >
       <div>
-        <div className="track-bar" style={{ background: STAGE_META[stage].color }} />
+        <div
+          className="track-bar"
+          style={{ background: STAGE_META[stage].color }}
+        />
         <div className="track-top">
           <span className="track-name">
             {stage}{" "}
-            <span className="mono" style={{ color: "var(--ink-muted)", fontWeight: 500 }}>
+            <span
+              className="mono"
+              style={{ color: "var(--ink-muted)", fontWeight: 500 }}
+            >
               {deals.length}
             </span>
           </span>
@@ -147,7 +171,11 @@ function StageColumn({
             className="track-add"
             disabled={!canAdd}
             aria-label={`Add deal to ${stage}`}
-            title={canAdd ? `Add deal to ${stage}` : "Add an organization and contact first"}
+            title={
+              canAdd
+                ? `Add deal to ${stage}`
+                : "Add an organization and contact first"
+            }
             onClick={() => onAddDeal(stage)}
           >
             <Plus size={13} strokeWidth={2.5} />
@@ -159,7 +187,10 @@ function StageColumn({
         </div>
       </div>
 
-      <SortableContext items={deals.map((d) => d.id)} strategy={verticalListSortingStrategy}>
+      <SortableContext
+        items={deals.map((d) => d.id)}
+        strategy={verticalListSortingStrategy}
+      >
         <div className="track-cards">
           {deals.map((deal) => (
             <PipelineCard key={deal.id} deal={deal} />
@@ -174,7 +205,7 @@ function applyOptimisticMove(
   current: Deal[],
   dealId: number,
   targetStage: DealStage,
-  targetPosition: number
+  targetPosition: number,
 ): Deal[] {
   const moving = current.find((d) => d.id === dealId);
   if (!moving) return current;
@@ -214,7 +245,10 @@ function applyOptimisticMove(
   const targetList = current
     .filter((d) => d.stage === targetStage && d.id !== dealId)
     .sort((a, b) => a.position - b.position || a.id - b.id);
-  const clampedTarget = Math.min(Math.max(targetPosition, 0), targetList.length);
+  const clampedTarget = Math.min(
+    Math.max(targetPosition, 0),
+    targetList.length,
+  );
   const nextTarget = [...targetList];
   nextTarget.splice(clampedTarget, 0, updatedMoving);
 
@@ -237,7 +271,9 @@ export function PipelinePage() {
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
   );
 
   const load = useCallback(async (preserveError = false) => {
@@ -286,12 +322,18 @@ export function PipelinePage() {
     const openDeals = deals.filter((d) => !CLOSED_STAGES.has(d.stage));
     return {
       openPipelineValue: openDeals.reduce((sum, d) => sum + d.value, 0),
-      expectedRevenue: openDeals.reduce((sum, d) => sum + d.expected_revenue, 0),
+      expectedRevenue: openDeals.reduce(
+        (sum, d) => sum + d.expected_revenue,
+        0,
+      ),
       openDealsCount: openDeals.length,
     };
   }, [deals]);
 
-  const activeDeal = activeDealId !== null ? deals.find((d) => d.id === activeDealId) ?? null : null;
+  const activeDeal =
+    activeDealId !== null
+      ? (deals.find((d) => d.id === activeDealId) ?? null)
+      : null;
 
   function handleDragStart(event: DragStartEvent) {
     setActiveDealId(Number(event.active.id));
@@ -336,7 +378,9 @@ export function PipelinePage() {
     }
 
     const seq = ++moveSeqRef.current;
-    setDeals((curr) => applyOptimisticMove(curr, dealId, targetStage, targetPosition));
+    setDeals((curr) =>
+      applyOptimisticMove(curr, dealId, targetStage, targetPosition),
+    );
     setError(null);
 
     moveQueueRef.current = moveQueueRef.current
@@ -348,7 +392,8 @@ export function PipelinePage() {
             await load(true);
           }
         } catch (err) {
-          const msg = err instanceof Error ? err.message : "Could not move deal.";
+          const msg =
+            err instanceof Error ? err.message : "Could not move deal.";
           await load(true);
           setError(msg);
         }
@@ -361,7 +406,9 @@ export function PipelinePage() {
       <div className="page-head">
         <div>
           <h1 className="page-title">Pipeline</h1>
-          <p className="page-subtitle">Drag cards across stages or reorder within a column</p>
+          <p className="page-subtitle">
+            Drag cards across stages or reorder within a column
+          </p>
         </div>
         <div className="board-totals" aria-label="Pipeline totals">
           <div className="bt-item">
@@ -372,7 +419,10 @@ export function PipelinePage() {
           </div>
           <div className="bt-item">
             <span className="bt-label">Expected revenue</span>
-            <span className="bt-val mono" data-testid="pipeline-expected-revenue">
+            <span
+              className="bt-val mono"
+              data-testid="pipeline-expected-revenue"
+            >
               {formatCurrency(boardMetrics.expectedRevenue)}
             </span>
           </div>

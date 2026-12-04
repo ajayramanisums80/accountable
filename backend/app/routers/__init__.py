@@ -30,7 +30,9 @@ def like_contains(column: sa.ColumnElement[str | None], search: str) -> sa.Colum
     return sa.func.lower(sa.func.coalesce(column, "")).like(f"%{escaped}%", escape="\\")
 
 
-def fetch_org_out_map(conn: sa.Connection, org_ids: list[int] | None = None) -> dict[int, OrganizationOut]:
+def fetch_org_out_map(
+    conn: sa.Connection, org_ids: list[int] | None = None
+) -> dict[int, OrganizationOut]:
     """Fetch OrganizationOut records keyed by organization id with contact/deal metrics."""
     org_stmt = sa.select(tbl.organizations)
     if org_ids is not None:
@@ -39,7 +41,9 @@ def fetch_org_out_map(conn: sa.Connection, org_ids: list[int] | None = None) -> 
         org_stmt = org_stmt.where(tbl.organizations.c.id.in_(org_ids))
 
     org_rows = (
-        conn.execute(org_stmt.order_by(sa.func.lower(tbl.organizations.c.name).asc())).mappings().all()
+        conn.execute(org_stmt.order_by(sa.func.lower(tbl.organizations.c.name).asc()))
+        .mappings()
+        .all()
     )
     if not org_rows:
         return {}
@@ -270,9 +274,9 @@ def fetch_activity_outs(
             tbl.deals.c.name.label("deal_name"),
         )
         .select_from(
-            tbl.activities.outerjoin(tbl.contacts, tbl.activities.c.contact_id == tbl.contacts.c.id).outerjoin(
-                tbl.deals, tbl.activities.c.deal_id == tbl.deals.c.id
-            )
+            tbl.activities.outerjoin(
+                tbl.contacts, tbl.activities.c.contact_id == tbl.contacts.c.id
+            ).outerjoin(tbl.deals, tbl.activities.c.deal_id == tbl.deals.c.id)
         )
         .order_by(tbl.activities.c.occurred_at.desc(), tbl.activities.c.id.desc())
     )

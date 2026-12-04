@@ -28,7 +28,9 @@ export function ContactDetailPage() {
   const [deletingContact, setDeletingContact] = useState(false);
   const [loggingActivity, setLoggingActivity] = useState(false);
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
-  const [deletingActivity, setDeletingActivity] = useState<Activity | null>(null);
+  const [deletingActivity, setDeletingActivity] = useState<Activity | null>(
+    null,
+  );
   const [busy, setBusy] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const loadSeqRef = useRef(0);
@@ -54,11 +56,13 @@ export function ContactDetailPage() {
         setLoading(false);
       } catch (err) {
         if (isAbortError(err) || loadSeqRef.current !== seq) return;
-        setError(err instanceof Error ? err.message : "Could not load contact.");
+        setError(
+          err instanceof Error ? err.message : "Could not load contact.",
+        );
         setLoading(false);
       }
     },
-    [contactId]
+    [contactId],
   );
 
   useEffect(() => {
@@ -116,10 +120,16 @@ export function ContactDetailPage() {
             <h1 className="page-title">{contact.name}</h1>
             <ContactStatusBadge status={contact.status} />
           </div>
-          {contact.job_title ? <p className="page-subtitle">{contact.job_title}</p> : null}
+          {contact.job_title ? (
+            <p className="page-subtitle">{contact.job_title}</p>
+          ) : null}
         </div>
         <div className="row-actions">
-          <button type="button" className="btn btn-secondary" onClick={() => setEditingContact(true)}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setEditingContact(true)}
+          >
             Edit
           </button>
           <button
@@ -151,7 +161,10 @@ export function ContactDetailPage() {
             <div className="meta-label">Organization</div>
             <div className="meta-val">
               {organization ? (
-                <Link to={`/organizations/${organization.id}`} className="inline-link">
+                <Link
+                  to={`/organizations/${organization.id}`}
+                  className="inline-link"
+                >
                   {organization.name}
                 </Link>
               ) : (
@@ -175,7 +188,10 @@ export function ContactDetailPage() {
           ) : (
             <div className="fu-list">
               {deals.map((d) => (
-                <div key={d.id} className={`fu-row${d.is_overdue ? " overdue" : ""}`}>
+                <div
+                  key={d.id}
+                  className={`fu-row${d.is_overdue ? " overdue" : ""}`}
+                >
                   <div>
                     <Link to={`/deals/${d.id}`} className="entity-link">
                       {d.name}
@@ -185,7 +201,9 @@ export function ContactDetailPage() {
                     </div>
                   </div>
                   <div className="row-actions" style={{ alignItems: "center" }}>
-                    {d.is_overdue ? <span className="pill pill-alert">Overdue</span> : null}
+                    {d.is_overdue ? (
+                      <span className="pill pill-alert">Overdue</span>
+                    ) : null}
                     <StageBadge stage={d.stage} />
                     <span className="mono" style={{ fontWeight: 600 }}>
                       {formatCurrency(d.value)}
@@ -213,10 +231,16 @@ export function ContactDetailPage() {
             onToggleFollowUp={async (act) => {
               try {
                 setError(null);
-                await api.activities.update(act.id, { follow_up_done: !act.follow_up_done });
+                await api.activities.update(act.id, {
+                  follow_up_done: !act.follow_up_done,
+                });
                 await load();
               } catch (err) {
-                setError(err instanceof Error ? err.message : "Could not update follow-up.");
+                setError(
+                  err instanceof Error
+                    ? err.message
+                    : "Could not update follow-up.",
+                );
               }
             }}
             onEdit={(act) => setEditingActivity(act)}
@@ -266,7 +290,11 @@ export function ContactDetailPage() {
               await api.contacts.remove(contactId);
               navigate("/contacts");
             } catch (err) {
-              setDeleteError(err instanceof Error ? err.message : "Could not delete contact.");
+              setDeleteError(
+                err instanceof Error
+                  ? err.message
+                  : "Could not delete contact.",
+              );
             } finally {
               setBusy(false);
             }
@@ -314,7 +342,11 @@ export function ContactDetailPage() {
               setDeletingActivity(null);
               await load();
             } catch (err) {
-              setDeleteError(err instanceof Error ? err.message : "Could not delete activity.");
+              setDeleteError(
+                err instanceof Error
+                  ? err.message
+                  : "Could not delete activity.",
+              );
             } finally {
               setBusy(false);
             }

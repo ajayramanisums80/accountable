@@ -7,7 +7,12 @@ import { ActivityModal, DealModal } from "../components/FormModals";
 import { Layout } from "../components/Layout";
 import { ConfirmDeleteModal, StageBadge } from "../components/ui";
 import type { Activity, Contact, DealDetail, Organization } from "../types";
-import { formatCurrency, formatPercent, isAbortError, parsePositiveId } from "../utils";
+import {
+  formatCurrency,
+  formatPercent,
+  isAbortError,
+  parsePositiveId,
+} from "../utils";
 
 export function DealDetailPage() {
   const { id } = useParams();
@@ -24,7 +29,9 @@ export function DealDetailPage() {
   const [deletingDeal, setDeletingDeal] = useState(false);
   const [loggingActivity, setLoggingActivity] = useState(false);
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
-  const [deletingActivity, setDeletingActivity] = useState<Activity | null>(null);
+  const [deletingActivity, setDeletingActivity] = useState<Activity | null>(
+    null,
+  );
   const [busy, setBusy] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const loadSeqRef = useRef(0);
@@ -56,7 +63,7 @@ export function DealDetailPage() {
         setLoading(false);
       }
     },
-    [dealId]
+    [dealId],
   );
 
   useEffect(() => {
@@ -113,11 +120,17 @@ export function DealDetailPage() {
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <h1 className="page-title">{deal.name}</h1>
             <StageBadge stage={deal.stage} />
-            {deal.is_overdue ? <span className="pill pill-alert">Overdue</span> : null}
+            {deal.is_overdue ? (
+              <span className="pill pill-alert">Overdue</span>
+            ) : null}
           </div>
         </div>
         <div className="row-actions">
-          <button type="button" className="btn btn-secondary" onClick={() => setEditingDeal(true)}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setEditingDeal(true)}
+          >
             Edit
           </button>
           <button
@@ -143,17 +156,23 @@ export function DealDetailPage() {
           </div>
           <div className="meta-tile">
             <div className="meta-label">Probability</div>
-            <div className="meta-val mono">{formatPercent(deal.probability)}</div>
+            <div className="meta-val mono">
+              {formatPercent(deal.probability)}
+            </div>
           </div>
           <div className="meta-tile">
             <div className="meta-label">Expected revenue</div>
-            <div className="meta-val mono">{formatCurrency(deal.expected_revenue)}</div>
+            <div className="meta-val mono">
+              {formatCurrency(deal.expected_revenue)}
+            </div>
           </div>
           <div className="meta-tile">
             <div className="meta-label">Close date</div>
             <div
               className="meta-val mono"
-              style={{ color: deal.is_overdue ? "var(--raspberry)" : undefined }}
+              style={{
+                color: deal.is_overdue ? "var(--raspberry)" : undefined,
+              }}
             >
               {deal.close_date}
             </div>
@@ -162,7 +181,10 @@ export function DealDetailPage() {
             <div className="meta-label">Organization</div>
             <div className="meta-val">
               {organization ? (
-                <Link to={`/organizations/${organization.id}`} className="inline-link">
+                <Link
+                  to={`/organizations/${organization.id}`}
+                  className="inline-link"
+                >
                   {organization.name}
                 </Link>
               ) : (
@@ -174,7 +196,10 @@ export function DealDetailPage() {
             <div className="meta-label">Main contact</div>
             <div className="meta-val">
               {mainContact ? (
-                <Link to={`/contacts/${mainContact.id}`} className="inline-link">
+                <Link
+                  to={`/contacts/${mainContact.id}`}
+                  className="inline-link"
+                >
                   {mainContact.name}
                 </Link>
               ) : (
@@ -202,10 +227,16 @@ export function DealDetailPage() {
           onToggleFollowUp={async (act) => {
             try {
               setError(null);
-              await api.activities.update(act.id, { follow_up_done: !act.follow_up_done });
+              await api.activities.update(act.id, {
+                follow_up_done: !act.follow_up_done,
+              });
               await load();
             } catch (err) {
-              setError(err instanceof Error ? err.message : "Could not update follow-up.");
+              setError(
+                err instanceof Error
+                  ? err.message
+                  : "Could not update follow-up.",
+              );
             }
           }}
           onEdit={(act) => setEditingActivity(act)}
@@ -255,7 +286,9 @@ export function DealDetailPage() {
               await api.deals.remove(dealId);
               navigate("/deals");
             } catch (err) {
-              setDeleteError(err instanceof Error ? err.message : "Could not delete deal.");
+              setDeleteError(
+                err instanceof Error ? err.message : "Could not delete deal.",
+              );
             } finally {
               setBusy(false);
             }
@@ -303,7 +336,11 @@ export function DealDetailPage() {
               setDeletingActivity(null);
               await load();
             } catch (err) {
-              setDeleteError(err instanceof Error ? err.message : "Could not delete activity.");
+              setDeleteError(
+                err instanceof Error
+                  ? err.message
+                  : "Could not delete activity.",
+              );
             } finally {
               setBusy(false);
             }

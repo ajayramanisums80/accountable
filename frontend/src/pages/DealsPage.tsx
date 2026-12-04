@@ -70,7 +70,10 @@ export function DealsPage() {
         header: "Organization",
         cell: ({ row }) =>
           row.original.organization_id && row.original.organization_name ? (
-            <Link to={`/organizations/${row.original.organization_id}`} className="inline-link">
+            <Link
+              to={`/organizations/${row.original.organization_id}`}
+              className="inline-link"
+            >
               {row.original.organization_name}
             </Link>
           ) : (
@@ -82,7 +85,10 @@ export function DealsPage() {
         header: "Main contact",
         cell: ({ row }) =>
           row.original.main_contact_id && row.original.main_contact_name ? (
-            <Link to={`/contacts/${row.original.main_contact_id}`} className="inline-link">
+            <Link
+              to={`/contacts/${row.original.main_contact_id}`}
+              className="inline-link"
+            >
               {row.original.main_contact_name}
             </Link>
           ) : (
@@ -106,7 +112,11 @@ export function DealsPage() {
       {
         accessorKey: "probability",
         header: "Probability",
-        cell: ({ row }) => <span className="mono">{formatPercent(row.original.probability)}</span>,
+        cell: ({ row }) => (
+          <span className="mono">
+            {formatPercent(row.original.probability)}
+          </span>
+        ),
       },
       {
         accessorKey: "close_date",
@@ -122,7 +132,9 @@ export function DealsPage() {
             >
               {row.original.close_date}
             </span>
-            {row.original.is_overdue ? <span className="pill pill-alert">Overdue</span> : null}
+            {row.original.is_overdue ? (
+              <span className="pill pill-alert">Overdue</span>
+            ) : null}
           </div>
         ),
       },
@@ -153,7 +165,7 @@ export function DealsPage() {
         ),
       },
     ],
-    []
+    [],
   );
 
   const canCreate = organizations.length > 0 && contacts.length > 0;
@@ -174,7 +186,9 @@ export function DealsPage() {
       <div className="page-head">
         <div>
           <h1 className="page-title">Deals</h1>
-          <p className="page-subtitle">Revenue opportunities, weighted forecast, and close dates</p>
+          <p className="page-subtitle">
+            Revenue opportunities, weighted forecast, and close dates
+          </p>
         </div>
       </div>
 
@@ -198,7 +212,11 @@ export function DealsPage() {
           }
           emptyAction={
             canCreate ? (
-              <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => setCreating(true)}
+              >
                 Add deal
               </button>
             ) : null
@@ -248,7 +266,9 @@ export function DealsPage() {
               setDeleting(null);
               await load(search);
             } catch (err) {
-              setDeleteError(err instanceof Error ? err.message : "Could not delete deal.");
+              setDeleteError(
+                err instanceof Error ? err.message : "Could not delete deal.",
+              );
             } finally {
               setDeleteBusy(false);
             }

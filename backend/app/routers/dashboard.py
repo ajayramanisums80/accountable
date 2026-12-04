@@ -37,9 +37,13 @@ def get_dashboard() -> DashboardOut:
     today_iso = today_local_iso()
 
     with engine.connect() as conn:
-        deal_rows = conn.execute(
-            sa.select(deals.c.stage, deals.c.value, deals.c.probability, deals.c.close_date)
-        ).mappings().all()
+        deal_rows = (
+            conn.execute(
+                sa.select(deals.c.stage, deals.c.value, deals.c.probability, deals.c.close_date)
+            )
+            .mappings()
+            .all()
+        )
 
         open_pipeline_value = 0
         open_deals_count = 0

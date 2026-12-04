@@ -99,10 +99,13 @@ def test_organization_search_escapes_wildcards_total_deals_and_null_patch(empty_
     # Scheme-less website that exceeds 500 chars after prepending https:// rejects with 422
     long_domain = f"{'a' * 485}.example.com"
     assert len(long_domain) <= 500
-    assert empty_client.post(
-        "/api/organizations",
-        json={"name": "Long Site Org", "website": long_domain},
-    ).status_code == 422
+    assert (
+        empty_client.post(
+            "/api/organizations",
+            json={"name": "Long Site Org", "website": long_domain},
+        ).status_code
+        == 422
+    )
 
     # deals_count counts both open and closed (Won) deals
     c1 = empty_client.post(

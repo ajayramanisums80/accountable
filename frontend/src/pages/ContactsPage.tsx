@@ -31,24 +31,29 @@ export function ContactsPage() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const loadSeqRef = useRef(0);
 
-  const load = useCallback(async (st: string, q: string, signal?: AbortSignal) => {
-    const seq = ++loadSeqRef.current;
-    try {
-      setError(null);
-      const [contacts, orgs] = await Promise.all([
-        api.contacts.list({ status: st, search: q }, signal),
-        api.organizations.list(undefined, signal),
-      ]);
-      if (loadSeqRef.current !== seq) return;
-      setRows(contacts);
-      setOrganizations(orgs);
-      setLoading(false);
-    } catch (err) {
-      if (isAbortError(err) || loadSeqRef.current !== seq) return;
-      setError(err instanceof Error ? err.message : "Could not load contacts.");
-      setLoading(false);
-    }
-  }, []);
+  const load = useCallback(
+    async (st: string, q: string, signal?: AbortSignal) => {
+      const seq = ++loadSeqRef.current;
+      try {
+        setError(null);
+        const [contacts, orgs] = await Promise.all([
+          api.contacts.list({ status: st, search: q }, signal),
+          api.organizations.list(undefined, signal),
+        ]);
+        if (loadSeqRef.current !== seq) return;
+        setRows(contacts);
+        setOrganizations(orgs);
+        setLoading(false);
+      } catch (err) {
+        if (isAbortError(err) || loadSeqRef.current !== seq) return;
+        setError(
+          err instanceof Error ? err.message : "Could not load contacts.",
+        );
+        setLoading(false);
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -82,7 +87,9 @@ export function ContactsPage() {
       {
         accessorKey: "phone",
         header: "Phone",
-        cell: ({ row }) => <span className="mono">{row.original.phone || "—"}</span>,
+        cell: ({ row }) => (
+          <span className="mono">{row.original.phone || "—"}</span>
+        ),
       },
       {
         accessorKey: "job_title",
@@ -94,7 +101,10 @@ export function ContactsPage() {
         header: "Organization",
         cell: ({ row }) =>
           row.original.organization_id && row.original.organization_name ? (
-            <Link to={`/organizations/${row.original.organization_id}`} className="inline-link">
+            <Link
+              to={`/organizations/${row.original.organization_id}`}
+              className="inline-link"
+            >
               {row.original.organization_name}
             </Link>
           ) : (
@@ -128,7 +138,7 @@ export function ContactsPage() {
         ),
       },
     ],
-    []
+    [],
   );
 
   return (
@@ -147,7 +157,9 @@ export function ContactsPage() {
       <div className="page-head">
         <div>
           <h1 className="page-title">Contacts</h1>
-          <p className="page-subtitle">Leads, qualified buyers, and active customers</p>
+          <p className="page-subtitle">
+            Leads, qualified buyers, and active customers
+          </p>
         </div>
       </div>
 
@@ -168,7 +180,11 @@ export function ContactsPage() {
             setSearch("");
           }}
           filterSlot={
-            <div className="filter-pills" role="group" aria-label="Filter contacts by status">
+            <div
+              className="filter-pills"
+              role="group"
+              aria-label="Filter contacts by status"
+            >
               {STATUS_FILTERS.map((item) => (
                 <button
                   key={item.key}
@@ -189,7 +205,11 @@ export function ContactsPage() {
           }
           emptyAction={
             organizations.length > 0 ? (
-              <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => setCreating(true)}
+              >
                 Add contact
               </button>
             ) : (
@@ -241,7 +261,11 @@ export function ContactsPage() {
               setDeleting(null);
               await load(statusFilter, search);
             } catch (err) {
-              setDeleteError(err instanceof Error ? err.message : "Could not delete contact.");
+              setDeleteError(
+                err instanceof Error
+                  ? err.message
+                  : "Could not delete contact.",
+              );
             } finally {
               setDeleteBusy(false);
             }
