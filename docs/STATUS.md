@@ -44,6 +44,11 @@
   - Added monotonic `loadSeqRef` sequence guards across `DashboardPage.tsx`, list pages (`OrganizationsPage`, `ContactsPage`, `DealsPage`), and detail pages (`OrganizationDetailPage`, `ContactDetailPage`, `DealDetailPage`), incrementing cleanly on navigation/cleanup to ignore stale post-mutation responses.
   - Reset all modal/error/busy flags on `:id` transitions across `OrganizationDetailPage.tsx`, `ContactDetailPage.tsx`, and `DealDetailPage.tsx`.
   - Added regression assertions in `backend/tests/test_deals_and_pipeline.py` and `frontend/src/test/DetailAndPipeline.test.tsx`, and verified `npm --workspace=frontend run build` and `npm test` (`11` backend tests, `13` frontend Vitest tests across 6 files, `7` Playwright E2E tests — all passing).
+- **Documentation Reorganization (`main`)**:
+  - Moved historical MVP `intent.md` and `plan.md` into `docs/changes/mvp/`.
+  - Rewrote `docs/spec.md` as the single authoritative product specification as it stands today (incorporating the problem statement without delegating authority to `intent.md`).
+  - Updated `AGENTS.md` to direct reading `docs/spec.md` first and storing per-change `intent.md` / `plan.md` under `docs/changes/<branch name>/` (reading only the current change's folder).
+  - Updated `docs/REVIEW.md` to explicitly flag any code or behavior not described in `docs/spec.md`.
 
 ## Next
-- Stage and commit updated files when ready.
+- Start future changes on feature branches with `docs/changes/<branch name>/intent.md` and `plan.md`, keeping `docs/spec.md` updated as the source of truth.
