@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { ColumnDef } from "@tanstack/react-table";
 
@@ -8,6 +8,7 @@ import { ContactModal } from "../components/FormModals";
 import { Layout } from "../components/Layout";
 import { ConfirmDeleteModal, ContactStatusBadge } from "../components/ui";
 import type { Contact, Organization } from "../types";
+import { isAbortError } from "../utils";
 
 const STATUS_FILTERS = [
   { key: "all", label: "All" },
@@ -28,25 +29,34 @@ export function ContactsPage() {
   const [deleting, setDeleting] = useState<Contact | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const loadSeqRef = useRef(0);
 
-  const load = useCallback(async (st: string, q: string) => {
+  const load = useCallback(async (st: string, q: string, signal?: AbortSignal) => {
+    const seq = ++loadSeqRef.current;
     try {
       setError(null);
       const [contacts, orgs] = await Promise.all([
-        api.contacts.list({ status: st, search: q }),
-        api.organizations.list(),
+        api.contacts.list({ status: st, search: q }, signal),
+        api.organizations.list(undefined, signal),
       ]);
+      if (loadSeqRef.current !== seq) return;
       setRows(contacts);
       setOrganizations(orgs);
+      setLoading(false);
     } catch (err) {
+      if (isAbortError(err) || loadSeqRef.current !== seq) return;
       setError(err instanceof Error ? err.message : "Could not load contacts.");
-    } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void load(statusFilter, search);
+    const controller = new AbortController();
+    void load(statusFilter, search, controller.signal);
+    return () => {
+      ++loadSeqRef.current;
+      controller.abort();
+    };
   }, [load, statusFilter, search]);
 
   const columns = useMemo<ColumnDef<Contact, unknown>[]>(

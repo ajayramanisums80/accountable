@@ -10,6 +10,7 @@ export interface Organization {
   industry: string | null;
   notes: string | null;
   contacts_count: number;
+  deals_count: number;
   open_deals_count: number;
   open_deals_value: number;
   created_at: string;

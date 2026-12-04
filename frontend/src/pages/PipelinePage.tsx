@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   DndContext,
@@ -108,10 +108,12 @@ function PipelineCard({
 function StageColumn({
   stage,
   deals,
+  canAdd,
   onAddDeal,
 }: {
   stage: DealStage;
   deals: Deal[];
+  canAdd: boolean;
   onAddDeal: (stage: DealStage) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({
@@ -143,8 +145,9 @@ function StageColumn({
           <button
             type="button"
             className="track-add"
+            disabled={!canAdd}
             aria-label={`Add deal to ${stage}`}
-            title={`Add deal to ${stage}`}
+            title={canAdd ? `Add deal to ${stage}` : "Add an organization and contact first"}
             onClick={() => onAddDeal(stage)}
           >
             <Plus size={13} strokeWidth={2.5} />
@@ -229,15 +232,19 @@ export function PipelinePage() {
   const [error, setError] = useState<string | null>(null);
   const [addingStage, setAddingStage] = useState<DealStage | null>(null);
   const [activeDealId, setActiveDealId] = useState<number | null>(null);
+  const moveQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const moveSeqRef = useRef(0);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (preserveError = false) => {
     try {
-      setError(null);
+      if (!preserveError) {
+        setError(null);
+      }
       const [dealList, orgList, contactList] = await Promise.all([
         api.deals.list(),
         api.organizations.list(),
@@ -328,17 +335,25 @@ export function PipelinePage() {
       return;
     }
 
-    const previousDeals = deals;
+    const seq = ++moveSeqRef.current;
     setDeals((curr) => applyOptimisticMove(curr, dealId, targetStage, targetPosition));
     setError(null);
 
-    try {
-      await api.deals.move(dealId, targetStage, targetPosition);
-      await load();
-    } catch (err) {
-      setDeals(previousDeals);
-      setError(err instanceof Error ? err.message : "Could not move deal.");
-    }
+    moveQueueRef.current = moveQueueRef.current
+      .catch(() => {})
+      .then(async () => {
+        try {
+          await api.deals.move(dealId, targetStage, targetPosition);
+          if (moveSeqRef.current === seq) {
+            await load(true);
+          }
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : "Could not move deal.";
+          await load(true);
+          setError(msg);
+        }
+      });
+    await moveQueueRef.current;
   }
 
   return (
@@ -380,6 +395,7 @@ export function PipelinePage() {
           collisionDetection={closestCorners}
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
+          onDragCancel={() => setActiveDealId(null)}
         >
           <div className="unified-board">
             {STAGES.map((stage) => (
@@ -387,6 +403,7 @@ export function PipelinePage() {
                 key={stage}
                 stage={stage}
                 deals={grouped[stage]}
+                canAdd={organizations.length > 0 && contacts.length > 0}
                 onAddDeal={(st) => setAddingStage(st)}
               />
             ))}

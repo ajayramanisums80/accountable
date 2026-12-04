@@ -23,6 +23,13 @@ def today_local_iso() -> str:
     return dt.date.today().isoformat()
 
 
+def like_contains(column: sa.ColumnElement[str | None], search: str) -> sa.ColumnElement[bool]:
+    """Build a case-insensitive substring predicate with SQL LIKE wildcards escaped."""
+    cleaned = search.strip().lower()
+    escaped = cleaned.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return sa.func.lower(sa.func.coalesce(column, "")).like(f"%{escaped}%", escape="\\")
+
+
 def fetch_org_out_map(conn: sa.Connection, org_ids: list[int] | None = None) -> dict[int, OrganizationOut]:
     """Fetch OrganizationOut records keyed by organization id with contact/deal metrics."""
     org_stmt = sa.select(tbl.organizations)
@@ -45,6 +52,13 @@ def fetch_org_out_map(conn: sa.Connection, org_ids: list[int] | None = None) -> 
         .group_by(tbl.contacts.c.organization_id)
     ).all()
     contact_counts = {int(r[0]): int(r[1]) for r in contact_counts_rows}
+
+    total_deal_counts_rows = conn.execute(
+        sa.select(tbl.deals.c.organization_id, sa.func.count().label("cnt"))
+        .where(tbl.deals.c.organization_id.in_(target_ids))
+        .group_by(tbl.deals.c.organization_id)
+    ).all()
+    total_deal_counts = {int(r[0]): int(r[1]) for r in total_deal_counts_rows}
 
     deal_stats_rows = conn.execute(
         sa.select(
@@ -71,6 +85,7 @@ def fetch_org_out_map(conn: sa.Connection, org_ids: list[int] | None = None) -> 
             industry=row["industry"],
             notes=row["notes"],
             contacts_count=contact_counts.get(oid, 0),
+            deals_count=total_deal_counts.get(oid, 0),
             open_deals_count=deal_counts.get(oid, 0),
             open_deals_value=deal_values.get(oid, 0),
             created_at=row["created_at"],
@@ -107,15 +122,15 @@ def fetch_contact_outs(
         stmt = stmt.where(tbl.contacts.c.organization_id == organization_id)
     if status_filter and status_filter != "all":
         stmt = stmt.where(tbl.contacts.c.status == status_filter)
-    if search:
-        term = f"%{search.strip().lower()}%"
+    if search and search.strip():
+        q = search.strip()
         stmt = stmt.where(
             sa.or_(
-                sa.func.lower(tbl.contacts.c.name).like(term),
-                sa.func.lower(tbl.contacts.c.email).like(term),
-                sa.func.lower(sa.func.coalesce(tbl.contacts.c.phone, "")).like(term),
-                sa.func.lower(sa.func.coalesce(tbl.contacts.c.job_title, "")).like(term),
-                sa.func.lower(sa.func.coalesce(tbl.organizations.c.name, "")).like(term),
+                like_contains(tbl.contacts.c.name, q),
+                like_contains(tbl.contacts.c.email, q),
+                like_contains(tbl.contacts.c.phone, q),
+                like_contains(tbl.contacts.c.job_title, q),
+                like_contains(tbl.organizations.c.name, q),
             )
         )
 
@@ -192,14 +207,14 @@ def fetch_deal_outs(
         stmt = stmt.where(tbl.deals.c.main_contact_id == contact_id)
     if stage:
         stmt = stmt.where(tbl.deals.c.stage == stage)
-    if search:
-        term = f"%{search.strip().lower()}%"
+    if search and search.strip():
+        q = search.strip()
         stmt = stmt.where(
             sa.or_(
-                sa.func.lower(tbl.deals.c.name).like(term),
-                sa.func.lower(tbl.deals.c.stage).like(term),
-                sa.func.lower(sa.func.coalesce(tbl.organizations.c.name, "")).like(term),
-                sa.func.lower(sa.func.coalesce(tbl.contacts.c.name, "")).like(term),
+                like_contains(tbl.deals.c.name, q),
+                like_contains(tbl.deals.c.stage, q),
+                like_contains(tbl.organizations.c.name, q),
+                like_contains(tbl.contacts.c.name, q),
             )
         )
 

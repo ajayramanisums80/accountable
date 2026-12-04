@@ -23,7 +23,17 @@ async function dragCardToTarget(page: Page, source: Locator, target: Locator, ta
   await page.mouse.move(startX, startY + 12, { steps: 5 });
   await page.mouse.move(endX, endY, { steps: 20 });
   await page.waitForTimeout(150);
+  const movePromise = page.waitForResponse(
+    (res) =>
+      res.url().includes("/api/deals/") &&
+      res.url().endsWith("/move") &&
+      res.request().method() === "POST"
+  );
   await page.mouse.up();
+  const moveRes = await movePromise;
+  if (!moveRes.ok()) {
+    throw new Error(`Expected move request to succeed, got ${moveRes.status()}`);
+  }
 }
 
 test("Deals creation at top of column, Pipeline drag-and-drop, column +, reload persistence, and system activity", async ({
@@ -86,7 +96,6 @@ test("Deals creation at top of column, Pipeline drag-and-drop, column +, reload 
   const secondNewCard = newCol.locator(".pcard").nth(1);
   const firstNewCard = newCol.locator(".pcard").nth(0);
   await dragCardToTarget(page, secondNewCard, firstNewCard, 8);
-  await page.waitForTimeout(200);
   await page.reload();
   await expect(page.getByTestId("pipeline-column-New").locator(".pcard-title").nth(1)).toHaveText(
     firstNewTitle!

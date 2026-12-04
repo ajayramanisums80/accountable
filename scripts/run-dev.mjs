@@ -20,9 +20,25 @@ const sharedEnv = {
 const children = [];
 let shuttingDown = false;
 let exitRequested = false;
+let pendingExitCode = 0;
 
 function allExited() {
-  return children.every((c) => c.exitCode !== null || c.signalCode !== null);
+  return children.every((c) => c._ended || c.exitCode !== null || c.signalCode !== null);
+}
+
+function initiateExit(code) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  exitRequested = true;
+  pendingExitCode = code;
+  stopAll("SIGTERM");
+  if (allExited()) {
+    process.exit(pendingExitCode);
+  }
+  setTimeout(() => {
+    stopAll("SIGKILL");
+    process.exit(pendingExitCode);
+  }, 2000).unref();
 }
 
 function spawnChild(command, args, name) {
@@ -34,28 +50,29 @@ function spawnChild(command, args, name) {
     shell: isWindows,
   });
 
+  child._ended = false;
+
   child.on("exit", (code, signal) => {
+    child._ended = true;
     if (shuttingDown) {
       if (exitRequested && allExited()) {
-        process.exit(0);
+        process.exit(pendingExitCode);
       }
       return;
     }
-    shuttingDown = true;
-    exitRequested = true;
-    stopAll();
-    const exitCode = code !== null && code !== 0 ? code : signal ? 1 : 0;
-    setTimeout(() => process.exit(exitCode), 500).unref();
+    initiateExit(code !== null && code !== 0 ? code : signal ? 1 : 0);
   });
 
   child.on("error", (err) => {
+    child._ended = true;
     console.error(`[${name}] Failed to start:`, err.message);
-    if (!shuttingDown) {
-      shuttingDown = true;
-      exitRequested = true;
-      stopAll();
-      process.exit(1);
+    if (shuttingDown) {
+      if (exitRequested && allExited()) {
+        process.exit(pendingExitCode);
+      }
+      return;
     }
+    initiateExit(1);
   });
 
   children.push(child);
@@ -63,7 +80,7 @@ function spawnChild(command, args, name) {
 }
 
 function stopChild(child, sig = "SIGTERM") {
-  if (!child || child.exitCode !== null || child.signalCode !== null) return;
+  if (!child || child._ended || child.exitCode !== null || child.signalCode !== null) return;
   try {
     if (process.platform === "win32" && child.pid) {
       spawn("taskkill", ["/pid", String(child.pid), "/t", "/f"], { stdio: "ignore" });
@@ -82,17 +99,7 @@ function stopAll(sig = "SIGTERM") {
 }
 
 function handleShutdown() {
-  if (shuttingDown) return;
-  shuttingDown = true;
-  exitRequested = true;
-  stopAll("SIGTERM");
-  if (allExited()) {
-    process.exit(0);
-  }
-  setTimeout(() => {
-    stopAll("SIGKILL");
-    process.exit(0);
-  }, 2000).unref();
+  initiateExit(0);
 }
 
 process.on("SIGINT", handleShutdown);

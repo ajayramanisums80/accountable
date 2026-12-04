@@ -69,19 +69,21 @@ export function EmptyState({
 export function Modal({
   title,
   onClose,
+  disableClose = false,
   children,
 }: {
   title: string;
   onClose: () => void;
+  disableClose?: boolean;
   children: ReactNode;
 }) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape" && !disableClose) onClose();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  }, [onClose, disableClose]);
 
   return (
     <div
@@ -90,7 +92,7 @@ export function Modal({
       aria-modal="true"
       aria-label={title}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget && !disableClose) onClose();
       }}
     >
       <div className="modal-card">
@@ -100,7 +102,10 @@ export function Modal({
             type="button"
             className="btn btn-secondary btn-sm"
             aria-label="Close modal"
-            onClick={onClose}
+            disabled={disableClose}
+            onClick={() => {
+              if (!disableClose) onClose();
+            }}
           >
             <X size={16} />
           </button>
@@ -127,7 +132,7 @@ export function ConfirmDeleteModal({
   onConfirm: () => void;
 }) {
   return (
-    <Modal title={title} onClose={onCancel}>
+    <Modal title={title} onClose={onCancel} disableClose={Boolean(busy)}>
       <p style={{ margin: "0 0 12px", color: "var(--ink-muted)", fontSize: 14 }}>{message}</p>
       {error ? <div className="form-error">{error}</div> : null}
       <div className="modal-actions">

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { api } from "../api";
@@ -7,11 +7,11 @@ import { ActivityModal, DealModal } from "../components/FormModals";
 import { Layout } from "../components/Layout";
 import { ConfirmDeleteModal, StageBadge } from "../components/ui";
 import type { Activity, Contact, DealDetail, Organization } from "../types";
-import { formatCurrency, formatPercent } from "../utils";
+import { formatCurrency, formatPercent, isAbortError, parsePositiveId } from "../utils";
 
 export function DealDetailPage() {
   const { id } = useParams();
-  const dealId = Number(id);
+  const dealId = parsePositiveId(id);
   const navigate = useNavigate();
 
   const [detail, setDetail] = useState<DealDetail | null>(null);
@@ -26,27 +26,56 @@ export function DealDetailPage() {
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
   const [deletingActivity, setDeletingActivity] = useState<Activity | null>(null);
   const [busy, setBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const loadSeqRef = useRef(0);
 
-  const load = useCallback(async () => {
-    try {
-      setError(null);
-      const [dealDetail, orgs, contacts] = await Promise.all([
-        api.deals.get(dealId),
-        api.organizations.list(),
-        api.contacts.list(),
-      ]);
-      setDetail(dealDetail);
-      setAllOrgs(orgs);
-      setAllContacts(contacts);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load deal.");
-    } finally {
-      setLoading(false);
-    }
-  }, [dealId]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      const seq = ++loadSeqRef.current;
+      if (dealId === null) {
+        setDetail(null);
+        setError(null);
+        setLoading(false);
+        return;
+      }
+      try {
+        setError(null);
+        const [dealDetail, orgs, contacts] = await Promise.all([
+          api.deals.get(dealId, signal),
+          api.organizations.list(undefined, signal),
+          api.contacts.list(undefined, signal),
+        ]);
+        if (loadSeqRef.current !== seq) return;
+        setDetail(dealDetail);
+        setAllOrgs(orgs);
+        setAllContacts(contacts);
+        setLoading(false);
+      } catch (err) {
+        if (isAbortError(err) || loadSeqRef.current !== seq) return;
+        setError(err instanceof Error ? err.message : "Could not load deal.");
+        setLoading(false);
+      }
+    },
+    [dealId]
+  );
 
   useEffect(() => {
-    void load();
+    const controller = new AbortController();
+    setDetail(null);
+    setError(null);
+    setLoading(true);
+    setEditingDeal(false);
+    setDeletingDeal(false);
+    setLoggingActivity(false);
+    setEditingActivity(null);
+    setDeletingActivity(null);
+    setBusy(false);
+    setDeleteError(null);
+    void load(controller.signal);
+    return () => {
+      ++loadSeqRef.current;
+      controller.abort();
+    };
   }, [load]);
 
   if (loading && !detail) {
@@ -91,7 +120,14 @@ export function DealDetailPage() {
           <button type="button" className="btn btn-secondary" onClick={() => setEditingDeal(true)}>
             Edit
           </button>
-          <button type="button" className="btn btn-danger" onClick={() => setDeletingDeal(true)}>
+          <button
+            type="button"
+            className="btn btn-danger"
+            onClick={() => {
+              setDeleteError(null);
+              setDeletingDeal(true);
+            }}
+          >
             Delete
           </button>
         </div>
@@ -164,11 +200,19 @@ export function DealDetailPage() {
         <ActivityTimeline
           activities={timeline}
           onToggleFollowUp={async (act) => {
-            await api.activities.update(act.id, { follow_up_done: !act.follow_up_done });
-            await load();
+            try {
+              setError(null);
+              await api.activities.update(act.id, { follow_up_done: !act.follow_up_done });
+              await load();
+            } catch (err) {
+              setError(err instanceof Error ? err.message : "Could not update follow-up.");
+            }
           }}
           onEdit={(act) => setEditingActivity(act)}
-          onDelete={(act) => setDeletingActivity(act)}
+          onDelete={(act) => {
+            setDeleteError(null);
+            setDeletingActivity(act);
+          }}
           emptyAction={
             <button
               type="button"
@@ -181,7 +225,7 @@ export function DealDetailPage() {
         />
       </section>
 
-      {editingDeal ? (
+      {editingDeal && dealId !== null ? (
         <DealModal
           initial={deal}
           organizations={allOrgs}
@@ -194,17 +238,24 @@ export function DealDetailPage() {
         />
       ) : null}
 
-      {deletingDeal ? (
+      {deletingDeal && dealId !== null ? (
         <ConfirmDeleteModal
           title={`Delete ${deal.name}`}
           message={`Deleting this deal will permanently delete ${timeline.length} activity/activities.`}
           busy={busy}
-          onCancel={() => setDeletingDeal(false)}
+          error={deleteError}
+          onCancel={() => {
+            setDeleteError(null);
+            setDeletingDeal(false);
+          }}
           onConfirm={async () => {
             setBusy(true);
+            setDeleteError(null);
             try {
               await api.deals.remove(dealId);
               navigate("/deals");
+            } catch (err) {
+              setDeleteError(err instanceof Error ? err.message : "Could not delete deal.");
             } finally {
               setBusy(false);
             }
@@ -212,7 +263,7 @@ export function DealDetailPage() {
         />
       ) : null}
 
-      {loggingActivity ? (
+      {loggingActivity && dealId !== null ? (
         <ActivityModal
           dealId={dealId}
           onClose={() => setLoggingActivity(false)}
@@ -239,13 +290,20 @@ export function DealDetailPage() {
           title="Delete activity"
           message="Deleting this activity will remove it permanently."
           busy={busy}
-          onCancel={() => setDeletingActivity(null)}
+          error={deleteError}
+          onCancel={() => {
+            setDeleteError(null);
+            setDeletingActivity(null);
+          }}
           onConfirm={async () => {
             setBusy(true);
+            setDeleteError(null);
             try {
               await api.activities.remove(deletingActivity.id);
               setDeletingActivity(null);
               await load();
+            } catch (err) {
+              setDeleteError(err instanceof Error ? err.message : "Could not delete activity.");
             } finally {
               setBusy(false);
             }

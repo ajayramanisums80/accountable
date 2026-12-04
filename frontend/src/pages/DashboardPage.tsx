@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Check } from "lucide-react";
 import {
@@ -55,21 +55,28 @@ export function DashboardPage() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const loadSeqRef = useRef(0);
 
   const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
     try {
       setError(null);
       const res = await api.dashboard();
+      if (loadSeqRef.current !== seq) return;
       setData(res);
+      setLoading(false);
     } catch (err) {
+      if (loadSeqRef.current !== seq) return;
       setError(err instanceof Error ? err.message : "Could not load dashboard.");
-    } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     void load();
+    return () => {
+      ++loadSeqRef.current;
+    };
   }, [load]);
 
   async function handleMarkDone(activity: Activity) {

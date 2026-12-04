@@ -59,9 +59,10 @@ export const api = {
   dashboard: () => apiFetch<DashboardData>("/api/dashboard"),
 
   organizations: {
-    list: (search?: string) =>
-      apiFetch<Organization[]>(`/api/organizations${buildQuery({ search })}`),
-    get: (id: number) => apiFetch<OrganizationDetail>(`/api/organizations/${id}`),
+    list: (search?: string, signal?: AbortSignal) =>
+      apiFetch<Organization[]>(`/api/organizations${buildQuery({ search })}`, { signal }),
+    get: (id: number, signal?: AbortSignal) =>
+      apiFetch<OrganizationDetail>(`/api/organizations/${id}`, { signal }),
     create: (data: OrganizationInput) =>
       apiFetch<Organization>("/api/organizations", {
         method: "POST",
@@ -79,14 +80,16 @@ export const api = {
   },
 
   contacts: {
-    list: (params?: { status?: string; search?: string }) =>
+    list: (params?: { status?: string; search?: string }, signal?: AbortSignal) =>
       apiFetch<Contact[]>(
         `/api/contacts${buildQuery({
           status: params?.status === "all" ? undefined : params?.status,
           search: params?.search,
-        })}`
+        })}`,
+        { signal }
       ),
-    get: (id: number) => apiFetch<ContactDetail>(`/api/contacts/${id}`),
+    get: (id: number, signal?: AbortSignal) =>
+      apiFetch<ContactDetail>(`/api/contacts/${id}`, { signal }),
     create: (data: ContactInput) =>
       apiFetch<Contact>("/api/contacts", {
         method: "POST",
@@ -104,11 +107,13 @@ export const api = {
   },
 
   deals: {
-    list: (params?: { search?: string; stage?: string }) =>
+    list: (params?: { search?: string; stage?: string }, signal?: AbortSignal) =>
       apiFetch<Deal[]>(
-        `/api/deals${buildQuery({ search: params?.search, stage: params?.stage })}`
+        `/api/deals${buildQuery({ search: params?.search, stage: params?.stage })}`,
+        { signal }
       ),
-    get: (id: number) => apiFetch<DealDetail>(`/api/deals/${id}`),
+    get: (id: number, signal?: AbortSignal) =>
+      apiFetch<DealDetail>(`/api/deals/${id}`, { signal }),
     create: (data: DealInput) =>
       apiFetch<Deal>("/api/deals", {
         method: "POST",

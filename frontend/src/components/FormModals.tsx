@@ -56,7 +56,7 @@ export function OrganizationModal({
   }
 
   return (
-    <Modal title={initial ? "Edit organization" : "Add organization"} onClose={onClose}>
+    <Modal title={initial ? "Edit organization" : "Add organization"} onClose={onClose} disableClose={saving}>
       <form className="form-grid" onSubmit={handleSubmit}>
         <div className="field">
           <label htmlFor="org-name">Name *</label>
@@ -128,7 +128,9 @@ export function ContactModal({
   onClose: () => void;
   onSave: (data: ContactInput) => Promise<void>;
 }) {
-  const initialOrg = initial?.organization_id ?? defaultOrganizationId ?? organizations[0]?.id ?? "";
+  const initialOrg = initial
+    ? initial.organization_id ?? ""
+    : defaultOrganizationId ?? organizations[0]?.id ?? "";
   const [name, setName] = useState(initial?.name ?? "");
   const [email, setEmail] = useState(initial?.email ?? "");
   const [phone, setPhone] = useState(initial?.phone ?? "");
@@ -172,7 +174,7 @@ export function ContactModal({
   }
 
   return (
-    <Modal title={initial ? "Edit contact" : "Add contact"} onClose={onClose}>
+    <Modal title={initial ? "Edit contact" : "Add contact"} onClose={onClose} disableClose={saving}>
       <form className="form-grid" onSubmit={handleSubmit}>
         <div className="form-row-2">
           <div className="field">
@@ -370,7 +372,7 @@ export function DealModal({
   }
 
   return (
-    <Modal title={initial ? "Edit deal" : "Add deal"} onClose={onClose}>
+    <Modal title={initial ? "Edit deal" : "Add deal"} onClose={onClose} disableClose={saving}>
       <form className="form-grid" onSubmit={handleSubmit}>
         <div className="field">
           <label htmlFor="deal-name">Deal name *</label>
@@ -548,7 +550,7 @@ export function ActivityModal({
   }
 
   return (
-    <Modal title={initial ? "Edit activity" : "Log activity"} onClose={onClose}>
+    <Modal title={initial ? "Edit activity" : "Log activity"} onClose={onClose} disableClose={saving}>
       <form className="form-grid" onSubmit={handleSubmit}>
         <div className="form-row-2">
           <div className="field">

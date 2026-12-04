@@ -4,7 +4,9 @@ import {
   expectedRevenue,
   formatCurrency,
   formatPercent,
+  isAbortError,
   isDateOverdue,
+  parsePositiveId,
   todayLocalISO,
 } from "../utils";
 
@@ -29,5 +31,18 @@ describe("utils", () => {
     expect(isDateOverdue("2026-12-02", anchor)).toBe(true);
     expect(isDateOverdue("2026-12-03", anchor)).toBe(false);
     expect(isDateOverdue("2026-12-04", anchor)).toBe(false);
+  });
+
+  it("recognizes DOMException/Error AbortErrors and validates positive IDs", () => {
+    expect(isAbortError(new DOMException("Aborted", "AbortError"))).toBe(true);
+    const plainAbort = new Error("Aborted");
+    plainAbort.name = "AbortError";
+    expect(isAbortError(plainAbort)).toBe(true);
+    expect(isAbortError(new Error("Other"))).toBe(false);
+
+    expect(parsePositiveId("42")).toBe(42);
+    expect(parsePositiveId("0")).toBeNull();
+    expect(parsePositiveId("-3")).toBeNull();
+    expect(parsePositiveId("abc")).toBeNull();
   });
 });

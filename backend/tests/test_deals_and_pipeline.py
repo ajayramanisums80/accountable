@@ -208,3 +208,83 @@ def test_pipeline_ordering_top_insert_move_and_delete(empty_client):
     del_res = empty_client.delete(f"/api/deals/{d2['id']}")
     assert del_res.status_code == 200
     assert del_res.json() == {"deleted_id": d2["id"], "deleted_activities": 2}
+
+
+def test_deal_overflow_null_patch_insert_at_and_delete_reindex(empty_client):
+    org = empty_client.post("/api/organizations", json={"name": "Scale Org"}).json()
+    contact = empty_client.post(
+        "/api/contacts",
+        json={"name": "Sam Scale", "email": "sam@scale.example", "organization_id": org["id"]},
+    ).json()
+
+    # Signed 64-bit overflow value and path ID reject cleanly with 422 instead of 500
+    overflow_res = empty_client.post(
+        "/api/deals",
+        json={
+            "name": "Overflow Deal",
+            "organization_id": org["id"],
+            "main_contact_id": contact["id"],
+            "stage": "New",
+            "value": 10**20,
+            "close_date": "2027-02-01",
+        },
+    )
+    assert overflow_res.status_code == 422
+    assert empty_client.get(f"/api/deals/{10**20}").status_code == 422
+
+    # insert_at places new deal at explicit slot while keeping positions contiguous
+    first = empty_client.post(
+        "/api/deals",
+        json={
+            "name": "Slot 0",
+            "organization_id": org["id"],
+            "main_contact_id": contact["id"],
+            "stage": "New",
+            "value": 1000,
+            "close_date": "2027-02-01",
+        },
+    ).json()
+    second = empty_client.post(
+        "/api/deals",
+        json={
+            "name": "Bottom Slot",
+            "organization_id": org["id"],
+            "main_contact_id": contact["id"],
+            "stage": "New",
+            "value": 2000,
+            "close_date": "2027-02-01",
+            "insert_at": 1,
+        },
+    ).json()
+    middle = empty_client.post(
+        "/api/deals",
+        json={
+            "name": "Middle Slot",
+            "organization_id": org["id"],
+            "main_contact_id": contact["id"],
+            "stage": "New",
+            "value": 3000,
+            "close_date": "2027-02-01",
+            "insert_at": 1,
+        },
+    ).json()
+    ordered = empty_client.get("/api/deals", params={"stage": "New"}).json()
+    assert [d["id"] for d in ordered] == [first["id"], middle["id"], second["id"]]
+    assert [d["position"] for d in ordered] == [0, 1, 2]
+
+    # Explicit null on required scalar fields rejects with 422
+    assert empty_client.patch(f"/api/deals/{first['id']}", json={"value": None}).status_code == 422
+    assert empty_client.patch(f"/api/deals/{first['id']}", json={"probability": None}).status_code == 422
+    # Changing stage with probability=None resets probability to new stage default
+    stage_reset = empty_client.patch(
+        f"/api/deals/{first['id']}", json={"stage": "Qualified", "probability": None}
+    )
+    assert stage_reset.status_code == 200
+    assert stage_reset.json()["probability"] == 25
+    empty_client.patch(f"/api/deals/{first['id']}", json={"stage": "New"})
+
+    # Deleting position 0 reindexes remaining positions to 0, 1
+    assert empty_client.delete(f"/api/deals/{first['id']}").status_code == 200
+    after_delete = empty_client.get("/api/deals", params={"stage": "New"}).json()
+    assert [d["id"] for d in after_delete] == [middle["id"], second["id"]]
+    assert [d["position"] for d in after_delete] == [0, 1]

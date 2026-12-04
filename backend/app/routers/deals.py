@@ -21,6 +21,7 @@ from backend.app.schemas import (
     DealOut,
     DealStage,
     DealUpdate,
+    PathId,
     STAGE_DEFAULT_PROBABILITY,
 )
 
@@ -133,11 +134,8 @@ def create_deal(payload: DealCreate) -> DealOut:
             if payload.probability is not None
             else STAGE_DEFAULT_PROBABILITY[payload.stage]
         )
-        conn.execute(
-            sa.update(deals)
-            .where(deals.c.stage == payload.stage)
-            .values(position=deals.c.position + 1)
-        )
+        existing_ids = _stage_deal_ids(conn, payload.stage)
+        insert_pos = min(payload.insert_at, len(existing_ids)) if payload.insert_at is not None else 0
         res = conn.execute(
             sa.insert(deals).values(
                 name=payload.name,
@@ -147,17 +145,19 @@ def create_deal(payload: DealCreate) -> DealOut:
                 value=payload.value,
                 probability=probability,
                 close_date=payload.close_date,
-                position=0,
+                position=insert_pos,
                 created_at=now,
                 updated_at=now,
             )
         )
         deal_id = int(res.inserted_primary_key[0])
+        ordered = existing_ids[:insert_pos] + [deal_id] + existing_ids[insert_pos:]
+        _write_positions(conn, ordered)
         return fetch_deal_outs(conn, deal_ids=[deal_id])[0]
 
 
 @router.get("/{deal_id}", response_model=DealDetailOut)
-def get_deal_detail(deal_id: int) -> DealDetailOut:
+def get_deal_detail(deal_id: PathId) -> DealDetailOut:
     engine = get_engine()
     with engine.connect() as conn:
         ensure_exists(conn, deals, deal_id, "Deal")
@@ -182,7 +182,7 @@ def get_deal_detail(deal_id: int) -> DealDetailOut:
 
 
 @router.patch("/{deal_id}", response_model=DealOut)
-def update_deal(deal_id: int, payload: DealUpdate) -> DealOut:
+def update_deal(deal_id: PathId, payload: DealUpdate) -> DealOut:
     engine = get_engine()
     fields = payload.model_fields_set
     now = now_local_iso()
@@ -241,7 +241,7 @@ def update_deal(deal_id: int, payload: DealUpdate) -> DealOut:
 
 
 @router.post("/{deal_id}/move", response_model=DealOut)
-def move_deal(deal_id: int, payload: DealMoveRequest) -> DealOut:
+def move_deal(deal_id: PathId, payload: DealMoveRequest) -> DealOut:
     engine = get_engine()
     now = now_local_iso()
     today = today_local_iso()
@@ -284,10 +284,10 @@ def move_deal(deal_id: int, payload: DealMoveRequest) -> DealOut:
 
 
 @router.delete("/{deal_id}", response_model=DealDeleteResult)
-def delete_deal(deal_id: int) -> DealDeleteResult:
+def delete_deal(deal_id: PathId) -> DealDeleteResult:
     engine = get_engine()
     with engine.begin() as conn:
-        ensure_exists(conn, deals, deal_id, "Deal")
+        existing = ensure_exists(conn, deals, deal_id, "Deal")
         deleted_activities = conn.execute(
             sa.select(sa.func.count())
             .select_from(activities)
@@ -295,4 +295,5 @@ def delete_deal(deal_id: int) -> DealDeleteResult:
         ).scalar_one()
         conn.execute(sa.delete(activities).where(activities.c.deal_id == deal_id))
         conn.execute(sa.delete(deals).where(deals.c.id == deal_id))
+        _write_positions(conn, _stage_deal_ids(conn, existing["stage"]))
         return DealDeleteResult(deleted_id=deal_id, deleted_activities=int(deleted_activities))

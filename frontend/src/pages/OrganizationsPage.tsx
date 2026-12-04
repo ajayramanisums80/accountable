@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { ColumnDef } from "@tanstack/react-table";
 
@@ -8,7 +8,7 @@ import { OrganizationModal } from "../components/FormModals";
 import { Layout } from "../components/Layout";
 import { ConfirmDeleteModal } from "../components/ui";
 import type { Organization } from "../types";
-import { formatCurrency, isSafeHttpUrl } from "../utils";
+import { formatCurrency, isAbortError, isSafeHttpUrl } from "../utils";
 
 export function OrganizationsPage() {
   const [rows, setRows] = useState<Organization[]>([]);
@@ -20,21 +20,30 @@ export function OrganizationsPage() {
   const [deleting, setDeleting] = useState<Organization | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const loadSeqRef = useRef(0);
 
-  const load = useCallback(async (q: string) => {
+  const load = useCallback(async (q: string, signal?: AbortSignal) => {
+    const seq = ++loadSeqRef.current;
     try {
       setError(null);
-      const list = await api.organizations.list(q);
+      const list = await api.organizations.list(q, signal);
+      if (loadSeqRef.current !== seq) return;
       setRows(list);
+      setLoading(false);
     } catch (err) {
+      if (isAbortError(err) || loadSeqRef.current !== seq) return;
       setError(err instanceof Error ? err.message : "Could not load organizations.");
-    } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void load(search);
+    const controller = new AbortController();
+    void load(search, controller.signal);
+    return () => {
+      ++loadSeqRef.current;
+      controller.abort();
+    };
   }, [load, search]);
 
   const columns = useMemo<ColumnDef<Organization, unknown>[]>(
@@ -177,7 +186,7 @@ export function OrganizationsPage() {
       {deleting ? (
         <ConfirmDeleteModal
           title={`Delete ${deleting.name}`}
-          message={`Deleting this organization will unlink ${deleting.contacts_count} contact(s) and ${deleting.open_deals_count} open deal(s) (plus any closed deals linked to it) so they remain without an organization.`}
+          message={`Deleting this organization will unlink ${deleting.contacts_count} contact(s) and ${deleting.deals_count} deal(s) (they will remain without an organization).`}
           busy={deleteBusy}
           error={deleteError}
           onCancel={() => setDeleting(null)}

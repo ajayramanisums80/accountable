@@ -19,6 +19,7 @@ from backend.app.schemas import (
     ContactOut,
     ContactStatus,
     ContactUpdate,
+    PathId,
 )
 
 router = APIRouter(prefix="/api/contacts", tags=["contacts"])
@@ -92,7 +93,7 @@ def create_contact(payload: ContactCreate) -> ContactOut:
 
 
 @router.get("/{contact_id}", response_model=ContactDetailOut)
-def get_contact_detail(contact_id: int) -> ContactDetailOut:
+def get_contact_detail(contact_id: PathId) -> ContactDetailOut:
     engine = get_engine()
     with engine.connect() as conn:
         ensure_exists(conn, contacts, contact_id, "Contact")
@@ -113,7 +114,7 @@ def get_contact_detail(contact_id: int) -> ContactDetailOut:
 
 
 @router.patch("/{contact_id}", response_model=ContactOut)
-def update_contact(contact_id: int, payload: ContactUpdate) -> ContactOut:
+def update_contact(contact_id: PathId, payload: ContactUpdate) -> ContactOut:
     engine = get_engine()
     fields = payload.model_fields_set
     now = now_local_iso()
@@ -151,7 +152,7 @@ def update_contact(contact_id: int, payload: ContactUpdate) -> ContactOut:
 
 
 @router.delete("/{contact_id}", response_model=ContactDeleteResult)
-def delete_contact(contact_id: int) -> ContactDeleteResult:
+def delete_contact(contact_id: PathId) -> ContactDeleteResult:
     engine = get_engine()
     now = now_local_iso()
     with engine.begin() as conn:

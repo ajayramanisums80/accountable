@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { api } from "../api";
@@ -17,11 +17,11 @@ import {
   StageBadge,
 } from "../components/ui";
 import type { Activity, Contact, Organization, OrganizationDetail } from "../types";
-import { formatCurrency, isSafeHttpUrl } from "../utils";
+import { formatCurrency, isAbortError, isSafeHttpUrl, parsePositiveId } from "../utils";
 
 export function OrganizationDetailPage() {
   const { id } = useParams();
-  const orgId = Number(id);
+  const orgId = parsePositiveId(id);
   const navigate = useNavigate();
 
   const [detail, setDetail] = useState<OrganizationDetail | null>(null);
@@ -37,27 +37,57 @@ export function OrganizationDetailPage() {
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
   const [deletingActivity, setDeletingActivity] = useState<Activity | null>(null);
   const [busy, setBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const loadSeqRef = useRef(0);
 
-  const load = useCallback(async () => {
-    try {
-      setError(null);
-      const [orgDetail, orgs, contacts] = await Promise.all([
-        api.organizations.get(orgId),
-        api.organizations.list(),
-        api.contacts.list(),
-      ]);
-      setDetail(orgDetail);
-      setAllOrgs(orgs);
-      setAllContacts(contacts);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load organization.");
-    } finally {
-      setLoading(false);
-    }
-  }, [orgId]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      const seq = ++loadSeqRef.current;
+      if (orgId === null) {
+        setDetail(null);
+        setError(null);
+        setLoading(false);
+        return;
+      }
+      try {
+        setError(null);
+        const [orgDetail, orgs, contacts] = await Promise.all([
+          api.organizations.get(orgId, signal),
+          api.organizations.list(undefined, signal),
+          api.contacts.list(undefined, signal),
+        ]);
+        if (loadSeqRef.current !== seq) return;
+        setDetail(orgDetail);
+        setAllOrgs(orgs);
+        setAllContacts(contacts);
+        setLoading(false);
+      } catch (err) {
+        if (isAbortError(err) || loadSeqRef.current !== seq) return;
+        setError(err instanceof Error ? err.message : "Could not load organization.");
+        setLoading(false);
+      }
+    },
+    [orgId]
+  );
 
   useEffect(() => {
-    void load();
+    const controller = new AbortController();
+    setDetail(null);
+    setError(null);
+    setLoading(true);
+    setEditingOrg(false);
+    setDeletingOrg(false);
+    setAddingContact(false);
+    setAddingDeal(false);
+    setEditingActivity(null);
+    setDeletingActivity(null);
+    setBusy(false);
+    setDeleteError(null);
+    void load(controller.signal);
+    return () => {
+      ++loadSeqRef.current;
+      controller.abort();
+    };
   }, [load]);
 
   if (loading && !detail) {
@@ -99,7 +129,14 @@ export function OrganizationDetailPage() {
           <button type="button" className="btn btn-secondary" onClick={() => setEditingOrg(true)}>
             Edit
           </button>
-          <button type="button" className="btn btn-danger" onClick={() => setDeletingOrg(true)}>
+          <button
+            type="button"
+            className="btn btn-danger"
+            onClick={() => {
+              setDeleteError(null);
+              setDeletingOrg(true);
+            }}
+          >
             Delete
           </button>
         </div>
@@ -234,16 +271,24 @@ export function OrganizationDetailPage() {
             activities={timeline}
             showSourceChip
             onToggleFollowUp={async (act) => {
-              await api.activities.update(act.id, { follow_up_done: !act.follow_up_done });
-              await load();
+              try {
+                setError(null);
+                await api.activities.update(act.id, { follow_up_done: !act.follow_up_done });
+                await load();
+              } catch (err) {
+                setError(err instanceof Error ? err.message : "Could not update follow-up.");
+              }
             }}
             onEdit={(act) => setEditingActivity(act)}
-            onDelete={(act) => setDeletingActivity(act)}
+            onDelete={(act) => {
+              setDeleteError(null);
+              setDeletingActivity(act);
+            }}
           />
         </section>
       </div>
 
-      {editingOrg ? (
+      {editingOrg && orgId !== null ? (
         <OrganizationModal
           initial={organization}
           onClose={() => setEditingOrg(false)}
@@ -254,17 +299,24 @@ export function OrganizationDetailPage() {
         />
       ) : null}
 
-      {deletingOrg ? (
+      {deletingOrg && orgId !== null ? (
         <ConfirmDeleteModal
           title={`Delete ${organization.name}`}
           message={`Deleting this organization will unlink ${contacts.length} contact(s) and ${deals.length} deal(s) (they will remain without an organization).`}
           busy={busy}
-          onCancel={() => setDeletingOrg(false)}
+          error={deleteError}
+          onCancel={() => {
+            setDeleteError(null);
+            setDeletingOrg(false);
+          }}
           onConfirm={async () => {
             setBusy(true);
+            setDeleteError(null);
             try {
               await api.organizations.remove(orgId);
               navigate("/organizations");
+            } catch (err) {
+              setDeleteError(err instanceof Error ? err.message : "Could not delete organization.");
             } finally {
               setBusy(false);
             }
@@ -313,13 +365,20 @@ export function OrganizationDetailPage() {
           title="Delete activity"
           message="Deleting this activity will remove it permanently."
           busy={busy}
-          onCancel={() => setDeletingActivity(null)}
+          error={deleteError}
+          onCancel={() => {
+            setDeleteError(null);
+            setDeletingActivity(null);
+          }}
           onConfirm={async () => {
             setBusy(true);
+            setDeleteError(null);
             try {
               await api.activities.remove(deletingActivity.id);
               setDeletingActivity(null);
               await load();
+            } catch (err) {
+              setDeleteError(err instanceof Error ? err.message : "Could not delete activity.");
             } finally {
               setBusy(false);
             }

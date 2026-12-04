@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { api } from "../api";
@@ -12,11 +12,11 @@ import {
   StageBadge,
 } from "../components/ui";
 import type { Activity, ContactDetail, Organization } from "../types";
-import { formatCurrency } from "../utils";
+import { formatCurrency, isAbortError, parsePositiveId } from "../utils";
 
 export function ContactDetailPage() {
   const { id } = useParams();
-  const contactId = Number(id);
+  const contactId = parsePositiveId(id);
   const navigate = useNavigate();
 
   const [detail, setDetail] = useState<ContactDetail | null>(null);
@@ -30,25 +30,54 @@ export function ContactDetailPage() {
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
   const [deletingActivity, setDeletingActivity] = useState<Activity | null>(null);
   const [busy, setBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const loadSeqRef = useRef(0);
 
-  const load = useCallback(async () => {
-    try {
-      setError(null);
-      const [contactDetail, orgs] = await Promise.all([
-        api.contacts.get(contactId),
-        api.organizations.list(),
-      ]);
-      setDetail(contactDetail);
-      setAllOrgs(orgs);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load contact.");
-    } finally {
-      setLoading(false);
-    }
-  }, [contactId]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      const seq = ++loadSeqRef.current;
+      if (contactId === null) {
+        setDetail(null);
+        setError(null);
+        setLoading(false);
+        return;
+      }
+      try {
+        setError(null);
+        const [contactDetail, orgs] = await Promise.all([
+          api.contacts.get(contactId, signal),
+          api.organizations.list(undefined, signal),
+        ]);
+        if (loadSeqRef.current !== seq) return;
+        setDetail(contactDetail);
+        setAllOrgs(orgs);
+        setLoading(false);
+      } catch (err) {
+        if (isAbortError(err) || loadSeqRef.current !== seq) return;
+        setError(err instanceof Error ? err.message : "Could not load contact.");
+        setLoading(false);
+      }
+    },
+    [contactId]
+  );
 
   useEffect(() => {
-    void load();
+    const controller = new AbortController();
+    setDetail(null);
+    setError(null);
+    setLoading(true);
+    setEditingContact(false);
+    setDeletingContact(false);
+    setLoggingActivity(false);
+    setEditingActivity(null);
+    setDeletingActivity(null);
+    setBusy(false);
+    setDeleteError(null);
+    void load(controller.signal);
+    return () => {
+      ++loadSeqRef.current;
+      controller.abort();
+    };
   }, [load]);
 
   if (loading && !detail) {
@@ -93,7 +122,14 @@ export function ContactDetailPage() {
           <button type="button" className="btn btn-secondary" onClick={() => setEditingContact(true)}>
             Edit
           </button>
-          <button type="button" className="btn btn-danger" onClick={() => setDeletingContact(true)}>
+          <button
+            type="button"
+            className="btn btn-danger"
+            onClick={() => {
+              setDeleteError(null);
+              setDeletingContact(true);
+            }}
+          >
             Delete
           </button>
         </div>
@@ -175,11 +211,19 @@ export function ContactDetailPage() {
           <ActivityTimeline
             activities={timeline}
             onToggleFollowUp={async (act) => {
-              await api.activities.update(act.id, { follow_up_done: !act.follow_up_done });
-              await load();
+              try {
+                setError(null);
+                await api.activities.update(act.id, { follow_up_done: !act.follow_up_done });
+                await load();
+              } catch (err) {
+                setError(err instanceof Error ? err.message : "Could not update follow-up.");
+              }
             }}
             onEdit={(act) => setEditingActivity(act)}
-            onDelete={(act) => setDeletingActivity(act)}
+            onDelete={(act) => {
+              setDeleteError(null);
+              setDeletingActivity(act);
+            }}
             emptyAction={
               <button
                 type="button"
@@ -193,7 +237,7 @@ export function ContactDetailPage() {
         </section>
       </div>
 
-      {editingContact ? (
+      {editingContact && contactId !== null ? (
         <ContactModal
           initial={contact}
           organizations={allOrgs}
@@ -205,17 +249,24 @@ export function ContactDetailPage() {
         />
       ) : null}
 
-      {deletingContact ? (
+      {deletingContact && contactId !== null ? (
         <ConfirmDeleteModal
           title={`Delete ${contact.name}`}
           message={`Deleting this contact will permanently delete ${timeline.length} activity/activities and unlink them from ${deals.length} deal(s).`}
           busy={busy}
-          onCancel={() => setDeletingContact(false)}
+          error={deleteError}
+          onCancel={() => {
+            setDeleteError(null);
+            setDeletingContact(false);
+          }}
           onConfirm={async () => {
             setBusy(true);
+            setDeleteError(null);
             try {
               await api.contacts.remove(contactId);
               navigate("/contacts");
+            } catch (err) {
+              setDeleteError(err instanceof Error ? err.message : "Could not delete contact.");
             } finally {
               setBusy(false);
             }
@@ -223,7 +274,7 @@ export function ContactDetailPage() {
         />
       ) : null}
 
-      {loggingActivity ? (
+      {loggingActivity && contactId !== null ? (
         <ActivityModal
           contactId={contactId}
           onClose={() => setLoggingActivity(false)}
@@ -250,13 +301,20 @@ export function ContactDetailPage() {
           title="Delete activity"
           message="Deleting this activity will remove it permanently."
           busy={busy}
-          onCancel={() => setDeletingActivity(null)}
+          error={deleteError}
+          onCancel={() => {
+            setDeleteError(null);
+            setDeletingActivity(null);
+          }}
           onConfirm={async () => {
             setBusy(true);
+            setDeleteError(null);
             try {
               await api.activities.remove(deletingActivity.id);
               setDeletingActivity(null);
               await load();
+            } catch (err) {
+              setDeleteError(err instanceof Error ? err.message : "Could not delete activity.");
             } finally {
               setBusy(false);
             }

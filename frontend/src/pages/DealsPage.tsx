@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { ColumnDef } from "@tanstack/react-table";
 
@@ -8,7 +8,7 @@ import { DealModal } from "../components/FormModals";
 import { Layout } from "../components/Layout";
 import { ConfirmDeleteModal, StageBadge } from "../components/ui";
 import type { Contact, Deal, Organization } from "../types";
-import { formatCurrency, formatPercent } from "../utils";
+import { formatCurrency, formatPercent, isAbortError } from "../utils";
 
 export function DealsPage() {
   const [rows, setRows] = useState<Deal[]>([]);
@@ -22,27 +22,36 @@ export function DealsPage() {
   const [deleting, setDeleting] = useState<Deal | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const loadSeqRef = useRef(0);
 
-  const load = useCallback(async (q: string) => {
+  const load = useCallback(async (q: string, signal?: AbortSignal) => {
+    const seq = ++loadSeqRef.current;
     try {
       setError(null);
       const [dealList, orgList, contactList] = await Promise.all([
-        api.deals.list({ search: q }),
-        api.organizations.list(),
-        api.contacts.list(),
+        api.deals.list({ search: q }, signal),
+        api.organizations.list(undefined, signal),
+        api.contacts.list(undefined, signal),
       ]);
+      if (loadSeqRef.current !== seq) return;
       setRows(dealList);
       setOrganizations(orgList);
       setContacts(contactList);
+      setLoading(false);
     } catch (err) {
+      if (isAbortError(err) || loadSeqRef.current !== seq) return;
       setError(err instanceof Error ? err.message : "Could not load deals.");
-    } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void load(search);
+    const controller = new AbortController();
+    void load(search, controller.signal);
+    return () => {
+      ++loadSeqRef.current;
+      controller.abort();
+    };
   }, [load, search]);
 
   const columns = useMemo<ColumnDef<Deal, unknown>[]>(

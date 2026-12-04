@@ -10,6 +10,7 @@ from backend.app.routers import (
     fetch_contact_outs,
     fetch_deal_outs,
     fetch_org_out_map,
+    like_contains,
     now_local_iso,
 )
 from backend.app.schemas import (
@@ -18,6 +19,7 @@ from backend.app.schemas import (
     OrganizationDetailOut,
     OrganizationOut,
     OrganizationUpdate,
+    PathId,
 )
 
 router = APIRouter(prefix="/api/organizations", tags=["organizations"])
@@ -42,13 +44,13 @@ def list_organizations(search: str | None = Query(default=None)) -> list[Organiz
     with engine.connect() as conn:
         stmt = sa.select(organizations.c.id).order_by(sa.func.lower(organizations.c.name).asc())
         if search and search.strip():
-            term = f"%{search.strip().lower()}%"
+            q = search.strip()
             stmt = stmt.where(
                 sa.or_(
-                    sa.func.lower(organizations.c.name).like(term),
-                    sa.func.lower(sa.func.coalesce(organizations.c.industry, "")).like(term),
-                    sa.func.lower(sa.func.coalesce(organizations.c.website, "")).like(term),
-                    sa.func.lower(sa.func.coalesce(organizations.c.notes, "")).like(term),
+                    like_contains(organizations.c.name, q),
+                    like_contains(organizations.c.industry, q),
+                    like_contains(organizations.c.website, q),
+                    like_contains(organizations.c.notes, q),
                 )
             )
         ids = [int(r[0]) for r in conn.execute(stmt).all()]
@@ -83,7 +85,7 @@ def create_organization(payload: OrganizationCreate) -> OrganizationOut:
 
 
 @router.get("/{org_id}", response_model=OrganizationDetailOut)
-def get_organization_detail(org_id: int) -> OrganizationDetailOut:
+def get_organization_detail(org_id: PathId) -> OrganizationDetailOut:
     engine = get_engine()
     with engine.connect() as conn:
         ensure_exists(conn, organizations, org_id, "Organization")
@@ -113,7 +115,7 @@ def get_organization_detail(org_id: int) -> OrganizationDetailOut:
 
 
 @router.patch("/{org_id}", response_model=OrganizationOut)
-def update_organization(org_id: int, payload: OrganizationUpdate) -> OrganizationOut:
+def update_organization(org_id: PathId, payload: OrganizationUpdate) -> OrganizationOut:
     engine = get_engine()
     fields = payload.model_fields_set
     now = now_local_iso()
@@ -141,7 +143,7 @@ def update_organization(org_id: int, payload: OrganizationUpdate) -> Organizatio
 
 
 @router.delete("/{org_id}", response_model=OrganizationDeleteResult)
-def delete_organization(org_id: int) -> OrganizationDeleteResult:
+def delete_organization(org_id: PathId) -> OrganizationDeleteResult:
     engine = get_engine()
     now = now_local_iso()
     with engine.begin() as conn:

@@ -87,3 +87,13 @@ export function isSafeHttpUrl(url: string | null | undefined): boolean {
   if (!url) return false;
   return url.startsWith("https://") || url.startsWith("http://");
 }
+
+export function isAbortError(err: unknown): boolean {
+  return (err instanceof DOMException || err instanceof Error) && err.name === "AbortError";
+}
+
+export function parsePositiveId(raw: string | undefined): number | null {
+  if (!raw || !/^\d+$/.test(raw)) return null;
+  const parsed = Number(raw);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+}

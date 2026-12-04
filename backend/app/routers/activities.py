@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException, status
 from backend.app.db.engine import get_engine
 from backend.app.db.tables import activities, contacts, deals
 from backend.app.routers import ensure_exists, fetch_activity_outs, now_local_iso
-from backend.app.schemas import ActivityCreate, ActivityOut, ActivityUpdate
+from backend.app.schemas import ActivityCreate, ActivityOut, ActivityUpdate, PathId
 
 router = APIRouter(prefix="/api/activities", tags=["activities"])
 
@@ -53,7 +53,7 @@ def create_activity(payload: ActivityCreate) -> ActivityOut:
 
 
 @router.patch("/{activity_id}", response_model=ActivityOut)
-def update_activity(activity_id: int, payload: ActivityUpdate) -> ActivityOut:
+def update_activity(activity_id: PathId, payload: ActivityUpdate) -> ActivityOut:
     engine = get_engine()
     fields = payload.model_fields_set
     now = now_local_iso()
@@ -85,7 +85,7 @@ def update_activity(activity_id: int, payload: ActivityUpdate) -> ActivityOut:
 
 
 @router.delete("/{activity_id}")
-def delete_activity(activity_id: int) -> dict[str, int]:
+def delete_activity(activity_id: PathId) -> dict[str, int]:
     engine = get_engine()
     with engine.begin() as conn:
         existing = ensure_exists(conn, activities, activity_id, "Activity")

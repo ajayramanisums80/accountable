@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { DealModal } from "../components/FormModals";
+import { ContactModal, DealModal } from "../components/FormModals";
 import type { Contact, Organization } from "../types";
 
 const orgs: Organization[] = [
@@ -13,6 +13,7 @@ const orgs: Organization[] = [
     industry: "Manufacturing",
     notes: null,
     contacts_count: 1,
+    deals_count: 0,
     open_deals_count: 0,
     open_deals_value: 0,
     created_at: "2026-01-01T00:00:00",
@@ -25,6 +26,7 @@ const orgs: Organization[] = [
     industry: "Logistics",
     notes: null,
     contacts_count: 1,
+    deals_count: 0,
     open_deals_count: 0,
     open_deals_value: 0,
     created_at: "2026-01-01T00:00:00",
@@ -124,5 +126,40 @@ describe("FormModals DealModal", () => {
         })
       );
     });
+  });
+
+  it("keeps unlinked contact organization empty on edit instead of auto-selecting first org", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const unlinkedContact: Contact = {
+      id: 30,
+      name: "Unlinked Person",
+      email: "unlinked@example.com",
+      phone: null,
+      job_title: null,
+      organization_id: null,
+      organization_name: null,
+      status: "lead",
+      deals_count: 0,
+      activities_count: 0,
+      created_at: "2026-01-01T00:00:00",
+      updated_at: "2026-01-01T00:00:00",
+    };
+
+    render(
+      <ContactModal
+        initial={unlinkedContact}
+        organizations={orgs}
+        onClose={vi.fn()}
+        onSave={onSave}
+      />
+    );
+
+    const orgSelect = screen.getByLabelText("Organization *") as HTMLSelectElement;
+    expect(orgSelect.value).toBe("");
+
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(screen.getByText("Organization is required.")).toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
   });
 });

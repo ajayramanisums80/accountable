@@ -1,10 +1,17 @@
 import datetime as dt
 import re
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import urlparse
 
 from email_validator import EmailNotValidError, validate_email
+from fastapi import Path
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+SQLITE_INT_MAX = 2**63 - 1
+
+SqliteId = Annotated[int, Field(ge=1, le=SQLITE_INT_MAX)]
+PathId = Annotated[int, Path(ge=1, le=SQLITE_INT_MAX)]
+NonNegInt = Annotated[int, Field(ge=0, le=SQLITE_INT_MAX)]
 
 ContactStatus = Literal["lead", "qualified", "customer"]
 DealStage = Literal["New", "Qualified", "Proposal", "Negotiation", "Won", "Lost"]
@@ -65,6 +72,8 @@ def normalize_website(value: str | None) -> str | None:
     host = parsed.hostname
     if not _HOST_RE.match(host):
         raise ValueError("Website must contain a valid domain name.")
+    if len(candidate) > 500:
+        raise ValueError("Website must be 500 characters or fewer.")
     return candidate
 
 
@@ -101,6 +110,13 @@ def validate_iso_datetime(value: str) -> str:
     return parsed.isoformat(timespec="seconds")
 
 
+def reject_null_fields(model: BaseModel, required_labels: dict[str, str]) -> None:
+    """Reject explicit null values for required scalar/FK fields on partial updates."""
+    for field_name, label in required_labels.items():
+        if field_name in model.model_fields_set and getattr(model, field_name) is None:
+            raise ValueError(f"{label} is required.")
+
+
 class OrmModel(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -112,7 +128,7 @@ class OrganizationCreate(BaseModel):
     name: str = Field(max_length=255)
     website: str | None = Field(default=None, max_length=500)
     industry: str | None = Field(default=None, max_length=255)
-    notes: str | None = None
+    notes: str | None = Field(default=None, max_length=10000)
 
     @field_validator("name")
     @classmethod
@@ -134,7 +150,7 @@ class OrganizationUpdate(BaseModel):
     name: str | None = Field(default=None, max_length=255)
     website: str | None = Field(default=None, max_length=500)
     industry: str | None = Field(default=None, max_length=255)
-    notes: str | None = None
+    notes: str | None = Field(default=None, max_length=10000)
 
     @field_validator("name")
     @classmethod
@@ -153,6 +169,11 @@ class OrganizationUpdate(BaseModel):
     def _optional_text(cls, v: str | None) -> str | None:
         return strip_optional(v)
 
+    @model_validator(mode="after")
+    def _reject_nulls(self) -> "OrganizationUpdate":
+        reject_null_fields(self, {"name": "Organization name"})
+        return self
+
 
 class OrganizationOut(OrmModel):
     id: int
@@ -161,6 +182,7 @@ class OrganizationOut(OrmModel):
     industry: str | None
     notes: str | None
     contacts_count: int = 0
+    deals_count: int = 0
     open_deals_count: int = 0
     open_deals_value: int = 0
     created_at: str
@@ -181,7 +203,7 @@ class ContactCreate(BaseModel):
     email: str = Field(max_length=320)
     phone: str | None = Field(default=None, max_length=64)
     job_title: str | None = Field(default=None, max_length=255)
-    organization_id: int
+    organization_id: SqliteId
     status: ContactStatus = "lead"
 
     @field_validator("name")
@@ -205,7 +227,7 @@ class ContactUpdate(BaseModel):
     email: str | None = Field(default=None, max_length=320)
     phone: str | None = Field(default=None, max_length=64)
     job_title: str | None = Field(default=None, max_length=255)
-    organization_id: int | None = None
+    organization_id: SqliteId | None = None
     status: ContactStatus | None = None
 
     @field_validator("name")
@@ -228,9 +250,16 @@ class ContactUpdate(BaseModel):
         return strip_optional(v)
 
     @model_validator(mode="after")
-    def _reject_null_organization(self) -> "ContactUpdate":
-        if "organization_id" in self.model_fields_set and self.organization_id is None:
-            raise ValueError("Organization is required for a contact.")
+    def _reject_nulls(self) -> "ContactUpdate":
+        reject_null_fields(
+            self,
+            {
+                "name": "Contact name",
+                "email": "Email",
+                "organization_id": "Organization",
+                "status": "Status",
+            },
+        )
         return self
 
 
@@ -260,12 +289,13 @@ class ContactDeleteResult(BaseModel):
 
 class DealCreate(BaseModel):
     name: str = Field(max_length=255)
-    organization_id: int
-    main_contact_id: int
+    organization_id: SqliteId
+    main_contact_id: SqliteId
     stage: DealStage = "New"
-    value: int = Field(ge=0)
+    value: NonNegInt
     probability: int | None = Field(default=None, ge=0, le=100)
     close_date: str
+    insert_at: NonNegInt | None = None
 
     @field_validator("name")
     @classmethod
@@ -280,10 +310,10 @@ class DealCreate(BaseModel):
 
 class DealUpdate(BaseModel):
     name: str | None = Field(default=None, max_length=255)
-    organization_id: int | None = None
-    main_contact_id: int | None = None
+    organization_id: SqliteId | None = None
+    main_contact_id: SqliteId | None = None
     stage: DealStage | None = None
-    value: int | None = Field(default=None, ge=0)
+    value: NonNegInt | None = None
     probability: int | None = Field(default=None, ge=0, le=100)
     close_date: str | None = None
 
@@ -302,17 +332,26 @@ class DealUpdate(BaseModel):
         return validate_iso_date(v)
 
     @model_validator(mode="after")
-    def _reject_null_links(self) -> "DealUpdate":
-        if "organization_id" in self.model_fields_set and self.organization_id is None:
-            raise ValueError("Organization is required for a deal.")
-        if "main_contact_id" in self.model_fields_set and self.main_contact_id is None:
-            raise ValueError("Main contact is required for a deal.")
+    def _reject_nulls(self) -> "DealUpdate":
+        reject_null_fields(
+            self,
+            {
+                "name": "Deal name",
+                "organization_id": "Organization",
+                "main_contact_id": "Main contact",
+                "stage": "Stage",
+                "value": "Value",
+                "close_date": "Close date",
+            },
+        )
+        if "probability" in self.model_fields_set and self.probability is None and "stage" not in self.model_fields_set:
+            raise ValueError("Probability is required.")
         return self
 
 
 class DealMoveRequest(BaseModel):
     stage: DealStage
-    position: int = Field(ge=0)
+    position: NonNegInt
 
 
 class DealOut(OrmModel):
@@ -344,9 +383,9 @@ class DealDeleteResult(BaseModel):
 
 class ActivityCreate(BaseModel):
     kind: ManualActivityKind
-    contact_id: int | None = None
-    deal_id: int | None = None
-    description: str
+    contact_id: SqliteId | None = None
+    deal_id: SqliteId | None = None
+    description: str = Field(max_length=10000)
     occurred_at: str
     follow_up_date: str | None = None
     follow_up_done: bool = False
@@ -376,7 +415,7 @@ class ActivityCreate(BaseModel):
 
 class ActivityUpdate(BaseModel):
     kind: ManualActivityKind | None = None
-    description: str | None = None
+    description: str | None = Field(default=None, max_length=10000)
     occurred_at: str | None = None
     follow_up_date: str | None = None
     follow_up_done: bool | None = None
@@ -400,6 +439,19 @@ class ActivityUpdate(BaseModel):
     def _follow_up_date(cls, v: str | None) -> str | None:
         cleaned = strip_optional(v)
         return validate_iso_date(cleaned) if cleaned is not None else None
+
+    @model_validator(mode="after")
+    def _reject_nulls(self) -> "ActivityUpdate":
+        reject_null_fields(
+            self,
+            {
+                "kind": "Activity type",
+                "description": "Description",
+                "occurred_at": "Occurred timestamp",
+                "follow_up_done": "Follow-up status",
+            },
+        )
+        return self
 
 
 class ActivityOut(OrmModel):
