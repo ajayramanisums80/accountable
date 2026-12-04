@@ -52,6 +52,10 @@
 - **Coding Standards Wiring (`main`)**:
   - Added `docs/STANDARDS.md` to `AGENTS.md` (`## Where to find things`).
   - Updated `docs/REVIEW.md` (`## Passes`) to check changes against `docs/STANDARDS.md`.
+- **Verification Harness & Code Quality Checks (`harness`)**:
+  - Added `npm run check`, `npm run check:quick`, and `npm run format` across root `package.json`, `frontend/package.json`, `pyproject.toml`, `frontend/eslint.config.js`, `frontend/vitest.config.ts`, and `.gitleaks.toml`.
+  - Enforced Prettier, ESLint (TypeScript, React Hooks, `jsx-a11y`, `complexity <= 15`), `tsc --noEmit`, Ruff (`format --check`, `check`, `C901 <= 15`), `ty check`, `gitleaks --redact` (allowing only `.env`), and `>=80%` coverage gates on both backend and frontend unit tests, followed by Playwright E2E tests.
+  - Resolved lint, type, accessibility, and cyclomatic complexity issues across backend and frontend without inline suppressions, added behaviour-focused unit tests bringing frontend coverage to >=80% across all metrics, and documented `npm run check` in `AGENTS.md`.
 
 ## Next
 - Start future changes on feature branches with `docs/changes/<branch name>/intent.md` and `plan.md`, keeping `docs/spec.md` updated as the source of truth.
