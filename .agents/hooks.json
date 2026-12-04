@@ -1,0 +1,25 @@
+{
+  "block-env-edit": {
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content|create_file|delete_file|patch_file|run_command|execute_command|bash|shell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./hooks/block_env_edit.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "check-quick-on-stop": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python3 ./hooks/check_quick_on_stop.py",
+        "timeout": 120
+      }
+    ]
+  }
+}

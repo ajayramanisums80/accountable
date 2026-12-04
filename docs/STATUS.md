@@ -56,6 +56,11 @@
   - Added `npm run check`, `npm run check:quick`, and `npm run format` across root `package.json`, `frontend/package.json`, `pyproject.toml`, `frontend/eslint.config.js`, `frontend/vitest.config.ts`, and `.gitleaks.toml`.
   - Enforced Prettier, ESLint (TypeScript, React Hooks, `jsx-a11y`, `complexity <= 15`), `tsc --noEmit`, Ruff (`format --check`, `check`, `C901 <= 15`), `ty check`, `gitleaks --redact` (allowing only `.env`), and `>=80%` coverage gates on both backend and frontend unit tests, followed by Playwright E2E tests.
   - Resolved lint, type, accessibility, and cyclomatic complexity issues across backend and frontend without inline suppressions, added behaviour-focused unit tests bringing frontend coverage to >=80% across all metrics, and documented `npm run check` in `AGENTS.md`.
+- **Git & Coding-Agent Hooks (`harness`)**:
+  - Added `lefthook` pre-commit hook (`lefthook.yml`, `package.json` `"prepare": "lefthook install"`) that formats staged frontend/backend files with `stage_fixed: true`, then runs ESLint, `tsc --noEmit`, `ruff check`, `ty check`, and `gitleaks git --pre-commit --staged --redact` (skipping unit and E2E tests).
+  - Added Antigravity lifecycle hooks in `.agents/hooks.json`:
+    - `Stop` (`.agents/hooks/check_quick_on_stop.py`): runs `npm run check:quick` at turn completion, feeds failures back once (`decision: "continue"`), and allows stop on continuation (`continuationActive: true` or `executionNum > 0`).
+    - `PreToolUse` (`.agents/hooks/block_env_edit.py`): blocks edits to `.env` across file-editing tools and mutating shell commands.
 
 ## Next
 - Start future changes on feature branches with `docs/changes/<branch name>/intent.md` and `plan.md`, keeping `docs/spec.md` updated as the source of truth.

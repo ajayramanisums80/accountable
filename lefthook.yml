@@ -1,0 +1,62 @@
+pre-commit:
+  jobs:
+    - name: format-frontend
+      glob:
+        - "frontend/src/*.{ts,tsx,css}"
+        - "frontend/src/**/*.{ts,tsx,css}"
+        - "frontend/index.html"
+        - "frontend/package.json"
+        - "frontend/tsconfig.json"
+        - "frontend/tsconfig.app.json"
+        - "frontend/vite.config.ts"
+        - "frontend/vitest.config.ts"
+        - "frontend/eslint.config.js"
+      run: ./node_modules/.bin/prettier --write {staged_files}
+      stage_fixed: true
+
+    - name: format-backend
+      glob:
+        - "backend/*.py"
+        - "backend/**/*.py"
+      run: uv run ruff format {staged_files}
+      stage_fixed: true
+
+    - name: checks
+      group:
+        parallel: true
+        jobs:
+          - name: lint-frontend
+            glob:
+              - "frontend/src/*.{ts,tsx}"
+              - "frontend/src/**/*.{ts,tsx}"
+              - "frontend/vite.config.ts"
+              - "frontend/vitest.config.ts"
+              - "frontend/eslint.config.js"
+              - "frontend/package.json"
+            run: npm --workspace=frontend run lint
+
+          - name: typecheck-frontend
+            glob:
+              - "frontend/src/*.{ts,tsx}"
+              - "frontend/src/**/*.{ts,tsx}"
+              - "frontend/tsconfig.json"
+              - "frontend/tsconfig.app.json"
+              - "frontend/package.json"
+            run: npm --workspace=frontend run typecheck
+
+          - name: lint-backend
+            glob:
+              - "backend/*.py"
+              - "backend/**/*.py"
+              - "pyproject.toml"
+            run: uv run ruff check backend
+
+          - name: typecheck-backend
+            glob:
+              - "backend/*.py"
+              - "backend/**/*.py"
+              - "pyproject.toml"
+            run: uv run ty check backend
+
+          - name: gitleaks
+            run: gitleaks git --pre-commit --staged --redact
