@@ -214,7 +214,7 @@ textarea:focus-visible {
 }
 
 .btn-danger {
-  background: var(--raspberry);
+  background: var(--btn-danger-bg);
   color: var(--ink-on-solid);
 }
 
@@ -259,7 +259,7 @@ textarea:focus-visible {
 }
 
 .pill-alert {
-  background: var(--raspberry);
+  background: var(--pill-alert-bg);
   color: var(--ink-on-solid);
 }
 
@@ -657,6 +657,12 @@ textarea:focus-visible {
   font-size: 13.5px;
 }
 
+.input::placeholder,
+.textarea::placeholder {
+  color: var(--ink-subtle);
+  opacity: 1;
+}
+
 .search-input {
   padding-left: 36px;
 }
@@ -664,7 +670,7 @@ textarea:focus-visible {
 .filter-pills {
   display: flex;
   gap: 4px;
-  background: var(--bg-page);
+  background: var(--filter-tray-bg);
   padding: 4px;
   border-radius: 999px;
 }
@@ -681,7 +687,7 @@ textarea:focus-visible {
 }
 
 .filter-pill.active {
-  background: var(--bg-card);
+  background: var(--filter-active-bg);
   color: var(--ink);
   box-shadow: var(--shadow);
 }
@@ -815,7 +821,7 @@ textarea:focus-visible {
 }
 
 .track:nth-child(even) {
-  background: var(--bg-alt);
+  background: var(--track-even-bg);
 }
 
 .track.drag-over {
@@ -883,7 +889,7 @@ textarea:focus-visible {
 }
 
 .pcard {
-  background: var(--bg-page);
+  background: var(--pcard-bg);
   border-radius: 12px;
   padding: 10px 11px;
   display: flex;
@@ -894,7 +900,7 @@ textarea:focus-visible {
 }
 
 .track:nth-child(even) .pcard {
-  background: var(--bg-card);
+  background: var(--pcard-alt-bg);
   box-shadow: var(--shadow-sm);
 }
 

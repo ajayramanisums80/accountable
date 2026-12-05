@@ -397,12 +397,12 @@ function WonRevenueChartCard({ data }: { data: DashboardData }) {
                 yAxisId="cnt"
                 type="linear"
                 dataKey="deals_won"
-                stroke="var(--cerulean)"
+                stroke="var(--chart-line)"
                 strokeWidth={2.75}
                 dot={{
                   r: 4.5,
                   fill: "var(--bg-card)",
-                  stroke: "var(--cerulean)",
+                  stroke: "var(--chart-line)",
                   strokeWidth: 2.5,
                 }}
               />

@@ -34,7 +34,7 @@ Accountable is a single-user B2B sales CRM running locally on the user's own com
 2. **Theme contrast & centralized color tokens**:
    - All UI, chart, dialog, and message colors live in `frontend/src/styles/tokens.css` (`:root` for light mode and `[data-theme="dark"]` for dark mode) without scattered overrides.
    - Sea Green (`#06D6A0`), Marigold (`#FFC145`), and Coral (`#F78C6B`) are used as fills with Midnight (`#073B4C`) text or as chart/stage accents. On light surfaces, small text and badges use darkened accessible tokens (`--sea-text: #047857`, `--marigold-text: #8F5E00`, `--coral-text: #B4421F`, `--cerulean-text: #0B6583`, `--alert-text: #9F1239`).
-   - On dark surfaces (`#04232E` canvas, `#000000` panels and cards, `#CDD8DB` Sea Mist primary ink, and subtle `#04232E`-derived nested surfaces), small text and accent tokens are lightened (`--sea-text: #34E8B8`, `--marigold-text: #FFD166`, `--coral-text: #FFA387`, `--cerulean-text: #5CC8EB`, `--alert-text: #FF8FA8`) to maintain WCAG AA contrast while keeping every card borderless.
+   - On dark surfaces (`#0B252E` canvas, `#11323F` panels and cards, `#E3ECEF` primary ink, `#173E4E` / `#194454` nested surfaces, and calmed `#B9274E` solid alert/danger buttons), small text and accent tokens are lightened (`--sea-text: #5CE8C1`, `--marigold-text: #FFD97D`, `--coral-text: #FFB096`, `--cerulean-text: #72D3F2`, `--alert-text: #FF9DB3`) to maintain WCAG AA contrast while keeping every card borderless.
 3. **Offline fonts**:
    - Font packages `@fontsource/instrument-sans`, `@fontsource/instrument-serif`, and `@fontsource/jetbrains-mono` are bundled into the frontend build, eliminating all requests to external font CDNs.
 4. **Case-insensitive uniqueness with nullable unlinking on delete**:
@@ -50,7 +50,7 @@ Accountable is a single-user B2B sales CRM running locally on the user's own com
 ## 3. Navigation & Global Shell
 
 - **Floating Header (`Layout.tsx`)**:
-  - Sits directly over the page canvas (`#F0F4F5` in light mode, `#04232E` in dark mode; transparent outer bar, max width `1248px`, three-column grid):
+  - Sits directly over the page canvas (`#F0F4F5` in light mode, `#0B252E` in dark mode; transparent outer bar, max width `1248px`, three-column grid):
     - **Left**: `Accountable` wordmark (`Instrument Sans` bold) + `Sales workspace` subtitle (`Instrument Serif`).
     - **Center**: Floating `--bg-card` segmented pill (`.seg-nav`, rounded pill with soft shadow) containing the five primary routes:
       1. **Dashboard** (`/`) — default landing page
@@ -233,19 +233,20 @@ Defined in `frontend/src/styles/tokens.css`, `frontend/src/styles/global.css`, a
   - Primary ink: `--ink: #073B4C` (Midnight); muted: `--ink-muted: #496A75`; subtle: `--ink-subtle: #6E8C96`
   - Small-text accessible tokens: `--sea-text: #047857`, `--marigold-text: #8F5E00`, `--coral-text: #B4421F`, `--cerulean-text: #0B6583`, `--alert-text: #9F1239`
 - **Dark Mode Palette (`[data-theme="dark"]` in `tokens.css`, remembered in `localStorage`)**:
-  - Page canvas: `--bg-page: #04232E`
-  - Card / panel / modal surface: `--bg-card: #000000`
-  - Nested / alternate surfaces: subtle `#04232E`-derived dark teal tones (`--bg-alt: #072B38`, hover/system `#0A3645`) so nested pipeline cards, KPI tiles, inputs, and tracks stay distinct without outlines; dark rose `--bg-overdue` surface
-  - Primary ink: `--ink: #CDD8DB` (Sea Mist); muted: `--ink-muted: #9AB0B8`; subtle: `--ink-subtle: #7F99A3`
-  - Lightened text tokens: `--sea-text: #34E8B8`, `--marigold-text: #FFD166`, `--coral-text: #FFA387`, `--cerulean-text: #5CC8EB`, `--alert-text: #FF8FA8`
-- **Brand Fill Accents (shared)**:
+  - Page canvas: `--bg-page: #0B252E`
+  - Card / panel / modal surface: `--bg-card: #11323F`
+  - Nested / alternate surfaces: lifted dark slate-teal tones (`--bg-alt: #173E4E`, hover/system `#1C4859`, active filter `#1E4B5C`, Pipeline cards `--pcard-bg: #194454` across `#11323F`/`#143846` stage columns) so nested cards, KPI tiles, inputs, and tracks stay distinct without outlines; dark rose `--bg-overdue: #381824`
+  - Primary ink: `--ink: #E3ECEF` (Light Sea Mist); muted: `--ink-muted: #B4C8D0`; subtle: `--ink-subtle: #9BB5BF`
+  - Lightened text tokens: `--sea-text: #5CE8C1`, `--marigold-text: #FFD97D`, `--coral-text: #FFB096`, `--cerulean-text: #72D3F2`, `--alert-text: #FF9DB3`
+  - Solid danger / alert buttons & pills: `--btn-danger-bg: #B9274E` and `--pill-alert-bg: #B9274E` (white text on fill); chart line `--chart-line: #3BB8E3`
+- **Brand Fill Accents (light-mode defaults / shared)**:
   - Primary positive / Sea Green: `--sea: #06D6A0` (Midnight `#073B4C` text on fill)
   - Secondary / Marigold: `--marigold: #FFC145` (Midnight `#073B4C` text on fill)
   - Tertiary / Coral: `--coral: #F78C6B`
-  - Info / Cerulean: `--cerulean: #118AB2` (white text on fill)
-  - Alert / Overdue / Destructive / Lost bar: `--raspberry: #EF476F` (white text on fill)
+  - Info / Cerulean: `--cerulean: #118AB2` (white text on fill in light mode; `#3BB8E3` dark chart accent)
+  - Alert / Overdue / Destructive / Lost bar: `--raspberry: #EF476F` (`#B9274E` danger/alert solid fill in dark mode for `>= 6:1` white-text contrast)
 - **Surfaces, Controls & Form Modals**:
-  - Borderless cards with `10px` / `14px` / `18px` rounded corners and soft shadows (`0 3px 14px rgba(7, 59, 76, 0.05)` in light mode), without outline strokes, single-edge stripe borders, top page border lines, or over-used gradient fills.
+  - Borderless cards with `10px` / `14px` / `18px` rounded corners and soft shadows (`0 3px 14px rgba(7, 59, 76, 0.05)` in light mode, `0 4px 16px rgba(4, 16, 22, 0.28)` in dark mode), without outline strokes, single-edge stripe borders, top page border lines, or over-used gradient fills.
   - Dialogs, error/validation messages, charts, scrollbars, and native form inputs (`color-scheme`) follow the active theme. Modals support Escape/backdrop closing except when `disableClose` (`busy` / saving) is active.
 - **Copy & Tone**: Plain business English, short labels, no exclamation marks (`Delete`, `Save deal`, `No open follow-ups`), money formatted `$12,500`.
 

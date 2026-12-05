@@ -58,9 +58,9 @@ test.describe("Dark mode toggle and persistence", () => {
         .backgroundColor,
       stored: localStorage.getItem("accountable-theme"),
     }));
-    expect(darkStyles.bodyBg).toBe("rgb(4, 35, 46)");
-    expect(darkStyles.cardBg).toBe("rgb(0, 0, 0)");
-    expect(darkStyles.bodyInk).toBe("rgb(205, 216, 219)");
+    expect(darkStyles.bodyBg).toBe("rgb(11, 37, 46)");
+    expect(darkStyles.cardBg).toBe("rgb(17, 50, 63)");
+    expect(darkStyles.bodyInk).toBe("rgb(227, 236, 239)");
     expect(darkStyles.stored).toBe("dark");
 
     for (const route of ["/organizations", "/contacts", "/deals", "/pipeline"]) {
@@ -85,7 +85,7 @@ test.describe("Dark mode toggle and persistence", () => {
     const modalCardBg = await modal
       .locator(".modal-card")
       .evaluate((el) => getComputedStyle(el).backgroundColor);
-    expect(modalCardBg).toBe("rgb(0, 0, 0)");
+    expect(modalCardBg).toBe("rgb(17, 50, 63)");
     await page.keyboard.press("Escape");
 
     // Verify dark mode is remembered across full reload

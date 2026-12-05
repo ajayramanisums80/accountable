@@ -13,7 +13,7 @@ A dark mode with a toggle on every page, across every section, placed on the rig
 - Light mode stays the default, and the app remembers the choice in browser `localStorage` (applied immediately on reload without a flash).
 - Light mode looks exactly as it does today, apart from the toggle.
 - Colors stay in one place, as tokens, with no scattered overrides.
-- Dark mode follows `.agents/skills/brand/SKILL.md` literally: `#04232E` page background, `#000000` panels and cards, and `#CDD8DB` ink, with subtle dark teal surface tones derived from `#04232E` for nested layers (pipeline cards, KPI tiles, input fills, and tracks) so cards remain borderless.
+- Dark mode adapts `.agents/skills/brand/SKILL.md` for comfortable readability across every tab: `#0B252E` page background, `#11323F` panels and cards, `#E3ECEF` ink, lifted slate-teal tones (`#173E4E`, `#194454`, `#1E4B5C`) for nested layers, balanced status/stage pills, and `#B9274E` danger/alert buttons/pills so cards remain borderless and every tab stays legible.
 - Text in dark mode meets the same contrast rules as spec.md.
 - Charts, dialogs and messages follow the mode too.
 - Update `docs/spec.md` so it reflects dark mode, its tokens, and the header toggle.
