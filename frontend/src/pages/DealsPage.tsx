@@ -145,7 +145,9 @@ export function DealsPage() {
             <span
               className="mono"
               style={{
-                color: row.original.is_overdue ? "var(--raspberry)" : undefined,
+                color: row.original.is_overdue
+                  ? "var(--overdue-text)"
+                  : undefined,
                 fontWeight: row.original.is_overdue ? 700 : undefined,
               }}
             >

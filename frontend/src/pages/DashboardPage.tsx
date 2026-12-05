@@ -33,7 +33,7 @@ function WonChartTooltip({
   return (
     <div
       style={{
-        background: "#FFFFFF",
+        background: "var(--bg-card)",
         borderRadius: 12,
         padding: "10px 12px",
         boxShadow: "var(--shadow-lg)",
@@ -44,7 +44,7 @@ function WonChartTooltip({
       <div className="mono" style={{ color: "var(--sea-text)" }}>
         Revenue won: {formatCurrency(revenue)}
       </div>
-      <div className="mono" style={{ color: "var(--cerulean)" }}>
+      <div className="mono" style={{ color: "var(--chart-line-text)" }}>
         Deals won: {count}
       </div>
     </div>
@@ -349,13 +349,13 @@ function WonRevenueChartCard({ data }: { data: DashboardData }) {
               data={data.monthly_won}
               margin={{ top: 10, right: 12, left: 6, bottom: 0 }}
             >
-              <CartesianGrid stroke="#E6EDF0" vertical={false} />
+              <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
               <XAxis
                 dataKey="label"
                 axisLine={false}
                 tickLine={false}
                 tick={{
-                  fill: "#496A75",
+                  fill: "var(--chart-axis)",
                   fontSize: 11,
                   fontFamily: "JetBrains Mono",
                 }}
@@ -368,7 +368,7 @@ function WonRevenueChartCard({ data }: { data: DashboardData }) {
                   val >= 1000 ? `$${Math.round(val / 1000)}k` : `$${val}`
                 }
                 tick={{
-                  fill: "#6E8C96",
+                  fill: "var(--chart-axis-muted)",
                   fontSize: 11,
                   fontFamily: "JetBrains Mono",
                 }}
@@ -380,7 +380,7 @@ function WonRevenueChartCard({ data }: { data: DashboardData }) {
                 axisLine={false}
                 tickLine={false}
                 tick={{
-                  fill: "#118AB2",
+                  fill: "var(--chart-line-text)",
                   fontSize: 11,
                   fontFamily: "JetBrains Mono",
                 }}
@@ -389,7 +389,7 @@ function WonRevenueChartCard({ data }: { data: DashboardData }) {
               <Bar
                 yAxisId="rev"
                 dataKey="revenue_won"
-                fill="#06D6A0"
+                fill="var(--sea)"
                 radius={[6, 6, 0, 0]}
                 maxBarSize={36}
               />
@@ -397,12 +397,12 @@ function WonRevenueChartCard({ data }: { data: DashboardData }) {
                 yAxisId="cnt"
                 type="linear"
                 dataKey="deals_won"
-                stroke="#118AB2"
+                stroke="var(--cerulean)"
                 strokeWidth={2.75}
                 dot={{
                   r: 4.5,
-                  fill: "#FFFFFF",
-                  stroke: "#118AB2",
+                  fill: "var(--bg-card)",
+                  stroke: "var(--cerulean)",
                   strokeWidth: 2.5,
                 }}
               />

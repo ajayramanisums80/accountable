@@ -10,7 +10,7 @@
 - [frontend/src/utils.ts](../../../frontend/src/utils.ts): Replace hardcoded hex color strings in `STAGE_META[stage].color` with CSS token references (`var(--sea)`, `var(--marigold)`, `var(--coral)`, `var(--cerulean)`, `var(--stage-won)`, `var(--raspberry)`).
 - [frontend/src/pages/DashboardPage.tsx](../../../frontend/src/pages/DashboardPage.tsx): Replace hardcoded hex values in `WonChartTooltip`, `CartesianGrid`, `XAxis`, `YAxis`, `Bar`, and `Line` dots with CSS tokens so charts and tooltips follow the active mode while rendering identically in light mode.
 - [frontend/src/pages/DealsPage.tsx](../../../frontend/src/pages/DealsPage.tsx) & [frontend/src/pages/DealDetailPage.tsx](../../../frontend/src/pages/DealDetailPage.tsx): Switch overdue `close_date` text from `var(--raspberry)` to `var(--overdue-text)` so light mode stays `#EF476F` while dark mode uses `#FF8FA8` (`>= 4.5:1` contrast over nested `#072B38` table rows and `.meta-tile` backgrounds).
-- `frontend/src/test/theme.test.ts` (new) & [frontend/src/test/DashboardPage.test.tsx](../../../frontend/src/test/DashboardPage.test.tsx): Vitest unit coverage for theme state, `localStorage` persistence, `Layout` toggle behavior across states, and tokenized chart/stage rendering.
+- `frontend/src/test/theme.test.tsx` (new) & [frontend/src/test/DashboardPage.test.tsx](../../../frontend/src/test/DashboardPage.test.tsx): Vitest unit coverage for theme state, `localStorage` persistence, `Layout` toggle behavior across states, and tokenized chart/stage rendering.
 - `e2e/tests/dark-mode.spec.ts` (new): Playwright end-to-end test verifying default light mode, toggling to dark mode and back across routes, `localStorage` persistence after `page.reload()`, zero horizontal overflow and zero console/page/external errors, and capturing the four screenshots in `docs/changes/dark-mode/`.
 - `docs/changes/dark-mode/*.png` (new): Saved screenshots (`dashboard-light.png`, `dashboard-dark.png`, `pipeline-light.png`, `pipeline-dark.png`).
 - [docs/STATUS.md](../../STATUS.md) (and final reconciliation check of [docs/spec.md](../../spec.md) if any token details shift during implementation).
@@ -31,7 +31,7 @@
 2. Save desktop screenshots (`dashboard-light.png`, `dashboard-dark.png`, `pipeline-light.png`, `pipeline-dark.png`) in `docs/changes/dark-mode/` and visually verify contrast, chart legibility, and borderless surface hierarchy.
 
 ### Phase 4 — Automated tests, docs & full check
-1. Add Vitest unit tests in `frontend/src/test/theme.test.ts` (and verify chart/utils assertions in `DashboardPage.test.tsx`).
+1. Add Vitest unit tests in `frontend/src/test/theme.test.tsx` (and verify chart/utils assertions in `DashboardPage.test.tsx`).
 2. Add `e2e/tests/dark-mode.spec.ts` covering default light mode, toggle across sections, reload persistence in both modes, and desktop layout/error checks.
 3. Confirm `docs/spec.md` matches the final code, update `docs/STATUS.md`, run `npm run format` if needed, and run `npm run check`.
 
@@ -47,7 +47,7 @@
 ## Proof
 
 - **Unit tests (`vitest run`)**:
-  - `frontend/src/test/theme.test.ts` (new): verifies light mode is default when `localStorage` is empty or throws, toggling alternates `"light"` and `"dark"`, `document.documentElement.dataset.theme` and `localStorage` update synchronously, saved `"dark"` restores on load, and `Layout` renders `"Dark mode"` in light mode and `"Light mode"` in dark mode across pages.
+  - `frontend/src/test/theme.test.tsx` (new): verifies light mode is default when `localStorage` is empty or throws, toggling alternates `"light"` and `"dark"`, `document.documentElement.dataset.theme` and `localStorage` update synchronously, saved `"dark"` restores on load, and `Layout` renders `"Dark mode"` in light mode and `"Light mode"` in dark mode across pages.
   - Existing unit suite (`api.test.ts`, `utils.test.ts`, `DataTable.test.tsx`, `FormModals.test.tsx`, `ActivityTimeline.test.tsx`, `DashboardPage.test.tsx`, `ListPages.test.tsx`, `DetailPages.test.tsx`, `DetailAndPipeline.test.tsx`): verifies light-mode defaults, tokenized chart/stage rendering, and `>= 80%` coverage with zero regressions.
 - **End-to-end tests (`npx playwright test -c e2e/playwright.config.ts`)**:
   - `e2e/tests/dark-mode.spec.ts` (new): loads `/` in a clean browser context, verifies light mode is active by default and the header button reads `"Dark mode"`, clicks `"Dark mode"`, verifies `data-theme="dark"` with `#04232E` page canvas, `#000000` cards, and `#CDD8DB` ink, navigates across `/organizations`, `/contacts`, `/deals`, and `/pipeline` verifying the toggle stays `"Light mode"`, runs `page.reload()` and confirms dark mode remains active with zero horizontal overflow and zero console/page/external-network errors, then toggles back to light mode and confirms reload persistence.

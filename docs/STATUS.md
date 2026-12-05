@@ -64,6 +64,10 @@
 - **GitHub Actions CI (`harness`)**:
   - Added `.github/workflows/ci.yml` with a `check` job on every branch push (`push.branches: ["**"]`) that installs checksum-verified `gitleaks` (`8.30.1`) and scans the repo first, sets up Node `26` (`actions/setup-node@v7`) and latest `uv` (`astral-sh/setup-uv@v10.4.2`), installs locked dependencies (`npm ci`, `uv sync --locked`), runs `npm run check` using the runner's Google Chrome, and uploads `playwright-report/` and `test-results/` on failure (`e2e/playwright.config.ts` configured with `html` reporter + `open: "never"`).
   - Hardened `e2e/tests/startup-and-restart.spec.ts` for slower 2-core CI runners (`test.slow()`, `30s` readiness polling with drained child logs, distinct port pairs per restart, and `20s` first-render wait).
+- **Dark Mode (`dark-mode`)**:
+  - Updated `docs/spec.md` and completed `docs/changes/dark-mode/{intent,plan}.md` covering tokenized colors, `.agents/skills/brand/SKILL.md` dark palette (`#04232E` canvas, `#000000` cards/panels, `#CDD8DB` ink, `#04232E`-derived nested surfaces `#072B38` / `#0A3645`, and lightened accessible text tokens), header toggle (`"Dark mode"` / `"Light mode"`), and `localStorage` persistence.
+  - Replaced remaining hardcoded colors in `frontend/src/styles/global.css`, `frontend/src/utils.ts`, `frontend/src/pages/DashboardPage.tsx`, `frontend/src/pages/DealsPage.tsx`, and `frontend/src/pages/DealDetailPage.tsx` with `:root` + `[data-theme="dark"]` CSS custom properties in `frontend/src/styles/tokens.css`, added `frontend/src/theme.ts` and the pre-paint `<head>` script in `frontend/index.html`, and wired the toggle button into `frontend/src/components/Layout.tsx`.
+  - Saved desktop screenshots (`dashboard-light.png`, `dashboard-dark.png`, `pipeline-light.png`, `pipeline-dark.png`) in `docs/changes/dark-mode/`, added unit tests (`frontend/src/test/theme.test.tsx`) and E2E tests (`e2e/tests/dark-mode.spec.ts`), and verified all checks pass.
 
 ## Next
 - Start future changes on feature branches with `docs/changes/<branch name>/intent.md` and `plan.md`, keeping `docs/spec.md` updated as the source of truth.

@@ -28,24 +28,32 @@ export const STAGE_META: Record<
   DealStage,
   { defaultProbability: number; color: string; pillClass: string }
 > = {
-  New: { defaultProbability: 10, color: "#06D6A0", pillClass: "pill-sea" },
+  New: { defaultProbability: 10, color: "var(--sea)", pillClass: "pill-sea" },
   Qualified: {
     defaultProbability: 25,
-    color: "#FFC145",
+    color: "var(--marigold)",
     pillClass: "pill-marigold",
   },
   Proposal: {
     defaultProbability: 50,
-    color: "#F78C6B",
+    color: "var(--coral)",
     pillClass: "pill-coral",
   },
   Negotiation: {
     defaultProbability: 75,
-    color: "#118AB2",
+    color: "var(--cerulean)",
     pillClass: "pill-cerulean",
   },
-  Won: { defaultProbability: 100, color: "#047857", pillClass: "pill-sea" },
-  Lost: { defaultProbability: 0, color: "#EF476F", pillClass: "pill-neutral" },
+  Won: {
+    defaultProbability: 100,
+    color: "var(--stage-won)",
+    pillClass: "pill-sea",
+  },
+  Lost: {
+    defaultProbability: 0,
+    color: "var(--raspberry)",
+    pillClass: "pill-neutral",
+  },
 };
 
 export const CONTACT_STATUS_META: Record<

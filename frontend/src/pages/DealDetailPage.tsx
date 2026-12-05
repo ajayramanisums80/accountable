@@ -270,7 +270,9 @@ function DealSummaryCard({
           <div className="meta-label">Close date</div>
           <div
             className="meta-val mono"
-            style={{ color: deal.is_overdue ? "var(--raspberry)" : undefined }}
+            style={{
+              color: deal.is_overdue ? "var(--overdue-text)" : undefined,
+            }}
           >
             {deal.close_date}
           </div>
