@@ -15,12 +15,12 @@ Accountable is a single-user B2B sales CRM running locally on the user's own com
 ### 1.3 Scope, Environment & Constraints
 - **Local & Offline**: Runs locally on macOS, Linux, and Windows with Node.js (24+, 26 LTS), Python 3.12, and `uv`. All UI fonts (`Instrument Sans`, `Instrument Serif`, `JetBrains Mono`) are self-hosted via `@fontsource` packages so the running app makes zero external network requests.
 - **Persistent Local Storage**: Stores all data in a local SQLite database (`data/accountable.db` by default, or `ACCOUNTABLE_DB_PATH` when overridden for tests). An empty database is automatically populated on startup with generic B2B sample data, and `npm run seed` resets the database to that clean sample state.
-- **Desktop Browsers**: Targets current desktop Chrome, Safari, and Edge at `1280px+` widths in light mode without unintended horizontal page scroll.
+- **Desktop Browsers**: Targets current desktop Chrome, Safari, and Edge at `1280px+` widths in both light mode (default) and dark mode without unintended horizontal page scroll. Theme selection persists in browser `localStorage` and applies before first paint without flash.
 - **Currency & Dates**: Monetary values are non-negative whole US dollars formatted as `$12,500`. `close_date` and `follow_up_date` are stored as local `YYYY-MM-DD` dates and evaluated against local system dates (`datetime.date.today()` on the backend, local `Date` in the browser) so overdue checks match the user's clock.
 - **Explicitly Out of Scope in the Current Version**:
   - User sign-in, user accounts, multi-user workspaces, or user-attributed audit logs
   - Remote/hosted cloud deployment
-  - Dark mode or mobile/phone layouts
+  - Mobile/phone layouts, or automatically following the device's own dark mode setting
   - AI features, or email, calendar, and phone integrations
   - Non-USD currencies
   - Reports beyond the Dashboard, tags, custom fields, customizable pipeline stages, or data import/export
@@ -31,8 +31,10 @@ Accountable is a single-user B2B sales CRM running locally on the user's own com
 
 1. **Six Pipeline columns side-by-side at 1280px**:
    - The layout uses a compact floating top navigation bar rather than a left sidebar, giving the Pipeline board up to `1248px` container width (~`195px` per stage column) so all six stages (`New`, `Qualified`, `Proposal`, `Negotiation`, `Won`, `Lost`) sit side-by-side cleanly at `1280px+`. Horizontal board-only scrolling applies only below `1280px`.
-2. **Light-mode contrast for brand colors**:
-   - Sea Green (`#06D6A0`) and Marigold (`#FFC145`) are used as fills with Midnight (`#073B4C`) text or as chart/stage accents. Text badges on light surfaces use darkened accessible variants (`--sea-text: #047857`, `--marigold-text: #8F5E00`, `--coral-text: #B4421F`).
+2. **Theme contrast & centralized color tokens**:
+   - All UI, chart, dialog, and message colors live in `frontend/src/styles/tokens.css` (`:root` for light mode and `[data-theme="dark"]` for dark mode) without scattered overrides.
+   - Sea Green (`#06D6A0`), Marigold (`#FFC145`), and Coral (`#F78C6B`) are used as fills with Midnight (`#073B4C`) text or as chart/stage accents. On light surfaces, small text and badges use darkened accessible tokens (`--sea-text: #047857`, `--marigold-text: #8F5E00`, `--coral-text: #B4421F`, `--cerulean-text: #0B6583`, `--alert-text: #9F1239`).
+   - On dark surfaces (`#04232E` canvas, `#000000` panels and cards, `#CDD8DB` Sea Mist primary ink, and subtle `#04232E`-derived nested surfaces), small text and accent tokens are lightened (`--sea-text: #34E8B8`, `--marigold-text: #FFD166`, `--coral-text: #FFA387`, `--cerulean-text: #5CC8EB`, `--alert-text: #FF8FA8`) to maintain WCAG AA contrast while keeping every card borderless.
 3. **Offline fonts**:
    - Font packages `@fontsource/instrument-sans`, `@fontsource/instrument-serif`, and `@fontsource/jetbrains-mono` are bundled into the frontend build, eliminating all requests to external font CDNs.
 4. **Case-insensitive uniqueness with nullable unlinking on delete**:
@@ -48,15 +50,15 @@ Accountable is a single-user B2B sales CRM running locally on the user's own com
 ## 3. Navigation & Global Shell
 
 - **Floating Header (`Layout.tsx`)**:
-  - Sits directly over the `#F0F4F5` page canvas (transparent outer bar, max width `1248px`, three-column grid):
+  - Sits directly over the page canvas (`#F0F4F5` in light mode, `#04232E` in dark mode; transparent outer bar, max width `1248px`, three-column grid):
     - **Left**: `Accountable` wordmark (`Instrument Sans` bold) + `Sales workspace` subtitle (`Instrument Serif`).
-    - **Center**: Floating white segmented pill (`.seg-nav`, rounded pill with soft shadow) containing the five primary routes:
+    - **Center**: Floating `--bg-card` segmented pill (`.seg-nav`, rounded pill with soft shadow) containing the five primary routes:
       1. **Dashboard** (`/`) — default landing page
       2. **Organizations** (`/organizations`)
       3. **Contacts** (`/contacts`)
       4. **Deals** (`/deals`)
       5. **Pipeline** (`/pipeline`)
-    - **Right**: Page-level primary action slot (`View pipeline` on Dashboard; `Add organization`, `Add contact`, `Add deal` on list views).
+    - **Right (`.topbar-actions`)**: Theme toggle pill button (`"Dark mode"` with moon icon when light; `"Light mode"` with sun icon when dark) placed beside the page-level primary action slot (`View pipeline` on Dashboard; `Add organization`, `Add contact`, `Add deal` on list views).
   - Unknown routes redirect to `/`.
 
 ---
@@ -185,9 +187,9 @@ Landing page (`Sales overview`) presenting the full sales snapshot at a glance, 
      - `Open follow-ups`: open follow-up count + Raspberry `N overdue` pill when overdue count `> 0` (or Sea Green `All on track` when `0`).
 2. **Middle Row — Combined 12-Month Performance Chart (`Won revenue and deal count`)**:
    - Full-width `Recharts` `ComposedChart` across the trailing 12 calendar months combining:
-     - **Bar Chart**: Monthly `Revenue won ($)` (`#06D6A0` Sea Green bars, left `$` axis).
-     - **Line Chart**: Monthly `Deals won (count)` (`#118AB2` Cerulean linear `<Line type="linear">` with white/cerulean dots, right integer axis).
-   - Interactive tooltip shows month, formatted `$` revenue, and deal count. Shows an empty state with an `Open pipeline` button when `won_last_12_months_count === 0`.
+     - **Bar Chart**: Monthly `Revenue won ($)` (`--sea` `#06D6A0` bars, left `$` axis).
+     - **Line Chart**: Monthly `Deals won (count)` (`--cerulean` `#118AB2` linear `<Line type="linear">` with `--bg-card`/cerulean dots, right integer axis).
+   - Gridlines, axis ticks, and the interactive tooltip follow theme tokens (`--bg-card`, `--ink`, `--sea-text`, `--cerulean-text`) and display month, formatted `$` revenue, and deal count. Shows an empty state with an `Open pipeline` button when `won_last_12_months_count === 0`.
 3. **Bottom 50/50 Action & Activity Row (equal-height scrollable cards)**:
    - **Follow-ups**: Lists all open follow-ups grouped into `Overdue` and `Upcoming`, with a Raspberry overdue pill in the header when applicable. Each row has a hollow circular check button (highlighted on hover/focus) to mark the follow-up done directly from the Dashboard, activity kind badge, description, linked Contact/Deal link, and `Overdue` / date badge (`Due today` when equal to today). Shows empty state when none are open.
    - **Recent activity**: Shows a Sea Green `{count} latest` badge and a hairline-divided feed of up to 25 latest activities (manual logs and automatic `Moved from X to Y` entries), newest first, with links to the linked Deal/Contact.
@@ -208,11 +210,11 @@ Landing page (`Sales overview`) presenting the full sales snapshot at a glance, 
 - **Header**: `"Pipeline"` title + live board totals: `Open pipeline` (`$`), `Expected revenue` (`$`), and `Open deals` (count).
 - **6-Column Board (`New`, `Qualified`, `Proposal`, `Negotiation`, `Won`, `Lost`)**:
   - Columns share equal tracks side-by-side at `1280px+`.
-  - Each `StageColumn` header has a colored top bar (`--sea`, `--marigold`, `--coral`, `--cerulean`, `--sea-text`, `--raspberry`), `{stage} {count}`, a `+` button (`Add deal to {stage}`, disabled when no organizations/contacts exist) that opens `DealModal` pre-set to that stage, and the column financial summary (`totalValue` + `Exp. $expectedRevenue` on open stages or `Closed` on `Won`/`Lost`).
+  - Each `StageColumn` header has a colored top bar (`--sea`, `--marigold`, `--coral`, `--cerulean`, `--stage-won`, `--raspberry`), `{stage} {count}`, a `+` button (`Add deal to {stage}`, disabled when no organizations/contacts exist) that opens `DealModal` pre-set to that stage, and the column financial summary (`totalValue` + `Exp. $expectedRevenue` on open stages or `Closed` on `Won`/`Lost`).
 - **Drag-and-Drop (`@dnd-kit/core` + `@dnd-kit/sortable`)**:
   - Cards can be dragged via pointer or keyboard sensors to another column or to any vertical position inside the same or another column, with `<DragOverlay>` preview and `onDragCancel` cleanup.
   - Dropping updates board and column totals immediately via `applyOptimisticMove`, persists atomically through serialized `POST /api/deals/{id}/move` requests, and preserves card order across refreshes and restarts. Failed moves reload from the server and display the preserved error banner.
-- **Pipeline Card Anatomy**: Full-width deal name link (`/deals/:id`), organization name (or `"Unassigned"`), `$value` + `probability%` (highlighted in a Sea Green pill when `100%` on `Won`), and short `close_date` (`MMM D`) + Raspberry `Overdue` badge (plus subtle `--bg-overdue` `#FFF1F4` surface tint when overdue).
+- **Pipeline Card Anatomy**: Full-width deal name link (`/deals/:id`), organization name (or `"Unassigned"`), `$value` + `probability%` (highlighted in a Sea Green pill when `100%` on `Won`), and short `close_date` (`MMM D`) + Raspberry `Overdue` badge (plus subtle `--bg-overdue` surface tint when overdue).
 
 ---
 
@@ -224,19 +226,27 @@ Defined in `frontend/src/styles/tokens.css`, `frontend/src/styles/global.css`, a
   - UI & headings: `Instrument Sans`
   - Subtle tagline accent (`Sales workspace`): `Instrument Serif`
   - Currency, percentages, dates, counts: `JetBrains Mono` with `tabular-nums`
-- **Light Mode Palette (`tokens.css`)**:
+- **Light Mode Palette (`:root` in `tokens.css`, default)**:
   - Page canvas: `--bg-page: #F0F4F5`
   - Card / panel / modal surface: `--bg-card: #FFFFFF`
-  - Overdue card surface: `--bg-overdue: #FFF1F4`
-  - Primary ink: `--ink: #073B4C`; muted: `--ink-muted: #496A75`; subtle: `--ink-subtle: #6E8C96`
-  - Primary positive / Sea Green: `#06D6A0` (Midnight text on fill; `--sea-text: #047857` on light backgrounds)
-  - Secondary / Marigold: `#FFC145` (Midnight text; `--marigold-text: #8F5E00` on light backgrounds)
-  - Tertiary / Coral: `#F78C6B` (`--coral-text: #B4421F`)
-  - Info / Cerulean: `#118AB2` (white text)
-  - Alert / Overdue / Destructive / Lost bar: `--raspberry: #EF476F` (white text)
-- **Surfaces & Form Modals**:
-  - Borderless cards with `10px` / `14px` / `18px` rounded corners and soft shadows (`0 3px 14px rgba(7, 59, 76, 0.05)`), without outline strokes, single-edge stripe borders, top page border lines, or gradient fills.
-  - Modals support Escape/backdrop closing except when `disableClose` (`busy` / saving) is active.
+  - Nested / alternate surface: `--bg-alt: #F6F9FA`; overdue card / error surface: `--bg-overdue: #FFF1F4`
+  - Primary ink: `--ink: #073B4C` (Midnight); muted: `--ink-muted: #496A75`; subtle: `--ink-subtle: #6E8C96`
+  - Small-text accessible tokens: `--sea-text: #047857`, `--marigold-text: #8F5E00`, `--coral-text: #B4421F`, `--cerulean-text: #0B6583`, `--alert-text: #9F1239`
+- **Dark Mode Palette (`[data-theme="dark"]` in `tokens.css`, remembered in `localStorage`)**:
+  - Page canvas: `--bg-page: #04232E`
+  - Card / panel / modal surface: `--bg-card: #000000`
+  - Nested / alternate surfaces: subtle `#04232E`-derived dark teal tones (`--bg-alt: #072B38`, hover/system `#0A3645`) so nested pipeline cards, KPI tiles, inputs, and tracks stay distinct without outlines; dark rose `--bg-overdue` surface
+  - Primary ink: `--ink: #CDD8DB` (Sea Mist); muted: `--ink-muted: #9AB0B8`; subtle: `--ink-subtle: #7F99A3`
+  - Lightened text tokens: `--sea-text: #34E8B8`, `--marigold-text: #FFD166`, `--coral-text: #FFA387`, `--cerulean-text: #5CC8EB`, `--alert-text: #FF8FA8`
+- **Brand Fill Accents (shared)**:
+  - Primary positive / Sea Green: `--sea: #06D6A0` (Midnight `#073B4C` text on fill)
+  - Secondary / Marigold: `--marigold: #FFC145` (Midnight `#073B4C` text on fill)
+  - Tertiary / Coral: `--coral: #F78C6B`
+  - Info / Cerulean: `--cerulean: #118AB2` (white text on fill)
+  - Alert / Overdue / Destructive / Lost bar: `--raspberry: #EF476F` (white text on fill)
+- **Surfaces, Controls & Form Modals**:
+  - Borderless cards with `10px` / `14px` / `18px` rounded corners and soft shadows (`0 3px 14px rgba(7, 59, 76, 0.05)` in light mode), without outline strokes, single-edge stripe borders, top page border lines, or over-used gradient fills.
+  - Dialogs, error/validation messages, charts, scrollbars, and native form inputs (`color-scheme`) follow the active theme. Modals support Escape/backdrop closing except when `disableClose` (`busy` / saving) is active.
 - **Copy & Tone**: Plain business English, short labels, no exclamation marks (`Delete`, `Save deal`, `No open follow-ups`), money formatted `$12,500`.
 
 ---
@@ -270,7 +280,8 @@ accountable/
 │       ├── types.ts              # Shared TypeScript interfaces matching API responses
 │       ├── api.ts                # Typed fetch wrapper with AbortSignal support
 │       ├── utils.ts              # formatCurrency, local date/overdue helpers, STAGE_META, parsePositiveId, isAbortError
-│       ├── styles/               # tokens.css & global.css
+│       ├── theme.ts              # Light/dark theme state, localStorage persistence, useTheme hook
+│       ├── styles/               # tokens.css (:root + [data-theme="dark"]) & global.css
 │       ├── components/           # Layout, ui (Modal, ConfirmDialog, EmptyState, badges), DataTable, ActivityTimeline, FormModals
 │       ├── pages/                # Dashboard, Organizations, Contacts, Deals, Pipeline, and Detail pages
 │       └── test/                 # Vitest unit & component tests
@@ -305,5 +316,5 @@ Auto-seeded when all core tables are empty (or on `npm run seed`):
 
 ### 8.2 Automated Verification
 - **Backend (`uv run pytest`)**: Tests organization/contact uniqueness, deletion/unlinking rules, SQLite bounds/null validation, wildcard search escaping, deal probability/close-date/reordering rules, read-only system entries, rolled-up timelines, and dashboard calculations against temporary SQLite databases.
-- **Frontend (`vitest run`)**: Tests currency/local-date/abort helpers, sortable/searchable `DataTable`, modal validation & submission locking, activity timeline controls, dashboard rendering, and detail/pipeline edge cases.
-- **End-to-End (`npx playwright test -c e2e/playwright.config.ts`)**: Launches the full stack in Chrome against an isolated temporary SQLite database and verifies zero external network requests, zero console/page errors, clean `1280x800` / `1440x900` layouts without unintended horizontal scroll, restart persistence, full CRUD & unlink/delete flows, activity/follow-up tracking, and Pipeline drag-and-drop moves & reordering.
+- **Frontend (`vitest run`)**: Tests currency/local-date/abort helpers, theme persistence & toggle state, sortable/searchable `DataTable`, modal validation & submission locking, activity timeline controls, dashboard rendering, and detail/pipeline edge cases.
+- **End-to-End (`npx playwright test -c e2e/playwright.config.ts`)**: Launches the full stack in Chrome against an isolated temporary SQLite database and verifies zero external network requests, zero console/page errors, clean `1280x800` / `1440x900` layouts without unintended horizontal scroll, light/dark mode toggling and reload persistence, restart persistence, full CRUD & unlink/delete flows, activity/follow-up tracking, and Pipeline drag-and-drop moves & reordering.
