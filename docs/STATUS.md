@@ -68,6 +68,8 @@
   - Updated `docs/spec.md`, `.agents/skills/brand/SKILL.md`, and completed `docs/changes/dark-mode/{intent,plan}.md` covering tokenized colors, readable Midnight slate dark palette (`#0B252E` canvas, `#11323F` cards/panels, `#173E4E` / `#194454` nested surfaces, `#E3ECEF` ink, calmed `#B9274E` solid danger/alert buttons/pills, balanced status/stage pills, and WCAG AA contrast tokens), header toggle (`"Dark mode"` / `"Light mode"`), and `localStorage` persistence.
   - Replaced remaining hardcoded colors in `frontend/src/styles/global.css`, `frontend/src/utils.ts`, `frontend/src/pages/DashboardPage.tsx`, `frontend/src/pages/DealsPage.tsx`, and `frontend/src/pages/DealDetailPage.tsx` with `:root` + `[data-theme="dark"]` CSS custom properties in `frontend/src/styles/tokens.css`, added `frontend/src/theme.ts` and the pre-paint `<head>` script in `frontend/index.html`, and wired the toggle button into `frontend/src/components/Layout.tsx`.
   - Saved desktop screenshots (`dashboard-light.png`, `dashboard-dark.png`, `pipeline-light.png`, `pipeline-dark.png`) in `docs/changes/dark-mode/`, added unit tests (`frontend/src/test/theme.test.tsx`) and E2E tests (`e2e/tests/dark-mode.spec.ts`), and verified all checks pass.
+- **Harness Improvement Process (`dark-mode`)**:
+  - Added `docs/IMPROVE.md` and wired it into `AGENTS.md`; ran post-review harness improvements updating `docs/REVIEW.md` (multi-route/state UI and CSS token checks) and removing stale token/gap notes across `docs/spec.md` and `docs/HARNESS_NOTES.md`.
 
 ## Next
 - Start future changes on feature branches with `docs/changes/<branch name>/intent.md` and `plan.md`, keeping `docs/spec.md` updated as the source of truth.

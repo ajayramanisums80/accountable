@@ -188,8 +188,8 @@ Landing page (`Sales overview`) presenting the full sales snapshot at a glance, 
 2. **Middle Row — Combined 12-Month Performance Chart (`Won revenue and deal count`)**:
    - Full-width `Recharts` `ComposedChart` across the trailing 12 calendar months combining:
      - **Bar Chart**: Monthly `Revenue won ($)` (`--sea` `#06D6A0` bars, left `$` axis).
-     - **Line Chart**: Monthly `Deals won (count)` (`--cerulean` `#118AB2` linear `<Line type="linear">` with `--bg-card`/cerulean dots, right integer axis).
-   - Gridlines, axis ticks, and the interactive tooltip follow theme tokens (`--bg-card`, `--ink`, `--sea-text`, `--cerulean-text`) and display month, formatted `$` revenue, and deal count. Shows an empty state with an `Open pipeline` button when `won_last_12_months_count === 0`.
+     - **Line Chart**: Monthly `Deals won (count)` (`--chart-line`, `#118AB2` light / `#3BB8E3` dark, linear `<Line type="linear">` with `--bg-card`/`--chart-line` dots, right integer axis).
+   - Gridlines, axis ticks, and the interactive tooltip follow theme tokens (`--bg-card`, `--ink`, `--sea-text`, `--chart-line-text`) and display month, formatted `$` revenue, and deal count. Shows an empty state with an `Open pipeline` button when `won_last_12_months_count === 0`.
 3. **Bottom 50/50 Action & Activity Row (equal-height scrollable cards)**:
    - **Follow-ups**: Lists all open follow-ups grouped into `Overdue` and `Upcoming`, with a Raspberry overdue pill in the header when applicable. Each row has a hollow circular check button (highlighted on hover/focus) to mark the follow-up done directly from the Dashboard, activity kind badge, description, linked Contact/Deal link, and `Overdue` / date badge (`Due today` when equal to today). Shows empty state when none are open.
    - **Recent activity**: Shows a Sea Green `{count} latest` badge and a hairline-divided feed of up to 25 latest activities (manual logs and automatic `Moved from X to Y` entries), newest first, with links to the linked Deal/Contact.
@@ -203,7 +203,7 @@ Landing page (`Sales overview`) presenting the full sales snapshot at a glance, 
 - **Detail view (`/contacts/:id`)**: Summary card (`Status`, `Email`, `Phone`, `Job title`, `Organization` link or `"Unassigned"`, `Edit`, `Delete`), **Linked Deals** panel (`main_contact_id == id`), **Log activity** button/modal (`note`, `call`, `email`, `description`, local `occurred_at`, optional `follow_up_date`), and chronological **Timeline** allowing follow-up completion toggling, editing, and deleting manual activities.
 
 ### 5.4 Deals (`/deals` & `/deals/:id`)
-- **List view**: Header `"Deals"` + `"Add deal"` button (disabled when no organizations or contacts exist). Search box matching deal `name`, `organization_name`, `main_contact_name`, or `stage`. Sortable columns: `Name` (links to `/deals/:id`), `Organization` (link or `"Unassigned"`), `Main contact` (link or `"Unassigned"`), `Stage` badge, `Value` (`$12,500`), `Probability` (`75%`), `Close date` (Raspberry text + `Overdue` pill when overdue), `Actions` (`Edit`, `Delete`). Deal modal dynamically filters contacts by selected organization and resets probability to the new stage default unless manually overridden.
+- **List view**: Header `"Deals"` + `"Add deal"` button (disabled when no organizations or contacts exist). Search box matching deal `name`, `organization_name`, `main_contact_name`, or `stage`. Sortable columns: `Name` (links to `/deals/:id`), `Organization` (link or `"Unassigned"`), `Main contact` (link or `"Unassigned"`), `Stage` badge, `Value` (`$12,500`), `Probability` (`75%`), `Close date` (`--overdue-text` `#EF476F` light / `#FF9DB3` dark + `Overdue` pill when overdue), `Actions` (`Edit`, `Delete`). Deal modal dynamically filters contacts by selected organization and resets probability to the new stage default unless manually overridden.
 - **Detail view (`/deals/:id`)**: Summary card (stage badge, value, probability, expected revenue, close date with `Overdue` indicator, links to Organization and Main Contact, `Edit`, `Delete`), **Log activity** modal, and **Timeline** displaying both manual activities and read-only system `stage_change` entries (`"Moved from X to Y"` with a lock/system indicator and no edit/delete buttons).
 
 ### 5.5 Pipeline (`/pipeline`)
@@ -243,7 +243,7 @@ Defined in `frontend/src/styles/tokens.css`, `frontend/src/styles/global.css`, a
   - Primary positive / Sea Green: `--sea: #06D6A0` (Midnight `#073B4C` text on fill)
   - Secondary / Marigold: `--marigold: #FFC145` (Midnight `#073B4C` text on fill)
   - Tertiary / Coral: `--coral: #F78C6B`
-  - Info / Cerulean: `--cerulean: #118AB2` (white text on fill in light mode; `#3BB8E3` dark chart accent)
+  - Info / Cerulean: `--cerulean: #118AB2` (light mode, white text on fill) / `#3BB8E3` (dark mode accent for `Negotiation` bar/dot, focus outlines, and `--chart-line`)
   - Alert / Overdue / Destructive / Lost bar: `--raspberry: #EF476F` (`#B9274E` danger/alert solid fill in dark mode for `>= 6:1` white-text contrast)
 - **Surfaces, Controls & Form Modals**:
   - Borderless cards with `10px` / `14px` / `18px` rounded corners and soft shadows (`0 3px 14px rgba(7, 59, 76, 0.05)` in light mode, `0 4px 16px rgba(4, 16, 22, 0.28)` in dark mode), without outline strokes, single-edge stripe borders, top page border lines, or over-used gradient fills.

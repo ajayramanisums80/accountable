@@ -8,9 +8,9 @@ Make a separate pass over every change for each of these:
 
 - **Bugs:** the code does what it's meant to, including when something goes wrong.
 - **Security:** no secrets or personal data are exposed, and nobody can do what they shouldn't.
-- **Matches spec.md and plan.md:** the change does what those documents say, with nothing missing and nothing extra.
+- **Matches spec.md and plan.md:** the change does what those documents say, with nothing missing and nothing extra. For UI changes, check visual parity, contrast, and interactive states across all primary routes, dialogs, and modes — not only the main screen.
 - **Coding standards:** the change follows `docs/STANDARDS.md`.
-- **Undocumented code:** flag any code or behavior that `docs/spec.md` doesn't describe.
+- **Undocumented code:** flag any code, CSS token/color override, or behavior that `docs/spec.md` doesn't describe or that contradicts its documented token names/values.
 
 ## Important
 

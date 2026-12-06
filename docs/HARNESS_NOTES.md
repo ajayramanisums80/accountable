@@ -15,9 +15,3 @@ Notes captured during `dark-mode` for follow-up later (do not forget to review w
 ## Notes from `dark-mode` Standards Audit
 
 - `frontend/index.html` uses a synchronous pre-paint inline `<script>` with `try { ... } catch {}` to prevent a light-mode flash when `localStorage` holds `"dark"`. Keeping an explanatory comment in `catch` (per `docs/STANDARDS.md` Section 7) and revisiting if a strict CSP (`Content-Security-Policy` without `'unsafe-inline'`, Section 12.12) is added later is worth noting during review/hardening.
-
-## Pending `docs/spec.md` Gaps for Later (from `dark-mode` Review Nit 3)
-
-- Update `docs/spec.md` §5.1 to reference `--chart-line` / `--chart-line-text` instead of `--cerulean` / `--cerulean-text` for the `Won revenue and deal count` line chart and tooltip.
-- Clarify in `docs/spec.md` §6 (`Brand Fill Accents`) that `--cerulean` itself switches from `#118AB2` (light) to `#3BB8E3` (dark) in `tokens.css` (affecting `Negotiation` bars/dots and focus outlines, not only the dark chart line).
-- Update `docs/spec.md` §5.4 (`Close date`) from `"Raspberry text"` to `--overdue-text` (`#EF476F` light / `#FF9DB3` dark).
