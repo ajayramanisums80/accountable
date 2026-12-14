@@ -349,16 +349,63 @@ Errors:
 - Changing a contact's organization while they're main contact on open deals gets 409, listing those deals. The form then sends the save again with `confirm_move: true`.
 - Editing or deleting the app's own entries gets 403.
 
-### 2.4 Frontend structure
+### 2.4 Code structure
+
+The code is organised by feature, not by technical layer. Each feature keeps its own models, rules, routes, pages and forms together, so adding a feature later means adding files rather than growing shared ones. There are no extra layers: no service or repository classes, no base classes and no generic create, edit and delete helpers.
+
+**Backend**
+
+```
+backend/
+  main.py            app start-up, the error format, mounts each feature's routes
+  config.py          settings from the environment
+  clock.py           today() and now(), the only reader of the system time
+  db.py              the engine, connection settings, and every table
+  organizations.py   its request and response models, rules and routes
+  contacts.py
+  deals.py           also the stage rules and the board
+  activities.py      also timelines, follow-ups and last activity
+  dashboard.py       read-only dashboard figures
+  seed.py            the sample data builder, also run by npm run seed
+  sample_data.py     the fixed lists of names and wording the seed uses
+  testing.py         the reset route, only present in test mode
+  tests/             one test file per feature, plus the seed and the database
+```
+
+Two rules keep the features independent and avoid circular imports:
+- A feature reads other features' data through the tables in `db.py`, not by importing the other feature's module.
+- The one exception is `activities.py`, which owns the timeline. Any feature may call it to write the app's own entries or to read last activity. `activities.py` itself imports no other feature.
+
+All tables live in `db.py`, so the whole data model is in one place, ready for a migration tool when the app moves to Postgres. When a feature file grows past about 400 lines, it becomes a folder of the same name, and not before.
+
+**Frontend**
 
 ```
 frontend/src/
-  api/          one typed function per endpoint, and TanStack Query hooks
-  components/   layout, sidebar, data table, badges, dialogs, timeline, forms
-  pages/        dashboard, organizations, contacts, deals, pipeline, and the record pages
-  lib/          formatting (dates, money), stage colours and probabilities
-  styles/       design tokens as CSS variables, global styles
+  main.tsx, App.tsx    providers and routes
+  styles/              design tokens as CSS variables, global styles
+  lib/                 api.ts (fetch and error handling), formatting, money input, sorting, stages
+  components/          only what several features share: layout and icon rail, data table,
+                       dialogs, badges, toasts, empty states
+  features/
+    organizations/     table and record pages, form, api.ts (types and queries)
+    contacts/          table and record pages, form, move dialog, api.ts
+    deals/             table and record pages, form and its stage logic, api.ts
+    activities/        timeline, log activity form, api.ts
+    pipeline/          board page, column, card, board figures, api.ts
+    dashboard/         dashboard page and its panels and charts, api.ts
 ```
+
+`components/` holds only generic UI that isn't about one kind of record. A feature may use another feature's pieces directly. For example, the organization page uses the contact form, the deal form and the timeline from their own folders. Tests sit next to the files they test.
+
+**Adding a feature later**, such as quotes, means:
+- a new `backend/quotes.py`;
+- a new `frontend/src/features/quotes/` folder;
+- its tables in `db.py`;
+- one line each in `main.py` and `App.tsx`;
+- an icon rail item.
+
+**Behaviour on the board and after changes**
 
 On the board, a drop updates the cards and figures straight away from the client's copy, then saves, then refreshes from the server's answer. If the save fails, the card goes back and a message says why. After any change the related queries are refreshed, so last activity, dashboard figures and timelines are current as soon as the change is saved. Data is also fetched again when you return to the browser tab, which is how a reset with `npm run seed` shows up.
 
