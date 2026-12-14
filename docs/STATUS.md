@@ -17,3 +17,14 @@ The project has not yet started building.
   - no SQLite-only features;
   - empty and error states;
   - Won shown in Midnight in every chart.
+- Three mockups of the dashboard and pipeline in `docs/mockups/`, each with a screenshot of both screens taken in Chrome with Playwright, ready for the owner to choose:
+  - 1 Clear desk;
+  - 2 Midnight hero;
+  - 3 Today first.
+- The owner chose mockup 2, Midnight hero, because its dashboard and pipeline look much richer. `docs/spec.md` records the choice in 2.6, and its screens and visual design sections now follow it. The changes cover:
+  - an icon rail sidebar;
+  - a Midnight panel with the figures and the revenue chart;
+  - a full-width open pipeline band;
+  - a win rate under the won and lost bars;
+  - stage-coloured column headers;
+  - cards with a probability bar.
