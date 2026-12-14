@@ -1,0 +1,28 @@
+/// <reference types="vitest/config" />
+import { fileURLToPath } from "node:url";
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+
+const apiPort = process.env.API_PORT ?? "8000";
+const port = Number(process.env.FRONTEND_PORT ?? "5173");
+const repoRoot = fileURLToPath(new URL("..", import.meta.url));
+
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    port,
+    strictPort: true,
+    // Open the browser only for npm run dev, never for the tests.
+    open: process.env.ACCOUNTABLE_OPEN_BROWSER === "1" ? "/" : false,
+    proxy: {
+      "/api": { target: `http://127.0.0.1:${apiPort}`, changeOrigin: false },
+    },
+    // The stage list lives in shared/stages.json, outside this folder.
+    fs: { allow: [repoRoot] },
+  },
+  test: {
+    environment: "jsdom",
+    setupFiles: ["./src/test/setup.ts"],
+    css: false,
+  },
+});

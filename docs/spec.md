@@ -361,6 +361,7 @@ backend/
   config.py          settings from the environment
   clock.py           today() and now(), the only reader of the system time
   db.py              the engine, connection settings, and every table
+  validation.py      shared field rules and the errors features raise
   organizations.py   its request and response models, rules and routes
   contacts.py
   deals.py           also the stage rules and the board

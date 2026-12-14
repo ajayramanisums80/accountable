@@ -1,6 +1,6 @@
 # Lessons learned: planning a project before writing code
 
-These lessons come from planning the Accountable MVP, a small sales CRM, from the first intent to a plan ready to build. Each review round found gaps that would have cost far more to find during coding or after release. They are written to apply to any project, including an MVP, with an example from Accountable for each one.
+These lessons come from planning and building the Accountable MVP, a small sales CRM, from the first intent to working code. Each review round found gaps that would have cost far more to find during coding or after release. They are written to apply to any project, including an MVP, with an example from Accountable for each one.
 
 **How to use this file**
 - Follow the workflow in section 1. Don't skip a gate.
@@ -213,6 +213,34 @@ Before any of this, create a branch for the work. Accountable's planning happene
    - Which step is riskiest?
    - What did we decide against, and why?
 
+### 2.7 Build
+
+1. **Check every library's installed major version before writing code against it.**
+   - What happened: npm installed TanStack Table 9, React Router 8, Vite 8 and TypeScript 7, all newer than the examples most people know. Table 9 has a different setup from version 8.
+   - Do this: after installing, read each main library's README, migration guide or type definitions. Many now ship a short guide in the package itself.
+
+2. **No two file names in the same folder may differ only in capital letters.**
+   - What happened: the plan named `DealForm.tsx` next to `dealForm.ts`, and `Board.tsx` next to `board.ts`. Mac and Windows disks treat these as the same file, so the imports clashed.
+   - Do this: check the plan's file names for this before coding, and pick names that differ in words.
+
+3. **Run the app and look at every screen after each phase, not only the tests.**
+   - What happened: screenshots caught a broken sidebar item, phone numbers wrapping in tables, the board's last column cut off, and sample activities at 2 AM. The tests passed on all of them.
+
+4. **When a test fails, prove the cause before changing anything.** Each failure in this build had a different root cause:
+   - the test read the page before it had re-rendered;
+   - a real bug, where two URL updates in a row undid each other;
+   - a drag library that starts listening one frame after the first key press.
+
+   Read the error context or reproduce it in a small script, then fix the cause, whether it's in the test or the code.
+
+5. **Keep a scratch copy of the app running on spare ports** with a database of its own, for screenshots and debugging. It never touches the test or real data.
+
+6. **Try the start command from a fresh copy before calling it done.** Copy only the project's own files to an empty folder and run the one command. Then check that a second start installs nothing, that a busy port gives its message, and that stopping stops everything.
+
+7. **Record every departure from the plan in the plan itself,** with the reason, so the plan still describes the code.
+
+8. **Check the chart colours with a validator, not by eye.** It found brand colours that read as gray or sit too close together. Where the owner has already fixed the colours, keep them, and make sure every coloured mark also has a text label, a legend or a tooltip.
+
 ## 3. Technical gotchas
 
 These applied to Accountable's stack (Node, React with Vite, Python with FastAPI and uv, SQLite, Playwright). Most carry over to similar stacks.
@@ -232,6 +260,18 @@ These applied to Accountable's stack (Node, React with Vite, Python with FastAPI
 | Offline starts | `npm install` and similar can reach for the network even when nothing changed. | Skip installs when a hash of the lock files matches a stamp from the last install. |
 | Web fonts | Google Fonts and other CDNs need the internet. | Bundle fonts with packages such as Fontsource. |
 | Brand colours | Brand-approved text-and-fill pairs can fail contrast rules. | Compute the contrast ratio for each pair. Keep a separate token for text on each fill. |
+| Vite 8 | It refuses to start a second dev server for the same project, so tests that start their own server fail while you're running the app. | Start both with `--bypass-lock`. Separate ports keep them apart. |
+| Vite's dev proxy | When the backend is down, `/api` calls get a 502 with a plain-text body. | Treat a 5xx without JSON as "server isn't running", as well as a failed connection. |
+| React Router `setSearchParams` | Two calls in the same event each start from the same URL, so the second undoes the first. | Make one call that changes every parameter at once. |
+| React Hook Form with `<select>` | A starting value set before the options load is lost. | Render the form only after the option lists have loaded. |
+| TanStack Query | Refreshing every query after a delete asks again for the deleted record, and the 404 shows as a console error. | Skip the deleted record's own queries when refreshing. |
+| TanStack Query focus refetch | It listens for `visibilitychange` on `window`, not `document`. | In tests, dispatch the event on `window` to simulate returning to the tab. |
+| dnd-kit keyboard sensor | It starts listening one frame after the first key, so keys sent too quickly are lost. Enter starts a drag by default. | In tests, wait for each step's announcement before the next key. Set Space as the only start key so Enter can still open the item. |
+| dnd-kit `DragOverlay` | Rendering the sortable item inside the overlay registers its id twice. | Split the card into a plain body and a sortable wrapper, and use the plain body in the overlay. |
+| Radix Tooltip with `asChild` | Wrapping a React Router `NavLink`, whose `className` is a function, loses the link's class. | Put the link inside a plain wrapper element and use that as the trigger. |
+| Starlette's test client | It asks for `httpx2` in place of `httpx`. | Add `httpx2` as the dev dependency. |
+| FastAPI | Newer versions keep included routers as their own objects, so `app.routes` no longer lists their paths. | Check the mounted routes through `app.openapi()["paths"]`. |
+| Python's sockets in a test | Python's `bind` doesn't reuse a port still in TIME_WAIT from a server just stopped, but Node's does. | Hold ports in tests with the same runtime as the code under test. |
 
 ## 4. MVP minimum checklist
 

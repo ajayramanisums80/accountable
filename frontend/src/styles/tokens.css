@@ -1,0 +1,54 @@
+/* Design tokens from docs/spec.md 2.5 and 2.6, following the brand skill. */
+:root {
+  /* Brand fills */
+  --sea: #06d6a0;
+  --marigold: #ffc145;
+  --coral: #f78c6b;
+  --cerulean: #118ab2;
+  --raspberry: #ef476f;
+  --midnight: #073b4c;
+  --mist: #cdd8db;
+  --slate: #9aabb1;
+
+  /* Text colours on light backgrounds, dark enough for small text */
+  --sea-text: #05775a;
+  --marigold-text: #8a5a00;
+  --coral-text: #a4471f;
+  --cerulean-text: #0c6e8f;
+  --raspberry-text: #be1e47;
+  --muted: #56737d;
+  --raspberry-light: #ff8fa9; /* the overdue count on Midnight */
+
+  /* Pale tints for badges and rows */
+  --sea-tint: #d5f7ee;
+  --marigold-tint: #fff0cf;
+  --coral-tint: #fde3da;
+  --cerulean-tint: #d6edf5;
+  --raspberry-tint: #fce3e9;
+  --raspberry-row: #fdeef2;
+  --slate-tint: #e6ecee;
+  --midnight-tint: #d3e0e4;
+
+  /* Surfaces */
+  --bg: #f0f4f5;
+  --panel: #ffffff;
+  --line: #e3eaec;
+  --column: #e4ebed;
+  --backdrop: rgba(7, 59, 76, 0.4);
+
+  /* Type */
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Shape and space */
+  --radius-panel: 12px;
+  --radius-control: 8px;
+  --radius-card: 10px;
+  --radius-hero: 16px;
+  --space-page: 32px;
+  --space-gap: 24px;
+  --rail-width: 88px;
+  --control-height: 36px;
+  --focus: 0 0 0 2px #fff, 0 0 0 4px var(--cerulean-text);
+}

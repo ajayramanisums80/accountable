@@ -1,0 +1,22 @@
+[project]
+name = "accountable"
+version = "0.1.0"
+description = "Accountable, a local sales CRM"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "email-validator>=2.4.0",
+    "fastapi>=0.168.0",
+    "pydantic>=2.14.4",
+    "sqlalchemy>=2.1.10",
+    "uvicorn>=0.56.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+pythonpath = ["."]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18.1",
+    "pytest>=9.2.0",
+]

@@ -1,4 +1,44 @@
-The project has not yet started building.
+The MVP is built: all nine phases of `docs/plan.md` are done and `npm test` passes. Next is the course's Test stage: the walkthrough by eye, the comparison with the chosen mockup, and the owner's sign-off.
+
+## How to run it
+
+### What you need first
+
+- **Node.js 24 or later**, from https://nodejs.org (the LTS download is fine).
+- **uv**, the Python package manager, from https://docs.astral.sh/uv/getting-started/installation/. uv installs Python 3.12 for you.
+- **Google Chrome**, from https://www.google.com/chrome/. The app also works in current Edge, Firefox and Safari.
+
+### Open a terminal in the project folder
+
+- **Mac:** in Finder, right-click the `accountable` folder and choose "New Terminal at Folder". If that isn't there, open Terminal, type `cd ` with a space, drag the folder into the window, and press Return.
+- **Windows:** open the `accountable` folder in File Explorer, click the address bar, type `cmd` and press Enter.
+- **Linux:** right-click inside the folder in your file manager and choose "Open in Terminal".
+
+### Start it
+
+```
+npm run dev
+```
+
+The first start installs everything and takes a few minutes; it needs the internet. Later starts take a few seconds and work offline. It creates the database with sample data if there isn't one, then opens the dashboard in your browser at http://localhost:5173. Press Ctrl+C in the terminal to stop it.
+
+If it says a port is in use, another program (or another copy of Accountable) is using it. Close that and try again.
+
+### Other commands
+
+- `npm run seed` puts the sample data back, replacing everything. It works while the app is running; switch back to the browser tab to see it.
+- `npm test` runs every test: the start scripts, the backend, the frontend, and end-to-end tests in Chrome. The tests use their own ports and database, so they never touch your data, and they can run while the app is running.
+
+Your data is in `data/accountable.db`.
+
+## What was built
+
+- **Dashboard:** open pipeline, expected revenue, revenue won this month and last month, overdue follow-ups, revenue won by month over 12 months, the open pipeline by stage, the cumulative sales funnel, won and lost by month with the win rate, follow-ups to mark done, and recent activity.
+- **Organizations, Contacts and Deals:** tables with search, sorting, filters and last activity; add, edit and delete with clear messages; record pages with linked records, figures and a timeline where you log notes, calls and emails with follow-ups.
+- **Pipeline:** a board with a column per stage. Drag cards, or move them with the keyboard. Stage rules set probability and close dates, make contacts customers when a deal is won, and log each move.
+- **Rules everywhere:** duplicate emails refused, contacts moving organization warned about, deleted records leaving linked ones flagged rather than lost.
+
+## History
 
 - `docs/intent.md` agreed: interview answers added on delete behaviour, stage probabilities, Won/Lost columns and close dates, activity links, required fields, dashboard chart range and sample data size.
 - Second interview round: prerequisites and setup, contact becomes customer on a won deal, deal contact must work at the deal's organization, dashboard follow-ups (7 days, mark done in place), cumulative funnel, organization page totals and timeline, deals filter, US formats and Chrome as the target browser.
@@ -58,3 +98,27 @@ The project has not yet started building.
   - technical gotchas for this kind of stack;
   - a copyable MVP checklist;
   - review questions.
+
+## Build progress
+
+- Phase 1, the skeleton: the root `package.json` with `npm run dev`, `npm test` and `npm run seed`; `pyproject.toml` with the Python packages; the install-if-needed and start scripts with their tests; the FastAPI app with `/api/health` and the error format; the Vite React app with the fonts, colour tokens, icon rail, an empty page for each section and the server-down message; Playwright with its own ports and database, and a first test that the app opens on the dashboard.
+- Phase 2, database and rules: every table in `backend/db.py`, and the rules for activities, organizations, contacts, deals (all six stage rules, positions and the board) and the dashboard figures, with pytest tests for each.
+- Phase 3, sample data: `backend/sample_data.py` and `backend/seed.py` build 15 organizations, 40 contacts, 40 deals and about 100 logged activities, with dates relative to today. Each deal's history is replayed through the stage rules, which adds about 100 stage and customer entries on top. A new database is seeded on start, and `npm run seed` resets it, also while the app is running. Tests check every rule in spec 1.6.
+- Phase 4, the API: every route in spec 2.3 is mounted from its feature module, with one error format (422 with a message per field; 403, 404 and 409 with a message and details). The reset route exists only in test mode. API tests through `TestClient` cover status codes, error bodies and the shape of each response.
+- Phase 5, frontend foundation: `lib/` (API calls with the error format and the server-down state, date and money formats, money input, sorting with empty values last, stages from `shared/stages.json` with their colours) and the shared components (data table with search and sort kept in the URL, dialog, delete confirmation, badges, toasts, empty state, form field), with Vitest tests.
+- Phase 6, Organizations, Contacts, Deals and Activities: the three tables with search, sort, filters and last activity kept in the URL; add, edit and delete with forms, field messages, delete dialogs with counts and saved messages; the three record pages with linked records, the organization's figures and add buttons, and timelines with logging (About on an organization's page), editing, deleting and follow-ups; the contact-move warning, the deal form's contact filter, stage prefill and rule 6, the duplicate email message and flag badges. Vitest tests for the forms and the timeline, and end-to-end tests for navigation, organizations, contacts, deals, activities and persistence (including a backend restart).
+- Phase 7, Pipeline: the board with stage-coloured column headers, cards with the probability bar, late and flag badges, the summary strip, and Won and Lost showing a few cards with "N more". Cards move by drag (between and within columns, kept exactly where dropped) and by keyboard; the figures update straight away, the move is saved, and a failed save puts the card back with a message. "Add deal" in a column starts at that stage. Reopening a won deal whose contact moved clears the contact and says so. Vitest tests for the board figures and end-to-end tests for every case.
+- Phase 8, Dashboard: laid out as the chosen mockup. The Midnight panel with open pipeline, expected revenue, won this month (and last month) and overdue follow-ups, and the 12-month revenue line chart; the open pipeline band; the cumulative funnel; won and lost bars with the win rate; follow-ups with mark done; and recent activity in two columns. Figures and panels link through to the board, the filtered Deals table and each record. End-to-end tests check every figure against the API, the links, follow-ups and the five questions within two clicks.
+- Phase 9, finish: empty states on every table, timeline, list and chart; the server-down message checked with the server really stopped; this "How to run it" section; `npm test` passing in full (15 script tests, 163 backend, 83 frontend, 64 end-to-end); `npm run build --workspace frontend` passing its type check; and `npm run dev` checked from a fresh copy (first install and seed, no reinstall on the second start, the busy-port message for both ports, and Ctrl+C stopping both servers).
+- Changes from the plan, recorded in `docs/plan.md` and spec 2.4:
+  - `backend/validation.py` for shared field rules and errors;
+  - `dealStage.ts` and `boardFigures.ts` renamed so no two files differ only by capital letters;
+  - `Field`, `LoadError` and `ActivityPanel` components;
+  - `httpx2` for the test client;
+  - Vite started with `--bypass-lock`, so the tests can run while the app does.
+- `docs/lessons_learned.md` has a new Build section and new technical gotchas from this stage.
+- Not done by the build, left for the course's Test stage:
+  - the check in Edge, Firefox and Safari;
+  - comparing the screens with the mockup screenshots;
+  - the walkthrough and sign-off.
+- Worth knowing: the palette validator flags some brand stage colours in charts. Midnight and slate read as gray, Marigold is very light, and Marigold and Coral are close. Every chart part also carries a text label, legend or tooltip, and the colour-blind separation checks pass.
