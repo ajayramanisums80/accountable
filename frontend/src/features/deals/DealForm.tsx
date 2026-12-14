@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { ApiError, errorMessage } from "../../lib/api";
 import { isoDate } from "../../lib/format";
-import { formatMoneyInput, parseMoney } from "../../lib/money";
+import { MAX_DEAL_VALUE, formatMoneyInput, isMoneyText, parseMoney } from "../../lib/money";
 import { STAGES, isClosed, type StageKey } from "../../lib/stages";
 import { Dialog } from "../../components/Dialog";
 import { Field, FormError } from "../../components/Field";
@@ -19,7 +19,11 @@ const schema = z.object({
   organization_id: z.string().min(1, "Pick an organization"),
   main_contact_id: z.string().min(1, "Pick a main contact"),
   stage: z.enum(["new", "qualified", "proposal", "negotiation", "won", "lost"]),
-  value: z.string().refine((v) => parseMoney(v) !== null, "Enter a whole number of dollars, such as 12500"),
+  value: z
+    .string()
+    .refine(isMoneyText, "Enter a whole number of dollars, such as 12500")
+    // A number too large to hold exactly reads as null, so it counts as too large.
+    .refine((v) => !isMoneyText(v) || (parseMoney(v) ?? Infinity) <= MAX_DEAL_VALUE, "Enter a value up to $1,000,000,000,000"),
   probability: z
     .string()
     .refine(

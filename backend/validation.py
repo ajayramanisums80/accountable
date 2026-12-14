@@ -96,7 +96,7 @@ def _optional_date(value: Any) -> Any:
 OptionalDate = Annotated[date | None, BeforeValidator(_optional_date)]
 
 
-def _whole_number(message: str, low: int, high: int | None):
+def _whole_number(message: str, low: int, high: int | None, too_high: str | None = None):
     def check(value: Any) -> int:
         if isinstance(value, bool) or value is None or value == "":
             raise ValueError(message)
@@ -108,16 +108,18 @@ def _whole_number(message: str, low: int, high: int | None):
             if not re.fullmatch(r"\s*\d+\s*", value):
                 raise ValueError(message)
             value = int(value)
-        if not isinstance(value, int) or value < low or (high is not None and value > high):
+        if not isinstance(value, int) or value < low:
             raise ValueError(message)
+        if high is not None and value > high:
+            raise ValueError(too_high or message)
         return value
 
     return BeforeValidator(check)
 
 
-def whole_number(message: str, low: int = 0, high: int | None = None):
-    """A whole number from low to high, refused with `message` otherwise."""
-    return Annotated[int, _whole_number(message, low, high)]
+def whole_number(message: str, low: int = 0, high: int | None = None, too_high: str | None = None):
+    """A whole number from low to high, refused with `message` otherwise, or `too_high` when over high."""
+    return Annotated[int, _whole_number(message, low, high, too_high)]
 
 
 def optional_whole_number(message: str, low: int = 0, high: int | None = None):

@@ -115,6 +115,21 @@ def test_the_cumulative_funnel_against_a_hand_worked_set(conn, make):
     assert funnel["won"]["share"] == 91
 
 
+def test_a_deal_lost_from_won_counts_up_to_negotiation_not_as_won(conn, make):
+    org = make.org()
+    jane = make.contact(org)
+    deals.create(conn, deal_in(org, jane, stage="won", value=10))
+    lost = deals.create(conn, deal_in(org, jane, stage="won", value=1000))
+    deals.move(conn, lost["id"], "lost", 0)
+
+    summary = dashboard.summary(conn)
+    funnel = {f["stage"]: f for f in summary["funnel"]}
+    assert (funnel["won"]["count"], funnel["won"]["value"]) == (1, 10)
+    assert funnel["won"]["count"] == summary["won_count"]
+    assert (funnel["negotiation"]["count"], funnel["negotiation"]["value"]) == (2, 1010)
+    assert (funnel["new"]["count"], funnel["new"]["value"]) == (2, 1010)
+
+
 def test_the_open_pipeline_band(conn, make):
     org = make.org()
     jane = make.contact(org)

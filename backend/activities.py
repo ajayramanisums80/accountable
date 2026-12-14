@@ -10,7 +10,7 @@ from typing import Annotated, Any
 
 import sqlalchemy as sa
 from fastapi import APIRouter, Response
-from pydantic import BaseModel, BeforeValidator, ConfigDict, field_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, field_validator, model_validator
 from sqlalchemy.engine import Connection
 
 from backend import clock, db
@@ -48,9 +48,11 @@ class ActivityIn(BaseModel):
 
     @field_validator("occurred_at")
     @classmethod
-    def _not_later_than_now(cls, value: datetime | None) -> datetime:
+    def _not_later_than_now(cls, value: datetime | None) -> datetime | None:
+        # Empty stays empty here: a new activity then starts as now
+        # (ActivityCreate), and an edit keeps the saved time.
         if value is None:
-            return clock.now()
+            return None
         if value.tzinfo is not None:
             value = value.astimezone().replace(tzinfo=None)
         value = value.replace(microsecond=0)
@@ -60,10 +62,16 @@ class ActivityIn(BaseModel):
 
 
 class ActivityCreate(ActivityIn):
-    """A new activity, logged on a contact or a deal."""
+    """A new activity, logged on a contact or a deal. When it happened starts as now."""
 
     contact_id: OptionalId = None
     deal_id: OptionalId = None
+
+    @model_validator(mode="after")
+    def _starts_as_now(self) -> "ActivityCreate":
+        if self.occurred_at is None:
+            self.occurred_at = clock.now()
+        return self
 
 
 class DoneIn(BaseModel):
@@ -242,17 +250,27 @@ def _logged(conn: Connection, activity_id: int, action: str) -> sa.Row:
 
 
 def edit(conn: Connection, activity_id: int, data: ActivityIn) -> dict:
-    """Edit a logged activity. Its links can't change."""
+    """Edit a logged activity. Its links can't change.
+
+    When it happened keeps its saved value when the request leaves it out or
+    sends it empty. The follow-up date and done keep theirs when left out;
+    sending the follow-up date empty clears it, and done with it.
+    """
     _logged(conn, activity_id, "edited")
+    saved = conn.execute(sa.select(a.c.occurred_at, a.c.follow_up_date, a.c.done).where(a.c.id == activity_id)).one()
+    sent = data.model_fields_set
+    occurred_at = data.occurred_at if data.occurred_at is not None else saved.occurred_at
+    follow_up_date = data.follow_up_date if "follow_up_date" in sent else saved.follow_up_date
+    done = data.done if "done" in sent else saved.done
     conn.execute(
         sa.update(a)
         .where(a.c.id == activity_id)
         .values(
             kind=data.kind,
             description=data.description,
-            occurred_at=data.occurred_at,
-            follow_up_date=data.follow_up_date,
-            done=bool(data.done and data.follow_up_date),
+            occurred_at=occurred_at,
+            follow_up_date=follow_up_date,
+            done=bool(done and follow_up_date),
             updated_at=clock.now(),
         )
     )

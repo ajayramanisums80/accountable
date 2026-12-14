@@ -257,6 +257,48 @@ Before any of this, create a branch for the work. Accountable's planning happene
       - make the sample data reproduce the mockup's main figures, so any difference left is design, not data;
       - for each difference, check the spec first: where the spec chose differently on purpose (a left-out search box, a set number of entries), leave it and write down why.
 
+### 2.8 Code review and security
+
+1. **Review against a written policy, one pass per concern.** A short `REVIEW.md` sets the passes (bugs, security, matching the spec and plan), what counts as blocking, and that the reviewer reports without changing code. Separate passes find different things: here, the bugs pass found a wrong figure, the security pass a missing host check, and the spec pass out-of-date docs.
+   - When there's no branch to compare, say which commits were reviewed, and say which files were read closely and which only skimmed.
+
+2. **Prove each finding before reporting it.** Run a short script against a throwaway database to reproduce it, and drop anything you can't reproduce or show in the code. Before fixing, run the new test once without the fix to see it fail.
+
+3. **Figures shown side by side must agree, including after a record leaves an end state.**
+   - What happened: a deal moved from Won to Lost still counted as won in the funnel, so the funnel said 13 won where the chart beside it said 12. The spec's rule ("counts up to the stage it was lost from") didn't cover being lost from Won.
+   - Do this: for every pair of figures on one screen, write a test that they match. Walk every rule through each way out of an end state.
+
+4. **A local-only app still needs a host check.**
+   - What happened: the backend listened only on `127.0.0.1`, which felt safe. But a DNS-rebinding page can reach it through the user's own browser, under the attacker's host name, and read every record.
+   - Do this:
+     - answer only to the host names the app is served under;
+     - refuse changes whose `Origin` header names another site;
+     - keep CORS off unless a named origin needs it, and never use `*`;
+     - read the allowed names from one setting that every server uses (here the backend and Vite).
+   - Write down how to add a real domain name, and that these checks don't replace sign-in.
+
+5. **Unexpected errors answer in the API's own error format.** A framework's default crash page is plain text. A frontend that reads plain-text 5xx answers as "the server is down" then tells the user something false. Send a short message to the page and the details to the log.
+
+6. **Every number input has an upper limit that fits where it's stored.** Without one, a huge value overflows a 64-bit database column and the save crashes. Use the same limit and message in the form and the API.
+
+7. **Decide what an update does with fields it leaves out.** Model defaults filled them in silently, so an edit without a time moved the record to "now". Either require every field, or keep the saved value for any field the request didn't send.
+
+8. **Docs drift when tooling changes after the plan.** Changing how `npm test` works left the spec and plan describing the old command. After any change to scripts or settings, search the docs for the old wording.
+
+9. **Review the fixes too.** A second review of the first review's fixes found the new origin check looser than it looked (it ignored the port and scheme), and a wildcard setting that broke saving. A fix is new code and gets the same passes.
+
+10. **Compare the full origin with the request's own address.**
+    - What happened: the first origin check accepted any page whose host name was allowed. So `http://localhost:3000` counted as the app's own page, and on a published domain so would a plain `http://` page.
+    - Do this: the app's own page is exactly the scheme, host and port the request was sent to: `Origin` equals the scheme plus the `Host` header. Behind a reverse proxy, take the scheme from the proxy's `X-Forwarded-Proto`, and trust that header only from the proxy itself.
+
+11. **Check security settings when the server starts, and refuse values that switch a check off.** A bare `*` in an allowed-hosts list turns the host check off. A wildcard one component understands and another doesn't breaks things quietly. Refuse such values with a message that names the setting and the entry, and test both refusals and accepted values.
+
+12. **When several servers read one setting, give them one set of rules and test each.** The backend and the dev server wrote host wildcards differently. A small reader on each side with the same rules, and tests on both, keeps them in step.
+
+13. **Answer errors inside the CORS layer.** A framework's outermost error handler often sits outside CORS, so a page on an allowed origin gets a CORS error in place of the message. Catch route errors in a middleware inside CORS, and keep the outer handler as a last resort.
+
+14. **Apply the project's own structure rules during fixes too.** A fix pushed a module past the agreed size limit, so it became a folder then, with re-exports so callers didn't change. After a split, check for undefined names as well as unused ones: a missing import only shows when that code runs.
+
 ## 3. Technical gotchas
 
 These applied to Accountable's stack (Node, React with Vite, Python with FastAPI and uv, SQLite, Playwright). Most carry over to similar stacks.
@@ -289,6 +331,13 @@ These applied to Accountable's stack (Node, React with Vite, Python with FastAPI
 | FastAPI | Newer versions keep included routers as their own objects, so `app.routes` no longer lists their paths. | Check the mounted routes through `app.openapi()["paths"]`. |
 | Icon libraries | An icon can be redrawn between versions under the same name. Lucide's Kanban became three bare lines. | Compare icons with the mockup after installing, and draw your own where the shape matters. |
 | Playwright `setContent` | The page is `about:blank`, so it can't load `file://` images. | Write the HTML to a file next to the images and open it with `goto`. |
+| Starlette `TrustedHostMiddleware` | The test client sends `Host: testserver`, so every test call is refused once the host check is on. | Give the test client `base_url="http://localhost"`, which also tests the real host name. |
+| Host-name wildcards | The backend's middleware (Starlette) writes subdomains as `*.example.com`, Vite as `.example.com`, and Vite's form also matches the bare domain. | Read the setting with one set of rules on each side, translating `*.` to `.` for Vite, and refuse a bare `*`. |
+| FastAPI unexpected errors | The default 500 answer is plain text, outside the API's error format. | Add an exception handler for `Exception` that answers in the error format and logs the details. |
+| Starlette error handler for `Exception` | It runs in the outermost layer, outside CORS, so a 500 has no CORS headers, and the error is re-raised and logged twice. | Catch route errors in a middleware added before CORS, and log once there. |
+| uvicorn behind a proxy | It reads `X-Forwarded-Proto` only from `127.0.0.1` (`forwarded_allow_ips`). | Run the proxy on the same machine, or set `FORWARDED_ALLOW_IPS` to the proxy's address only. Make the proxy send the header (Caddy does, nginx needs `proxy_set_header`). |
+| macOS shell | There's no `timeout` command, so a script using it fails with exit code 127. | Start the process in the background and stop it by its process id. |
+| SQLite integers | A Python int above 2**63 - 1 can't be stored, and the insert raises, giving a 500. | Give number fields an upper limit in validation. |
 | Python's sockets in a test | Python's `bind` doesn't reuse a port still in TIME_WAIT from a server just stopped, but Node's does. | Hold ports in tests with the same runtime as the code under test. |
 
 ## 4. MVP minimum checklist
@@ -341,6 +390,14 @@ Copy this into each new project. Every item applies even to an MVP. Most cost li
 - [ ] A list of what's checked by hand, and when.
 - [ ] Every command in the plan has been run once before the build starts.
 
+**Security**
+- [ ] The servers answer only to their own host names, from one setting.
+- [ ] Changes are refused unless their `Origin` is exactly the app's own address (scheme, host and port) or a named CORS origin, and CORS is off unless one is needed.
+- [ ] Security settings are checked at start-up, and values that would switch a check off are refused.
+- [ ] Errors never send stack traces or internal details to the page.
+- [ ] Every number input has an upper limit that fits its database column.
+- [ ] Written steps for publishing under a real domain name, saying what sign-in is still needed.
+
 **Structure and the future**
 - [ ] Code organised by feature, with a few written rules for how features meet.
 - [ ] No extra layers or generic helpers before they're needed.
@@ -370,3 +427,6 @@ Ask these at every gate. Each one found a real gap on Accountable.
 10. Which shared files would the next feature have to edit?
 11. What does the mockup show that the spec doesn't, and what does the spec say that the mockup doesn't?
 12. What did we decide against, and is the reason written down?
+13. If another website were open in the same browser, what could it read or change in our app?
+14. Do the figures on each screen agree with each other in every state, including after a record leaves an end state?
+15. Have the fixes from the last review been reviewed with the same passes?

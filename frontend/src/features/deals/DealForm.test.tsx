@@ -120,4 +120,16 @@ describe("DealForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save deal" }));
     expect(await screen.findByText("Enter a whole number of dollars, such as 12500")).toBeInTheDocument();
   });
+
+  it.each(["1,000,000,000,001", "10,000,000,000,000,000"])(
+    "refuses %s as over a trillion dollars, as the backend does",
+    async (typed) => {
+      api();
+      renderWithProviders(<DealForm open onOpenChange={() => {}} />);
+      await userEvent.type(await screen.findByLabelText(/Value/), typed);
+      await userEvent.click(screen.getByRole("button", { name: "Save deal" }));
+      expect(await screen.findByText("Enter a value up to $1,000,000,000,000")).toBeInTheDocument();
+      expect(screen.queryByText("Enter a whole number of dollars, such as 12500")).not.toBeInTheDocument();
+    },
+  );
 });

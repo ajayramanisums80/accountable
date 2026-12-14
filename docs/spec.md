@@ -71,7 +71,7 @@ All four kinds of record have an id and keep when they were created and last upd
 | Organization | Required when saved. Can be empty only after its organization was deleted. |
 | Main contact | Required when saved, and must be a contact at the deal's organization while the deal is open. Can be empty only after a delete or a move. |
 | Stage | New, Qualified, Proposal, Negotiation, Won or Lost. Starts as New, or as the column it was added in. |
-| Value | Required. A whole number of US dollars, zero or more. |
+| Value | Required. A whole number of US dollars, from zero up to $1,000,000,000,000. |
 | Probability of close | A whole percentage from 0 to 100. Starts as its stage's usual probability. |
 | Close date | Required. The expected close date while open, the actual one once won or lost. |
 | Position | Its place in its pipeline column. Not shown as a field. |
@@ -226,7 +226,7 @@ The layout, top to bottom, follows the chosen mockup (2.6):
 What the panels show:
 
 - **Bar chart:** deals won and deals lost by month over the same 12 months, side by side. Under it are the totals won and lost and the win rate. The win rate is deals won divided by deals won and lost, closed in those 12 months.
-- **Funnel:** for each open stage and Won, the value that reached it, with the count and the share of the stage before's value that carried on to it. Cumulative, as the intent describes: an open deal counts at its stage and every stage before it, a won deal at every stage, and a lost deal up to the stage it was lost from.
+- **Funnel:** for each open stage and Won, the value that reached it, with the count and the share of the stage before's value that carried on to it. Cumulative, as the intent describes: an open deal counts at its stage and every stage before it, a won deal at every stage, and a lost deal up to the stage it was lost from. A deal lost from Won counts up to Negotiation, so a lost deal never counts as won and the funnel's Won matches the won and lost chart.
 - **Follow-ups:** overdue first, oldest first, then due soon, soonest first. Each shows its description, its contact or deal, and its date. A checkbox marks it done, and clicking it opens its contact or deal. When there are none it says "Nothing due in the next 7 days". It has two groups, headed with a count: overdue rows sit on a pale Raspberry tint, and the next 7 days sit on white.
 - **Recent activity:** the 10 latest entries of any kind, newest first, each opening its record. The app's own entries are in muted italic, to tell them apart from logged activities.
 
@@ -279,6 +279,7 @@ Created when the database is new, and by `npm run seed`, which replaces all data
 - **Backend:** FastAPI on `127.0.0.1:8000`, run by uvicorn, in `backend/`. It owns every rule in 1.3 and every figure on the dashboard and board, so they can't drift between screens.
 - **Frontend:** React and TypeScript with Vite on `localhost:5173`, in `frontend/`. Vite passes `/api` through to the backend.
 - **Database:** a SQLite file at `data/accountable.db`, which git ignores, accessed through SQLAlchemy Core. Foreign keys are switched on. The path can be changed with `ACCOUNTABLE_DB`, which the tests use to get a database of their own.
+- **Host names and other sites:** the backend and Vite answer only to `localhost` and `127.0.0.1`, plus any names in `ACCOUNTABLE_ALLOWED_HOSTS`. Other sites may call the API from a browser only when listed in `ACCOUNTABLE_CORS_ORIGINS`, which is empty by default (`docs/security_fix.md`).
 - **Today:** the backend reads today's date and the current time through one small clock function. Tests replace it to fix "today".
 
 Libraries, all popular and well-supported:
@@ -313,7 +314,7 @@ Libraries, all popular and well-supported:
   - activities also linked to the other record keep that link, and the deleted side is set to null.
 - Flags aren't stored. A record is flagged when its organization or main contact is empty.
 - `position` orders cards within a stage. A move renumbers the cards in the columns it touches, in one transaction.
-- The stage a lost deal was lost from is the `from_stage` of its latest move to Lost. If there's none, it's New (concern 8).
+- The stage a lost deal was lost from is the `from_stage` of its latest move to Lost. If there's none, it's New (concern 8). If it's Won, the funnel counts it up to Negotiation.
 - Dates are stored as ISO strings, close and follow-up dates as dates only, and times in local time.
 - Nothing SQLite-only: no SQLite-specific functions, column types or SQL, so moving to Supabase's Postgres later only changes the connection.
 
@@ -348,6 +349,8 @@ Errors:
 - A duplicate email gets 409, with the existing contact's id and name.
 - Changing a contact's organization while they're main contact on open deals gets 409, listing those deals. The form then sends the save again with `confirm_move: true`.
 - Editing or deleting the app's own entries gets 403.
+- An error the app didn't expect gets 500, with a plain message in the same format, so the page shows it rather than saying the server isn't running.
+- A change sent from another website's page gets 403, and a request under a host name the app isn't served under gets 400. `docs/security_fix.md` explains both, and how to allow a real domain name.
 
 ### 2.4 Code structure
 
@@ -357,14 +360,14 @@ The code is organised by feature, not by technical layer. Each feature keeps its
 
 ```
 backend/
-  main.py            app start-up, the error format, mounts each feature's routes
+  main.py            app start-up, the error format, the host and origin checks, mounts each feature's routes
   config.py          settings from the environment
   clock.py           today() and now(), the only reader of the system time
   db.py              the engine, connection settings, and every table
   validation.py      shared field rules and the errors features raise
   organizations.py   its request and response models, rules and routes
   contacts.py
-  deals.py           also the stage rules and the board
+  deals/             also the stage rules and the board; a folder since it passed about 400 lines
   activities.py      also timelines, follow-ups and last activity
   dashboard.py       read-only dashboard figures
   seed.py            the sample data builder, also run by npm run seed
@@ -484,7 +487,7 @@ Of the three mockups in `docs/mockups/`, the owner chose **2, Midnight hero** (`
 
 ### 2.7 Testing
 
-`npm test` runs all three kinds of test and fails if any one fails. The tests use their own database.
+`npm test` runs every suite, even when one fails, and fails if any one fails: a TypeScript type check, the start-script tests, and the three kinds of test below. The tests use their own database.
 
 - **Backend (pytest):**
   - every rule in 1.3: stage changes from the board, the form and on adding; adding a deal logging no move; dragging within a column changing nothing but its place; a probability or close date typed in the form winning; a contact becoming a customer; reopening a closed deal;

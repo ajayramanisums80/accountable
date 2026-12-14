@@ -56,6 +56,16 @@ describe("api", () => {
     expect(isServerDown()).toBe(false);
   });
 
+  it("shows the server's message for an unexpected error, without saying the server is down", async () => {
+    const message = "Something went wrong on the server, and nothing was saved. Try again.";
+    vi.stubGlobal("fetch", respond(500, { message, details: {} }));
+    const error = (await api("/api/deals", { method: "POST", body: {} }).catch((e) => e)) as ApiError;
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.status).toBe(500);
+    expect(error.message).toBe(message);
+    expect(isServerDown()).toBe(false);
+  });
+
   it("returns nothing for a 204", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
     await expect(api("/api/deals/1", { method: "DELETE" })).resolves.toBeUndefined();

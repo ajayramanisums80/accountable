@@ -271,6 +271,27 @@ def test_routes_log_edit_mark_done_and_delete(client, conn, make):
     assert client.get(f"/api/deals/{deal}/timeline").json() == []
 
 
+def test_an_edit_that_leaves_out_the_time_and_done_keeps_them(client, conn, make):
+    jane = make.contact(make.org())
+    entry = make.activity(
+        contact_id=jane, occurred_at=datetime(2026, 12, 1, 9, 0), follow_up_date=date(2026, 12, 20), done=True
+    )
+    conn.commit()
+    edited = client.put(f"/api/activities/{entry}", json={"kind": "call", "description": "Only the words"})
+    assert edited.status_code == 200
+    body = edited.json()
+    assert (body["kind"], body["description"]) == ("call", "Only the words")
+    assert (body["occurred_at"], body["follow_up_date"], body["done"]) == ("2026-12-01T09:00:00", "2026-12-20", True)
+    # An empty time keeps the saved one too, rather than moving it to now.
+    emptied = client.put(f"/api/activities/{entry}", json={"kind": "call", "description": "x", "occurred_at": None})
+    assert emptied.json()["occurred_at"] == "2026-12-01T09:00:00"
+    blank = client.put(f"/api/activities/{entry}", json={"kind": "call", "description": "x", "occurred_at": ""})
+    assert blank.json()["occurred_at"] == "2026-12-01T09:00:00"
+    # Sent fields still win, and clearing the follow-up date clears done.
+    cleared = client.put(f"/api/activities/{entry}", json={"kind": "call", "description": "x", "follow_up_date": None})
+    assert (cleared.json()["follow_up_date"], cleared.json()["done"]) == (None, False)
+
+
 def test_routes_refuse_a_future_time_and_a_missing_link(client):
     response = client.post(
         "/api/activities", json={"contact_id": None, "kind": "note", "description": "Later", "occurred_at": "2026-12-15T09:00"}

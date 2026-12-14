@@ -71,6 +71,22 @@ def test_value_can_be_zero():
     assert deal_in(1, 1, value=0).value == 0
 
 
+def test_value_is_at_most_a_trillion_dollars():
+    assert deal_in(1, 1, value=deals.MAX_VALUE).value == 1_000_000_000_000
+    with pytest.raises(ValidationError) as exc:
+        deal_in(1, 1, value=deals.MAX_VALUE + 1)
+    assert errors(exc.value) == {"value": "Enter a value up to $1,000,000,000,000"}
+
+
+def test_a_huge_value_is_refused_with_a_message_not_a_crash(client, conn, acme):
+    org, jane = acme
+    conn.commit()
+    body = {"name": "Huge", "organization_id": org, "main_contact_id": jane, "close_date": "2027-01-10"}
+    response = client.post("/api/deals", json={**body, "value": 10**20})
+    assert response.status_code == 422
+    assert response.json()["fields"] == {"value": "Enter a value up to $1,000,000,000,000"}
+
+
 @pytest.mark.parametrize("probability", [-1, 101, 50.5])
 def test_probability_must_be_0_to_100(probability):
     with pytest.raises(ValidationError) as exc:

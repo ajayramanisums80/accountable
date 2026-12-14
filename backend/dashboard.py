@@ -45,13 +45,15 @@ def _lost_from(conn: Connection) -> dict[int, str]:
 def funnel(conn: Connection, deals: list[sa.Row]) -> list[dict]:
     """Cumulative: an open deal counts at its stage and every stage before it,
     a won deal at every stage, and a lost deal up to the stage it was lost from
-    (New when there's no move to Lost)."""
+    (New when there's no move to Lost). A deal lost from Won counts up to
+    Negotiation, since a lost deal is never counted as won."""
     lost_from = _lost_from(conn)
     order = {key: i for i, key in enumerate(FUNNEL_STAGES)}
+    last_open = order[db.OPEN_STAGES[-1]]
     reached = [{"count": 0, "value": 0} for _ in FUNNEL_STAGES]
     for deal in deals:
         if deal.stage == "lost":
-            last = order.get(lost_from.get(deal.id, "new"), 0)
+            last = min(order.get(lost_from.get(deal.id, "new"), 0), last_open)
         else:
             last = order[deal.stage]
         for i in range(last + 1):

@@ -36,7 +36,7 @@ def conn(db_path):
 
 @pytest.fixture
 def client(db_path):
-    with TestClient(create_app(db_path=db_path, test_mode=False)) as test_client:
+    with TestClient(create_app(db_path=db_path, test_mode=False), base_url="http://localhost") as test_client:
         yield test_client
 
 
