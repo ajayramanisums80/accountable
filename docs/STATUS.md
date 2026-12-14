@@ -1,4 +1,4 @@
-The MVP is built: all nine phases of `docs/plan.md` are done and `npm test` passes. Next is the course's Test stage: the walkthrough by eye, the comparison with the chosen mockup, and the owner's sign-off.
+The MVP is built: all nine phases of `docs/plan.md` are done and `npm test` passes. The dashboard and pipeline have been compared with the chosen mockup and brought in line with it. Next is the rest of the course's Test stage: the check in other browsers, the walkthrough by eye, and the owner's sign-off.
 
 ## How to run it
 
@@ -27,7 +27,7 @@ If it says a port is in use, another program (or another copy of Accountable) is
 ### Other commands
 
 - `npm run seed` puts the sample data back, replacing everything. It works while the app is running; switch back to the browser tab to see it.
-- `npm test` runs every test: the start scripts, the backend, the frontend, and end-to-end tests in Chrome. The tests use their own ports and database, so they never touch your data, and they can run while the app is running.
+- `npm test` runs every test: a TypeScript type check, the start scripts, the backend, the frontend, and end-to-end tests in Chrome. It runs all five even when one fails, ends with a summary, and exits with 1 if any test failed. The tests use their own ports and database, so they never touch your data, and they can run while the app is running.
 
 Your data is in `data/accountable.db`.
 
@@ -117,8 +117,17 @@ Your data is in `data/accountable.db`.
   - `httpx2` for the test client;
   - Vite started with `--bypass-lock`, so the tests can run while the app does.
 - `docs/lessons_learned.md` has a new Build section and new technical gotchas from this stage.
+- After the build, `npm test` was changed to run through `scripts/test-all.mjs`, with tests of its own. It runs every suite even when one fails, prints a summary, and exits with 1 if any failed. Before, `&&` stopped at the first failure. Playwright and Vitest now refuse a test left with `.only`. To prove the failure path, a failing test was added to the backend and the frontend for one run. Both were reported, the later suites still ran, and the exit code was 1. `AGENTS.md` has a Testing section saying to run it before calling work finished.
+- `npm test` now starts with a TypeScript type check (`npm run test:types`, `tsc -b frontend tsconfig.json`), because Vitest and Playwright run TypeScript without checking its types. Before, only the frontend build checked them, and nothing checked the end-to-end tests. A new root `tsconfig.json` covers `e2e/` and `playwright.config.ts`, and `typescript` and `@types/node` are now root dev dependencies. A deliberate type error in an end-to-end file failed the run with exit code 1, and the other suites still ran. The clean run passes: type check, 21 script tests, 163 backend, 83 frontend, 64 end-to-end.
+- Compared with the chosen mockup (2, Midnight hero): the mockup's HTML and the app were each shot at 1600 pixels wide with Playwright, using a fresh copy of the sample data. Changes made to match it:
+  - the revenue chart is taller, with ring markers on each month (the latest a little larger), a fading fill, axis steps of $25k up to a round number, room under the line for the month names, and the title "Jan to Dec 2026" when both ends share a year;
+  - the won and lost chart is taller;
+  - the funnel's "% of the stage before" is now the share of value, not of deal count, to match the mockup and the panel's "Value reaching each stage" (spec 1.4 and 2.5 now say so);
+  - the rail uses the mockup's Dashboard, Orgs and Pipeline icons. Lucide's Kanban icon is now three bare lines, so Pipeline has its own drawing;
+  - the sample data now puts the biggest deals at the top of each open column, and its follow-ups are dated so the dashboard shows 3 overdue and 4 in the next 7 days, as in the mockup. Its figures now match the mockup's, apart from small differences in the funnel.
+  - Left as they are: the mockup's search boxes (left out on purpose, spec 2.6), recent activity showing 10 entries (spec 1.4) where the mockup shows 8, and Lost showing 4 cards to the mockup's 3, the same as Won.
+  - `npm test` passes: type check, 21 script tests, 164 backend, 85 frontend, 64 end-to-end. The new type check caught a type error in the new chart code on its first run.
 - Not done by the build, left for the course's Test stage:
   - the check in Edge, Firefox and Safari;
-  - comparing the screens with the mockup screenshots;
   - the walkthrough and sign-off.
 - Worth knowing: the palette validator flags some brand stage colours in charts. Midnight and slate read as gray, Marigold is very light, and Marigold and Coral are close. Every chart part also carries a text label, legend or tooltip, and the colour-blind separation checks pass.

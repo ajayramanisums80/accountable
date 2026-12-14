@@ -48,7 +48,7 @@ export function WonLostChart({ data }: { data: Dashboard }) {
         <div className="chart-empty">No deals won or lost in the last 12 months</div>
       ) : (
         <div className="chart-box" role="img" aria-label="Deals won and lost by month">
-          <ResponsiveContainer width="100%" height={250}>
+          <ResponsiveContainer width="100%" height={310}>
             <BarChart data={data.won_lost_by_month} margin={{ top: 8, right: 4, bottom: 0, left: -24 }} barGap={2}>
               <CartesianGrid vertical={false} stroke="#E3EAEC" />
               <XAxis

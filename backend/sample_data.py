@@ -122,17 +122,18 @@ LOST_DEALS = [
 
 # Follow-ups that need to land in particular places on the dashboard:
 # (deal or contact name, kind, description, logged days ago, follow-up in days, done)
+# Dated so the dashboard shows 3 overdue and 4 in the next 7 days, as the chosen mockup does.
 FOLLOW_UPS = [
     ("Warehouse sensors", "call", "Chase the signed order form", 12, -9, False),
     ("Annual service contract", "email", "Send revised pricing for a 3-year term", 9, -5, False),
     ("Aisha Karim", "call", "Call back about onboarding dates", 6, -3, False),
-    ("Clinic scheduling", "note", "Ask whether the budget was signed off", 14, -1, False),
+    ("Clinic scheduling", "note", "Ask whether the budget was signed off", 14, 5, False),
     ("Branch kiosks", "email", "Demo for the finance team", 5, 0, False),
     ("Ben Hartley", "call", "Intro call with the new IT lead", 3, 1, False),
-    ("Data platform licence", "email", "Confirm the contract redlines", 2, 2, False),
+    ("Data platform licence", "email", "Confirm the contract redlines", 2, 9, False),
     ("Grace Kim", "email", "Send the case study from a similar office move", 4, 3, False),
-    ("Practice software", "call", "Walk through the migration plan", 1, 5, False),
-    ("Keycard system", "note", "Check the install dates with their facilities team", 6, 7, False),
+    ("Practice software", "call", "Walk through the migration plan", 1, 10, False),
+    ("Keycard system", "note", "Check the install dates with their facilities team", 6, 15, False),
     ("Chromebook carts", "note", "Board meets to approve the budget", 8, 24, False),
     ("Guest Wi-Fi", "call", "Site survey at the downtown hotel", 3, 12, False),
     ("Inventory scanners", "email", "Send the pilot results", 10, -2, True),

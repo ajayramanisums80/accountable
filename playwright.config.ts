@@ -10,6 +10,9 @@ export default defineConfig({
   testDir: "e2e",
   workers: 1,
   fullyParallel: false,
+  // A test left with .only would quietly skip all the others, so refuse it.
+  forbidOnly: true,
+  retries: 0,
   timeout: 30_000,
   expect: { timeout: 7_000 },
   reporter: [["list"]],

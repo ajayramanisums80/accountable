@@ -69,8 +69,9 @@ def test_follow_ups_are_overdue_due_soon_and_done(seeded):
     overdue = [a for a in with_dates if not a["done"] and a["follow_up_date"] < TODAY]
     soon = [a for a in with_dates if not a["done"] and TODAY <= a["follow_up_date"] <= TODAY + timedelta(days=7)]
     done = [a for a in with_dates if a["done"]]
-    assert len(overdue) >= 3
-    assert len(soon) >= 3
+    # 3 overdue and 4 in the next 7 days, as in the chosen mockup.
+    assert len(overdue) == 3
+    assert len(soon) == 4
     assert len(done) >= 3
 
 
@@ -194,3 +195,10 @@ def test_seed_main_replaces_the_data_while_another_connection_is_writing(db_path
     assert "Busy Co" not in names
     assert len(names) == 15
     other.dispose()
+
+
+def test_open_columns_start_with_the_biggest_deal_on_top(conn, seeded):
+    columns = {c["stage"]: c["cards"] for c in deals.pipeline(conn)["columns"]}
+    for stage in db.OPEN_STAGES:
+        values = [card["value"] for card in columns[stage]]
+        assert values == sorted(values, reverse=True), stage

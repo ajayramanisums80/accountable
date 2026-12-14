@@ -86,6 +86,21 @@ export function monthYear(month: string): string {
   return monthYearFormat.format(toDate(`${month}-01`));
 }
 
+// "Jan to Dec 2026" within one year, "Feb 2026 to Jan 2027" across two.
+export function monthRange(first: string, last: string): string {
+  if (first.slice(0, 4) === last.slice(0, 4)) return `${monthLabel(first)} to ${monthYear(last)}`;
+  return `${monthYear(first)} to ${monthYear(last)}`;
+}
+
+// The round number a chart axis should end on: the next 1, 2, 2.5, 5 or 10
+// times a power of ten at or above the value.
+export function niceCeiling(value: number): number {
+  if (value <= 0) return 1;
+  const power = Math.pow(10, Math.floor(Math.log10(value)));
+  const n = value / power;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * power;
+}
+
 // Today's date as YYYY-MM-DD, in local time.
 export function isoDate(value: Date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, "0");

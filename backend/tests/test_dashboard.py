@@ -108,9 +108,11 @@ def test_the_cumulative_funnel_against_a_hand_worked_set(conn, make):
     assert (funnel["negotiation"]["count"], funnel["negotiation"]["value"]) == (2, 11000)
     assert (funnel["won"]["count"], funnel["won"]["value"]) == (1, 10000)
     assert funnel["new"]["share"] is None
-    assert funnel["qualified"]["share"] == 75
-    assert funnel["proposal"]["share"] == 67
-    assert funnel["won"]["share"] == 50
+    # Shares are of value: 10111110 of 11111111, 111100 of 10111110, 11000 of 111100, 10000 of 11000.
+    assert funnel["qualified"]["share"] == 91
+    assert funnel["proposal"]["share"] == 1
+    assert funnel["negotiation"]["share"] == 10
+    assert funnel["won"]["share"] == 91
 
 
 def test_the_open_pipeline_band(conn, make):

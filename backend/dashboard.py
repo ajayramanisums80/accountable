@@ -59,7 +59,8 @@ def funnel(conn: Connection, deals: list[sa.Row]) -> list[dict]:
             reached[i]["value"] += deal.value
     result = []
     for i, key in enumerate(FUNNEL_STAGES):
-        share = None if i == 0 else _percent(reached[i]["count"], reached[i - 1]["count"])
+        # The share of the value that reached the stage before, as the funnel shows value.
+        share = None if i == 0 else _percent(reached[i]["value"], reached[i - 1]["value"])
         result.append({"stage": key, "name": db.STAGE_NAMES[key], **reached[i], "share": share})
     return result
 

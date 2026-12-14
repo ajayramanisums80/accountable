@@ -7,6 +7,8 @@ import {
   longDate,
   money,
   monthLabel,
+  monthRange,
+  niceCeiling,
   percent,
   relativeDateTime,
   relativeDay,
@@ -63,5 +65,18 @@ describe("format", () => {
     expect(isoDate()).toBe("2026-12-14");
     expect(isoDateTimeLocal()).toBe("2026-12-14T10:00");
     expect(initials("Jane van Doe")).toBe("JV");
+  });
+
+  it("names a month range with the year once when both ends share it", () => {
+    expect(monthRange("2026-01", "2026-12")).toBe("Jan to Dec 2026");
+    expect(monthRange("2026-02", "2027-01")).toBe("Feb 2026 to Jan 2027");
+  });
+
+  it("rounds an axis top up to 1, 2, 2.5, 5 or 10 times a power of ten", () => {
+    expect(niceCeiling(66_204)).toBe(100_000);
+    expect(niceCeiling(48_000)).toBe(50_000);
+    expect(niceCeiling(21_000)).toBe(25_000);
+    expect(niceCeiling(20_000)).toBe(20_000);
+    expect(niceCeiling(0)).toBe(1);
   });
 });

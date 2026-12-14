@@ -13,7 +13,8 @@
     "dev": "node scripts/dev.mjs",
     "seed": "node scripts/install-if-needed.mjs && uv run -m backend.seed",
     "pretest": "node scripts/install-if-needed.mjs",
-    "test": "npm run test:scripts && npm run test:backend && npm run test:frontend && npm run test:e2e",
+    "test": "node scripts/test-all.mjs",
+    "test:types": "tsc -b frontend tsconfig.json",
     "test:scripts": "node --test \"scripts/tests/*.test.mjs\"",
     "test:backend": "uv run pytest",
     "test:frontend": "npm run test --workspace frontend",
@@ -21,6 +22,8 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
-    "concurrently": "^10.1.0"
+    "@types/node": "^26.6.12",
+    "concurrently": "^10.1.0",
+    "typescript": "^7.0.2"
   }
 }

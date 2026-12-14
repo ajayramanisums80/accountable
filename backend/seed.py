@@ -128,6 +128,16 @@ class _Builder:
             end = self.at(max(1, created_ago // 5))
             self.replay(name, contact, value, path, start, end, self.today + timedelta(days=close_in))
 
+        # Biggest deals at the top of each open column, as someone would drag them,
+        # and as the chosen mockup shows. Moving within a column logs nothing.
+        d = db.deals
+        for stage in db.OPEN_STAGES:
+            ids = self.conn.execute(
+                sa.select(d.c.id).where(d.c.stage == stage).order_by(d.c.value.desc(), d.c.id)
+            ).scalars()
+            for index, deal_id in enumerate(list(ids)):
+                deals.move(self.conn, deal_id, stage, index)
+
     def activity(self, *, kind: str, description: str, occurred_at: datetime, contact_id, deal_id,
                  follow_up_date=None, done: bool = False) -> None:
         self.conn.execute(

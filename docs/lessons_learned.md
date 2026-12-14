@@ -241,6 +241,22 @@ Before any of this, create a branch for the work. Accountable's planning happene
 
 8. **Check the chart colours with a validator, not by eye.** It found brand colours that read as gray or sit too close together. Where the owner has already fixed the colours, keep them, and make sure every coloured mark also has a text label, a legend or a tooltip.
 
+9. **Make the one test command run every suite and fail when any test fails, and prove it with a deliberate failure.**
+   - What happened: `npm test` chained the suites with `&&`, so a failure in an early suite stopped the run and hid whether the later ones passed.
+   - Do this:
+     - run each suite to the end, print a summary, and exit with 1 if any suite failed;
+     - include the type check, since test runners such as Vitest and Playwright run TypeScript without checking its types, and cover the test code as well as the app;
+     - make each test tool refuse a test left marked "only" (Playwright `forbidOnly`, Vitest `allowOnly: false`), because one would quietly skip the rest;
+     - then add a failing test to two suites for a moment and check that the run reports both, keeps going, and exits with 1;
+     - write the command in the agent instructions file, so every later change is checked the same way.
+
+10. **Compare the app with the mockup at the same width and with the same data.**
+    - What happened: the app had been checked against the mockup by eye, at a different width. A proper comparison, with both shot at 1600 pixels side by side, still found a shorter chart, missing markers, different icons, a funnel percentage worked out from counts where the mockup used values, and sample data that made panels half empty.
+    - Do this:
+      - render the mockup's own HTML and the app at one width, on spare ports with a fresh copy of the sample data, and put them side by side;
+      - make the sample data reproduce the mockup's main figures, so any difference left is design, not data;
+      - for each difference, check the spec first: where the spec chose differently on purpose (a left-out search box, a set number of entries), leave it and write down why.
+
 ## 3. Technical gotchas
 
 These applied to Accountable's stack (Node, React with Vite, Python with FastAPI and uv, SQLite, Playwright). Most carry over to similar stacks.
@@ -271,6 +287,8 @@ These applied to Accountable's stack (Node, React with Vite, Python with FastAPI
 | Radix Tooltip with `asChild` | Wrapping a React Router `NavLink`, whose `className` is a function, loses the link's class. | Put the link inside a plain wrapper element and use that as the trigger. |
 | Starlette's test client | It asks for `httpx2` in place of `httpx`. | Add `httpx2` as the dev dependency. |
 | FastAPI | Newer versions keep included routers as their own objects, so `app.routes` no longer lists their paths. | Check the mounted routes through `app.openapi()["paths"]`. |
+| Icon libraries | An icon can be redrawn between versions under the same name. Lucide's Kanban became three bare lines. | Compare icons with the mockup after installing, and draw your own where the shape matters. |
+| Playwright `setContent` | The page is `about:blank`, so it can't load `file://` images. | Write the HTML to a file next to the images and open it with `goto`. |
 | Python's sockets in a test | Python's `bind` doesn't reuse a port still in TIME_WAIT from a server just stopped, but Node's does. | Hold ports in tests with the same runtime as the code under test. |
 
 ## 4. MVP minimum checklist

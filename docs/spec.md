@@ -226,7 +226,7 @@ The layout, top to bottom, follows the chosen mockup (2.6):
 What the panels show:
 
 - **Bar chart:** deals won and deals lost by month over the same 12 months, side by side. Under it are the totals won and lost and the win rate. The win rate is deals won divided by deals won and lost, closed in those 12 months.
-- **Funnel:** for each open stage and Won, the value that reached it, with the count and the share that carried on from the stage before. Cumulative, as the intent describes: an open deal counts at its stage and every stage before it, a won deal at every stage, and a lost deal up to the stage it was lost from.
+- **Funnel:** for each open stage and Won, the value that reached it, with the count and the share of the stage before's value that carried on to it. Cumulative, as the intent describes: an open deal counts at its stage and every stage before it, a won deal at every stage, and a lost deal up to the stage it was lost from.
 - **Follow-ups:** overdue first, oldest first, then due soon, soonest first. Each shows its description, its contact or deal, and its date. A checkbox marks it done, and clicking it opens its contact or deal. When there are none it says "Nothing due in the next 7 days". It has two groups, headed with a count: overdue rows sit on a pale Raspberry tint, and the next 7 days sit on white.
 - **Recent activity:** the 10 latest entries of any kind, newest first, each opening its record. The app's own entries are in muted italic, to tell them apart from logged activities.
 
@@ -449,7 +449,7 @@ The brand skill comes first. These are its rules worked into tokens.
 - The line chart sits on the Midnight panel and draws revenue won in Sea Green, 3px, with dots on each month and a soft Sea Green fill underneath. Its axis labels and gridlines use Sea Mist at reduced opacity. Its tooltip is a white box with Midnight text.
 - The bar chart draws won in Midnight and lost in slate, the same as the Won and Lost stages everywhere else. The line chart's Sea Green stands for no stage, since it is the only series.
 - The open pipeline band uses the four open stage colours, with each stage's label under its part of the band, in Midnight and muted text on white.
-- The funnel uses centred horizontal bars in the stage colours, narrowing down the stages. Each bar has its value inside it; on Negotiation's Cerulean the value sits in a small white pill. Above each bar are the stage and its count on the left, and the share of the stage before on the right.
+- The funnel uses centred horizontal bars in the stage colours, narrowing down the stages. Each bar has its value inside it; on Negotiation's Cerulean the value sits in a small white pill. Above each bar are the stage and its count on the left, and the share of the stage before's value on the right.
 - Axis labels are muted text. Gridlines are light and horizontal only. Tooltips show the month and the exact figure.
 
 **Width.** The layout is designed for 1280 to 1920 pixels wide and still works at 1024. Wide tables scroll sideways inside their panel. The pipeline board scrolls sideways when its six columns don't fit.

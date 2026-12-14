@@ -51,9 +51,9 @@ test("dragging to Won sets today's close date and makes the contact a customer, 
 
 test("dragging within a column puts the card exactly there, and it stays after a reload", async ({ page }) => {
   const before = await cardNames(page, "new");
-  expect(before.slice(0, 3)).toEqual(["Plotter lease", "Imaging upgrade", "Store POS rollout"]);
-  await drag(page, card(page, "Plotter lease"), card(page, "Store POS rollout"));
-  const expected = ["Imaging upgrade", "Store POS rollout", "Plotter lease", ...before.slice(3)];
+  expect(before.slice(0, 3)).toEqual(["Bluejay office fit-out", "Store POS rollout", "Smart locks pilot"]);
+  await drag(page, card(page, "Bluejay office fit-out"), card(page, "Smart locks pilot"));
+  const expected = ["Store POS rollout", "Smart locks pilot", "Bluejay office fit-out", ...before.slice(3)];
   await expect.poll(() => cardNames(page, "new")).toEqual(expected);
   await page.waitForLoadState("networkidle");
   await page.reload();
