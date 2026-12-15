@@ -458,6 +458,15 @@ CI is also the one place that can't be skipped: hooks can be, with `--no-verify`
 | The log names the kind of finding, not the file | Anyone with a GitHub account can read a public repo's logs. The Security tab shows the file and line, to the repo's owner only. |
 | It runs after the findings are posted | A failed run still has its details in the Security tab. |
 
+**How it was proved on GitHub (2026-12-16)**
+
+| Test | Result |
+|---|---|
+| `harness`, with no findings (`7462249`) | Passed in all three CodeQL jobs |
+| A throwaway branch, `codeql-gate-test`, with one route that opens any file the user names (flaw 4 from practice 5) | The commit hook let it through, and "CI" passed all 12 checks. [Security scans failed](https://github.com/ajayramanisums80/accountable/actions/runs/49655225737): CodeQL (python) stopped at "Fail on high and critical findings" with `high: Uncontrolled data used in path expression (py/path-injection), 1 finding`. |
+
+In practice 5 the same flaw left every run green.
+
 **When it fails:** open the fork's Security tab, filter by the branch, and fix the finding at its cause. Dismissing it there **doesn't** turn the run green, because a dismissal leaves no trace in the repo. If a finding is a false alarm, reword the code first, as we did with finding 3. If that can't work, ask the owner, and record the exception in `docs/security/security_applicability.md`.
 
 **Commit:** `Harness: CI and security scans`, together with step 4b if that isn't committed yet.
@@ -779,4 +788,4 @@ Fill this in when the recommendations in section 3 are reviewed.
 | 2026-12-15 | Practice 4, step 4a done: the hooks committed (see `docs/STATUS.md`). Step 4b, named "Feedback in the loop: CI": an updated prompt with the reasons for each change. It builds on step 3b's scripts and brings in HR-1.8 and HR-4.5 to HR-4.8: pinned actions and gitleaks, least privilege, locked installs, caches, and a run in a clean copy before the first push. |
 | 2026-12-15 | Practice 4, step 4b built, and step 4c added: the dependency scan and SAST (CodeQL) in CI, with the reasons they're in CI and not in a hook. They carry out decisions 3 and 5 in `docs/STANDARDS.md`. Both ran green on GitHub the same day: "CI" in 3 minutes 28 seconds, "Security scans" in 1 minute 11 seconds. |
 | 2026-12-16 | Practice 5 done: a fake key and four other flaws tested on `make-it-fail`, with what each layer caught. The branch is deleted in both places. CodeQL's first three findings in our own code are fixed. |
-| 2026-12-16 | Step 4c: CodeQL now fails the run on high and critical findings, after its first three were fixed and confirmed closed. Waits for its first run on GitHub. |
+| 2026-12-16 | Step 4c: CodeQL now fails the run on high and critical findings, after its first three were fixed and confirmed closed. Proved on GitHub with a planted flaw. GAP-10 closed. |

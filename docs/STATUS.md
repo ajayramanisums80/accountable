@@ -232,7 +232,8 @@ Your data is in `data/accountable.db`.
   - CI stopped the fake key in 13 seconds. The branch is deleted on the machine and on the fork.
   - CodeQL's first three findings in our own code are fixed. Two were a real but small problem: the pre-commit formatter could overwrite an edit saved while it ran (`scripts/hooks/format-staged.mjs`). The third was a loose test. 4 new script tests, 136 in all.
   - Pushed as `01ec599`: both workflows green, and CodeQL's list for `harness` empty, so the three are closed.
-- CodeQL fails the run on high and critical findings, since 2026-12-16 (practice 4, step 4c). `scripts/codeql-gate.mjs` reads the results file at the end of each CodeQL job. It also fails when it can't read it. Its log names the kind of finding but not the file, because a public repo's logs are public. 14 new script tests, 150 in all. Waits for its first run on GitHub.
+- CodeQL fails the run on high and critical findings, since 2026-12-16 (practice 4, step 4c). `scripts/codeql-gate.mjs` reads the results file at the end of each CodeQL job. It also fails when it can't read it. Its log names the kind of finding but not the file, because a public repo's logs are public. 14 new script tests, 150 in all.
+  - Proved on GitHub: green on `harness` (`7462249`), then red on a throwaway branch, `codeql-gate-test`, with one planted path traversal. The commit hook and "CI" both let that flaw through, and [CodeQL (python) failed the run](https://github.com/ajayramanisums80/accountable/actions/runs/49655225737). GAP-10 is closed.
 
 ## Parked gaps
 
@@ -253,7 +254,7 @@ The owner parked these on 2026-12-15. Some close during the harness work. **Remi
 | GAP-07 | Coding agent rules in `AGENTS.md` | The owner's `AGENTS.md` update |
 | GAP-08 | API token in the owner's user-level agent settings | The owner |
 | GAP-09 | Agent deny list covers only `./.env` | **Narrowed** 2026-12-15: the `.env` hook covers `.env` and `.env.*`. Left: keys and database files, recommendation HR-1.4 |
-| GAP-10 | No SAST scan | **Narrowed** 2026-12-15: CodeQL runs in CI, reporting only (practice 4c). Its first three findings are fixed. All three were confirmed closed by the run of `01ec599`. CodeQL now fails the run on high and critical findings (`scripts/codeql-gate.mjs`). Left: its first run on GitHub |
+| GAP-10 | No SAST scan | **Closed** 2026-12-16 by practice 4c: CodeQL runs in CI and fails the run on high and critical findings. Proved with a planted flaw |
 
 CGAP gaps are in `docs/coding/coding_applicability.md`, and GAP gaps in `docs/security/security_applicability.md`.
 
