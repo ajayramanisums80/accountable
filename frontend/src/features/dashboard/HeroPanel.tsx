@@ -81,9 +81,7 @@ export function HeroPanel({ data }: { data: Dashboard }) {
 
       <div className="hero-chart">
         <div className="hero-chart-title">
-          <span>
-            Revenue won by month, {monthRange(first, last)}
-          </span>
+          <span>Revenue won by month, {monthRange(first, last)}</span>
           <span>
             Last 12 months{" "}
             <b className="mono" data-testid="figure-revenue-12">
@@ -122,7 +120,10 @@ export function HeroPanel({ data }: { data: Dashboard }) {
                   domain={[0, top]}
                   ticks={ticks}
                 />
-                <Tooltip content={<ChartTooltip />} cursor={{ stroke: MIST, strokeOpacity: 0.5, strokeDasharray: "4 4" }} />
+                <Tooltip
+                  content={<ChartTooltip />}
+                  cursor={{ stroke: MIST, strokeOpacity: 0.5, strokeDasharray: "4 4" }}
+                />
                 <Area
                   type="linear"
                   dataKey="value"
@@ -130,7 +131,13 @@ export function HeroPanel({ data }: { data: Dashboard }) {
                   strokeWidth={3}
                   fill="url(#hero-fill)"
                   dot={(props: { cx?: number; cy?: number; index?: number }) => (
-                    <MonthDot key={props.index} cx={props.cx} cy={props.cy} index={props.index} last={months.length - 1} />
+                    <MonthDot
+                      key={props.index}
+                      cx={props.cx}
+                      cy={props.cy}
+                      index={props.index}
+                      last={months.length - 1}
+                    />
                   )}
                   activeDot={{ r: 6, fill: SEA, stroke: MIDNIGHT, strokeWidth: 2 }}
                   isAnimationActive={false}

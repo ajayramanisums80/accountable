@@ -46,10 +46,11 @@ export function subscribeServerDown(listener: () => void): () => void {
 
 type Options = { method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; body?: unknown; signal?: AbortSignal };
 
-export async function api<T>(path: string, { method = "GET", body, signal }: Options = {}): Promise<T> {
-  let response: Response;
+// Sends the request. A failed connection means the server isn't running;
+// a request the page cancelled is passed on as it is.
+async function send(path: string, { method = "GET", body, signal }: Options): Promise<Response> {
   try {
-    response = await fetch(path, {
+    return await fetch(path, {
       method,
       signal,
       headers: body === undefined ? undefined : { "Content-Type": "application/json" },
@@ -60,7 +61,19 @@ export async function api<T>(path: string, { method = "GET", body, signal }: Opt
     setServerDown(true);
     throw new ServerDownError();
   }
+}
 
+type ErrorBody = { message?: unknown; fields?: FieldErrors; details?: Record<string, unknown> } | null;
+
+// The backend's error format as an ApiError, with a plain message when the
+// answer has none.
+function errorFrom(status: number, data: ErrorBody): ApiError {
+  const message = typeof data?.message === "string" && data.message ? data.message : "Something went wrong.";
+  return new ApiError(status, message, data?.fields ?? {}, data?.details ?? {});
+}
+
+export async function api<T>(path: string, options: Options = {}): Promise<T> {
+  const response = await send(path, options);
   const isJson = (response.headers.get("content-type") ?? "").includes("application/json");
   // The dev server's proxy answers 5xx without JSON when the backend is down.
   if (response.status >= 500 && !isJson) {
@@ -71,10 +84,7 @@ export async function api<T>(path: string, { method = "GET", body, signal }: Opt
 
   if (response.status === 204) return undefined as T;
   const data = isJson ? await response.json() : null;
-  if (!response.ok) {
-    const message = typeof data?.message === "string" && data.message ? data.message : "Something went wrong.";
-    throw new ApiError(response.status, message, data?.fields ?? {}, data?.details ?? {});
-  }
+  if (!response.ok) throw errorFrom(response.status, data);
   return data as T;
 }
 
@@ -84,7 +94,9 @@ export function errorMessage(err: unknown): string {
   return "Something went wrong.";
 }
 
-type QueryRefresher = { invalidateQueries: (filters?: { predicate?: (query: { queryKey: readonly unknown[] }) => boolean }) => Promise<void> };
+type QueryRefresher = {
+  invalidateQueries: (filters?: { predicate?: (query: { queryKey: readonly unknown[] }) => boolean }) => Promise<void>;
+};
 
 // After any change, refresh every query on the page, so last activity, the
 // dashboard and timelines are current. A deleted record's own queries are

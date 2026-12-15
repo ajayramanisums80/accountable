@@ -16,8 +16,10 @@ export function DealCard({ deal }: { deal: Deal }) {
   });
   const style = { transform: CSS.Translate.toString(transform), transition };
 
+  // A button, as dnd-kit's attributes also say: it opens the deal and picks
+  // the card up.
   return (
-    <article
+    <div
       ref={setNodeRef}
       style={style}
       className={isDragging ? "card card-placeholder" : "card"}
@@ -26,6 +28,8 @@ export function DealCard({ deal }: { deal: Deal }) {
       aria-label={deal.name}
       {...attributes}
       {...listeners}
+      role="button"
+      tabIndex={0}
       onClick={() => navigate(`/deals/${deal.id}`)}
       onKeyDown={(event) => {
         listeners?.onKeyDown?.(event);
@@ -33,7 +37,7 @@ export function DealCard({ deal }: { deal: Deal }) {
       }}
     >
       <DealCardBody deal={deal} />
-    </article>
+    </div>
   );
 }
 

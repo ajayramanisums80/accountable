@@ -14,10 +14,14 @@ describe("viteAllowedHosts", () => {
     ]);
   });
 
-  it.each(["*", "https://crm.example.com", "crm.example.com:443", "crm.example.com/", "*crm.example.com", "a.*.example.com"])(
-    "refuses %s, as the backend does",
-    (value) => {
-      expect(() => viteAllowedHosts(value)).toThrow("ACCOUNTABLE_ALLOWED_HOSTS");
-    },
-  );
+  it.each([
+    "*",
+    "https://crm.example.com",
+    "crm.example.com:443",
+    "crm.example.com/",
+    "*crm.example.com",
+    "a.*.example.com",
+  ])("refuses %s, as the backend does", (value) => {
+    expect(() => viteAllowedHosts(value)).toThrow("ACCOUNTABLE_ALLOWED_HOSTS");
+  });
 });

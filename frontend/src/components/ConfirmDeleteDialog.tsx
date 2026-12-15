@@ -15,7 +15,15 @@ type Props<Impact> = {
   onConfirm: () => Promise<void>;
 };
 
-export function ConfirmDeleteDialog<Impact>({ open, onOpenChange, title, name, impactPath, describe, onConfirm }: Props<Impact>) {
+export function ConfirmDeleteDialog<Impact>({
+  open,
+  onOpenChange,
+  title,
+  name,
+  impactPath,
+  describe,
+  onConfirm,
+}: Props<Impact>) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const impact = useQuery({

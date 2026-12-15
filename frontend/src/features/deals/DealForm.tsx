@@ -23,7 +23,10 @@ const schema = z.object({
     .string()
     .refine(isMoneyText, "Enter a whole number of dollars, such as 12500")
     // A number too large to hold exactly reads as null, so it counts as too large.
-    .refine((v) => !isMoneyText(v) || (parseMoney(v) ?? Infinity) <= MAX_DEAL_VALUE, "Enter a value up to $1,000,000,000,000"),
+    .refine(
+      (v) => !isMoneyText(v) || (parseMoney(v) ?? Infinity) <= MAX_DEAL_VALUE,
+      "Enter a value up to $1,000,000,000,000",
+    ),
   probability: z
     .string()
     .refine(
@@ -70,6 +73,29 @@ function DealFormBody(props: BodyProps) {
   return <DealFields {...props} organizations={organizations} contacts={contacts} />;
 }
 
+// The form's starting values: the deal's own, or for a new deal, the stage's
+// usual probability and close date, and the organization it's being added to.
+function startingValues(deal: Deal | undefined, initial: BodyProps["initial"], today: string): Values {
+  const start: StageFields = deal
+    ? {
+        stage: deal.stage,
+        probability: String(deal.probability),
+        close_date: deal.close_date,
+        probabilityTyped: false,
+        closeDateTyped: false,
+      }
+    : newDealFields(initial?.stage ?? "new", today);
+  return {
+    name: deal?.name ?? "",
+    organization_id: String(deal ? (deal.organization_id ?? "") : (initial?.organizationId ?? "")),
+    main_contact_id: String(deal?.main_contact_id ?? ""),
+    stage: start.stage,
+    value: deal ? formatMoneyInput(deal.value) : "",
+    probability: start.probability,
+    close_date: start.close_date,
+  };
+}
+
 function DealFields({
   deal,
   initial,
@@ -87,9 +113,6 @@ function DealFields({
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const start: StageFields = deal
-    ? { stage: deal.stage, probability: String(deal.probability), close_date: deal.close_date, probabilityTyped: false, closeDateTyped: false }
-    : newDealFields(initial?.stage ?? "new", today);
   const [typed, setTyped] = useState({ probability: false, closeDate: false });
 
   const {
@@ -103,15 +126,7 @@ function DealFields({
     formState: { errors, isSubmitting },
   } = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      name: deal?.name ?? "",
-      organization_id: String(deal ? (deal.organization_id ?? "") : (initial?.organizationId ?? "")),
-      main_contact_id: String(deal?.main_contact_id ?? ""),
-      stage: start.stage,
-      value: deal ? formatMoneyInput(deal.value) : "",
-      probability: start.probability,
-      close_date: start.close_date,
-    },
+    defaultValues: startingValues(deal, initial, today),
   });
 
   const organizationId = useWatch({ control, name: "organization_id" });
@@ -138,7 +153,13 @@ function DealFields({
 
   function onStageChange(stage: StageKey) {
     const fields = pickStage(
-      { stage: getValues("stage"), probability: getValues("probability"), close_date: getValues("close_date"), probabilityTyped: false, closeDateTyped: false },
+      {
+        stage: getValues("stage"),
+        probability: getValues("probability"),
+        close_date: getValues("close_date"),
+        probabilityTyped: false,
+        closeDateTyped: false,
+      },
       stage,
       today,
     );
@@ -159,7 +180,8 @@ function DealFields({
       })
     ) {
       setValue("main_contact_id", "");
-      const orgName = orgOptions.find((o) => String(o.id) === getValues("organization_id"))?.name ?? "this organization";
+      const orgName =
+        orgOptions.find((o) => String(o.id) === getValues("organization_id"))?.name ?? "this organization";
       setNotice(`${contact.name} no longer works at ${orgName}. Pick a main contact before saving.`);
     }
   }

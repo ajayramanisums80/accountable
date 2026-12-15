@@ -18,12 +18,29 @@
     "test:scripts": "node --test \"scripts/tests/*.test.mjs\"",
     "test:backend": "uv run pytest",
     "test:frontend": "npm run test --workspace frontend",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "precheck": "node scripts/install-if-needed.mjs",
+    "check": "node scripts/check.mjs",
+    "precheck:quick": "node scripts/install-if-needed.mjs",
+    "check:quick": "node scripts/check.mjs --quick",
+    "check:prettier": "prettier --check .",
+    "check:eslint": "node tools/eslint/node_modules/eslint/bin/eslint.js --max-warnings 0 .",
+    "check:ruff-format": "uv run ruff format --check backend",
+    "check:ruff": "uv run ruff check backend",
+    "check:ty": "uv run ty check backend",
+    "check:secrets-history": "gitleaks git . --redact --no-banner",
+    "check:secrets-folder": "gitleaks dir . --redact --no-banner",
+    "format": "prettier --write . && uv run ruff format backend",
+    "audit": "node scripts/audit.mjs",
+    "audit:npm": "npm audit --audit-level=high",
+    "audit:lint-tools": "npm audit --audit-level=high --prefix tools/eslint",
+    "audit:python": "uv run --with pip-audit pip-audit"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.12",
     "concurrently": "^10.1.0",
+    "prettier": "^3.10.3",
     "typescript": "^7.0.2"
   }
 }

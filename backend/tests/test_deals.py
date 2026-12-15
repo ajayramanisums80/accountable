@@ -10,7 +10,7 @@ from backend.activities import ActivityCreate
 from backend.config import ROOT
 from backend.deals import DealIn
 
-from .conftest import NOW, TODAY, activity_rows, contact_row, deal_row
+from .conftest import NOW, TODAY, activity_rows, contact_row, deal_row, error_detail
 
 
 def errors(exc: ValidationError) -> dict[str, str]:
@@ -18,8 +18,14 @@ def errors(exc: ValidationError) -> dict[str, str]:
 
 
 def deal_in(org, contact, **values) -> DealIn:
-    fields = {"name": "Deal", "organization_id": org, "main_contact_id": contact, "value": 1000, "close_date": "2027-01-15"}
-    return DealIn(**{**fields, **values})
+    fields = {
+        "name": "Deal",
+        "organization_id": org,
+        "main_contact_id": contact,
+        "value": 1000,
+        "close_date": "2027-01-15",
+    }
+    return DealIn.model_validate({**fields, **values})
 
 
 def column(conn, stage) -> list[int]:
@@ -40,7 +46,12 @@ def test_the_stage_list_matches_the_shared_file():
     assert deals.STAGE_KEYS == ["new", "qualified", "proposal", "negotiation", "won", "lost"]
     assert deals.USUAL_PROBABILITY == {s["key"]: s["probability"] for s in shared}
     assert deals.USUAL_PROBABILITY == {
-        "new": 10, "qualified": 25, "proposal": 50, "negotiation": 75, "won": 100, "lost": 0,
+        "new": 10,
+        "qualified": 25,
+        "proposal": 50,
+        "negotiation": 75,
+        "won": 100,
+        "lost": 0,
     }
     assert deals.OPEN_STAGES == ["new", "qualified", "proposal", "negotiation"]
 
@@ -50,7 +61,7 @@ def test_the_stage_list_matches_the_shared_file():
 
 def test_required_fields():
     with pytest.raises(ValidationError) as exc:
-        DealIn()
+        DealIn.model_validate({})
     assert errors(exc.value) == {
         "name": "Enter a name",
         "organization_id": "Pick an organization",
@@ -147,7 +158,9 @@ def test_a_typed_probability_or_close_date_wins_in_the_same_save(conn, acme):
     edited = deals.update(
         conn,
         deal["id"],
-        deal_in(*acme, stage="won", probability=90, probability_typed=True, close_date="2026-12-01", close_date_typed=True),
+        deal_in(
+            *acme, stage="won", probability=90, probability_typed=True, close_date="2026-12-01", close_date_typed=True
+        ),
     )
     assert (edited["probability"], edited["close_date"]) == (90, date(2026, 12, 1))
 
@@ -305,17 +318,19 @@ def test_a_flagged_deal_can_still_be_moved_but_not_saved_in_the_form(conn, acme)
     assert moved["stage"] == "qualified"
     assert moved["needs_contact"] is True
     with pytest.raises(ValidationError):
-        DealIn(name="D", organization_id=org, main_contact_id=None, value=5, close_date="2027-01-01")
+        DealIn.model_validate(
+            {"name": "D", "organization_id": org, "main_contact_id": None, "value": 5, "close_date": "2027-01-01"}
+        )
 
 
 def test_the_main_contact_must_work_at_the_deals_organization_while_open(conn, make, acme):
-    org, jane = acme
+    org, _ = acme
     other = make.org("Other")
     bob = make.contact(other, name="Bob")
     with pytest.raises(HTTPException) as exc:
         deals.create(conn, deal_in(org, bob))
     assert exc.value.status_code == 422
-    assert exc.value.detail["fields"] == {"main_contact_id": "Pick a contact at this organization"}
+    assert error_detail(exc)["fields"] == {"main_contact_id": "Pick a contact at this organization"}
 
 
 def test_a_closed_deal_keeps_a_contact_who_has_moved_when_edited(conn, make, acme):
@@ -323,7 +338,9 @@ def test_a_closed_deal_keeps_a_contact_who_has_moved_when_edited(conn, make, acm
     deal = deals.create(conn, deal_in(org, jane))
     deals.move(conn, deal["id"], "won", 0)
     contacts.update(conn, jane, contacts.ContactIn(name="Jane", email="j@other.com", organization_id=make.org("Other")))
-    edited = deals.update(conn, deal["id"], deal_in(org, jane, name="Renamed", stage="won", close_date=TODAY.isoformat()))
+    edited = deals.update(
+        conn, deal["id"], deal_in(org, jane, name="Renamed", stage="won", close_date=TODAY.isoformat())
+    )
     assert edited["main_contact_id"] == jane
     assert edited["name"] == "Renamed"
 
@@ -335,7 +352,7 @@ def test_reopening_in_the_form_with_a_moved_contact_asks_for_a_new_one(conn, mak
     contacts.update(conn, jane, contacts.ContactIn(name="Jane", email="j@other.com", organization_id=make.org("Other")))
     with pytest.raises(HTTPException) as exc:
         deals.update(conn, deal["id"], deal_in(org, jane, stage="negotiation"))
-    assert exc.value.detail["fields"] == {"main_contact_id": "Pick a contact at this organization"}
+    assert error_detail(exc)["fields"] == {"main_contact_id": "Pick a contact at this organization"}
 
 
 def test_changing_organization_needs_a_contact_at_the_new_one(conn, make, acme):
@@ -394,7 +411,11 @@ def test_expected_revenue_and_the_pipelines_totals_round_to_the_dollar(conn, acm
     board = deals.pipeline(conn)
     assert board["totals"] == {"count": 2, "value": 1334, "expected": 584}  # 583.75
     by_stage = {c["stage"]: c for c in board["columns"]}
-    assert (by_stage["qualified"]["count"], by_stage["qualified"]["value"], by_stage["qualified"]["expected"]) == (1, 333, 83)
+    assert (by_stage["qualified"]["count"], by_stage["qualified"]["value"], by_stage["qualified"]["expected"]) == (
+        1,
+        333,
+        83,
+    )
     assert by_stage["won"]["expected"] is None
     assert by_stage["won"]["value"] == 5000
 
@@ -423,15 +444,35 @@ def test_times_are_kept(conn, acme):
 def test_routes_add_read_edit_move_and_delete(client, conn, acme):
     org, jane = acme
     conn.commit()
-    body = {"name": "Big order", "organization_id": org, "main_contact_id": jane, "value": 12500,
-            "close_date": "2027-01-15"}
+    body = {
+        "name": "Big order",
+        "organization_id": org,
+        "main_contact_id": jane,
+        "value": 12500,
+        "close_date": "2027-01-15",
+    }
     created = client.post("/api/deals", json=body)
     assert created.status_code == 201
     deal = created.json()
     assert set(deal) >= {
-        "id", "name", "organization_id", "organization_name", "main_contact_id", "main_contact_name", "stage",
-        "value", "probability", "expected", "close_date", "position", "late", "late_days", "needs_organization",
-        "needs_contact", "created_at", "updated_at",
+        "id",
+        "name",
+        "organization_id",
+        "organization_name",
+        "main_contact_id",
+        "main_contact_name",
+        "stage",
+        "value",
+        "probability",
+        "expected",
+        "close_date",
+        "position",
+        "late",
+        "late_days",
+        "needs_organization",
+        "needs_contact",
+        "created_at",
+        "updated_at",
     }
     assert (deal["stage"], deal["probability"], deal["expected"]) == ("new", 10, 1250)
     assert deal["close_date"] == "2027-01-15"
@@ -455,7 +496,10 @@ def test_routes_add_read_edit_move_and_delete(client, conn, acme):
     assert [e["description"] for e in timeline] == ["Moved from Won to Proposal", "Moved from New to Won"]
     assert all(e["auto"] for e in timeline)
 
-    assert client.get(f"/api/deals/{deal['id']}/delete-impact").json() == {"activities_deleted": 2, "activities_kept": 0}
+    assert client.get(f"/api/deals/{deal['id']}/delete-impact").json() == {
+        "activities_deleted": 2,
+        "activities_kept": 0,
+    }
     assert client.delete(f"/api/deals/{deal['id']}").status_code == 204
     assert client.get(f"/api/deals/{deal['id']}").status_code == 404
 

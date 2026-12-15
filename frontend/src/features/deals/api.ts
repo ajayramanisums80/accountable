@@ -65,7 +65,9 @@ export function describeDealImpact(impact: DealImpact): string[] {
   const lines = [];
   const n = impact.activities_deleted;
   lines.push(
-    n ? `${n} ${n === 1 ? "activity" : "activities"} on its timeline, including stage changes, will be deleted.` : "No activities will be deleted.",
+    n
+      ? `${n} ${n === 1 ? "activity" : "activities"} on its timeline, including stage changes, will be deleted.`
+      : "No activities will be deleted.",
   );
   if (impact.activities_kept) {
     const k = impact.activities_kept;

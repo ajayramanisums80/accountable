@@ -9,7 +9,7 @@ from pydantic import ValidationError
 from backend import activities, deals
 from backend.activities import ActivityCreate, ActivityIn
 
-from .conftest import NOW, activity_rows
+from .conftest import NOW, activity_rows, error_detail
 
 
 def errors(exc: ValidationError) -> dict[str, str]:
@@ -21,7 +21,7 @@ def errors(exc: ValidationError) -> dict[str, str]:
 
 def test_type_and_description_are_required():
     with pytest.raises(ValidationError) as exc:
-        ActivityCreate(contact_id=1)
+        ActivityCreate.model_validate({"contact_id": 1})
     assert errors(exc.value) == {"kind": "Pick Note, Call or Email", "description": "Enter a description"}
 
 
@@ -33,7 +33,9 @@ def test_when_it_happened_cant_be_later_than_now():
     with pytest.raises(ValidationError) as exc:
         ActivityCreate(contact_id=1, kind="call", description="Hi", occurred_at="2026-12-14T10:01")
     assert errors(exc.value) == {"occurred_at": "When it happened can't be later than now"}
-    assert ActivityCreate(contact_id=1, kind="call", description="Hi", occurred_at="2026-12-14T10:00").occurred_at == NOW
+    assert (
+        ActivityCreate(contact_id=1, kind="call", description="Hi", occurred_at="2026-12-14T10:00").occurred_at == NOW
+    )
 
 
 def test_app_entry_kinds_cant_be_logged():
@@ -77,7 +79,7 @@ def test_logging_needs_a_contact_or_deal(conn):
     with pytest.raises(HTTPException) as exc:
         activities.log(conn, ActivityCreate(kind="note", description="Nothing"))
     assert exc.value.status_code == 422
-    assert exc.value.detail["fields"] == {"about": "Pick a contact or deal"}
+    assert error_detail(exc)["fields"] == {"about": "Pick a contact or deal"}
 
 
 def test_editing_cant_change_the_links(conn, make):
@@ -100,7 +102,9 @@ def test_changing_a_deals_main_contact_later_leaves_past_activities_with_the_old
     deals.update(
         conn,
         deal,
-        deals.DealIn(name="Deal", organization_id=org, main_contact_id=second, stage="new", value=1000, close_date="2027-01-15"),
+        deals.DealIn(
+            name="Deal", organization_id=org, main_contact_id=second, stage="new", value=1000, close_date="2027-01-15"
+        ),
     )
     assert activities.get(conn, entry["id"])["contact_id"] == first
     later = activities.log(conn, ActivityCreate(deal_id=deal, kind="note", description="After"))
@@ -247,20 +251,43 @@ def test_routes_log_edit_mark_done_and_delete(client, conn, make):
     conn.commit()
     created = client.post(
         "/api/activities",
-        json={"deal_id": deal, "kind": "call", "description": "Called", "occurred_at": "2026-12-14T09:30",
-              "follow_up_date": "2026-12-16"},
+        json={
+            "deal_id": deal,
+            "kind": "call",
+            "description": "Called",
+            "occurred_at": "2026-12-14T09:30",
+            "follow_up_date": "2026-12-16",
+        },
     )
     assert created.status_code == 201
     entry = created.json()
     assert set(entry) >= {
-        "id", "kind", "description", "occurred_at", "follow_up_date", "done", "contact_id", "contact_name",
-        "deal_id", "deal_name", "from_stage", "to_stage", "auto", "created_at", "updated_at",
+        "id",
+        "kind",
+        "description",
+        "occurred_at",
+        "follow_up_date",
+        "done",
+        "contact_id",
+        "contact_name",
+        "deal_id",
+        "deal_name",
+        "from_stage",
+        "to_stage",
+        "auto",
+        "created_at",
+        "updated_at",
     }
     assert (entry["deal_id"], entry["contact_id"], entry["auto"]) == (deal, jane, False)
 
     edited = client.put(
         f"/api/activities/{entry['id']}",
-        json={"kind": "note", "description": "Edited", "occurred_at": "2026-12-14T09:00", "follow_up_date": "2026-12-16"},
+        json={
+            "kind": "note",
+            "description": "Edited",
+            "occurred_at": "2026-12-14T09:00",
+            "follow_up_date": "2026-12-16",
+        },
     )
     assert edited.json()["description"] == "Edited"
     done = client.patch(f"/api/activities/{entry['id']}/done", json={"done": True})
@@ -294,7 +321,8 @@ def test_an_edit_that_leaves_out_the_time_and_done_keeps_them(client, conn, make
 
 def test_routes_refuse_a_future_time_and_a_missing_link(client):
     response = client.post(
-        "/api/activities", json={"contact_id": None, "kind": "note", "description": "Later", "occurred_at": "2026-12-15T09:00"}
+        "/api/activities",
+        json={"contact_id": None, "kind": "note", "description": "Later", "occurred_at": "2026-12-15T09:00"},
     )
     assert response.status_code == 422
     assert response.json()["fields"] == {"occurred_at": "When it happened can't be later than now"}

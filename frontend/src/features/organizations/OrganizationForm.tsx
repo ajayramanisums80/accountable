@@ -33,7 +33,9 @@ type Props = {
 export function OrganizationForm({ open, onOpenChange, organization, onSaved }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={organization ? "Edit organization" : "New organization"}>
-      {open && <OrganizationFormBody organization={organization} onClose={() => onOpenChange(false)} onSaved={onSaved} />}
+      {open && (
+        <OrganizationFormBody organization={organization} onClose={() => onOpenChange(false)} onSaved={onSaved} />
+      )}
     </Dialog>
   );
 }

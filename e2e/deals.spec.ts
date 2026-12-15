@@ -1,6 +1,13 @@
 import { test, expect, row, toast, dialog, idOf, getJson, serverToday, showDate } from "./fixtures";
 
-type Deal = { id: number; name: string; stage: string; probability: number; close_date: string; main_contact_id: number };
+type Deal = {
+  id: number;
+  name: string;
+  stage: string;
+  probability: number;
+  close_date: string;
+  main_contact_id: number;
+};
 type Contact = { id: number; name: string; status: string; organization_id: number };
 
 test("add, search, sort, edit and delete a deal", async ({ page }) => {
@@ -55,7 +62,11 @@ test("the contact list follows the organization", async ({ page }) => {
   await form.getByLabel("Main contact").selectOption({ label: "Aisha Karim" });
   await form.getByLabel("Organization").selectOption({ label: "Orbital Coffee Roasters" });
   await expect(form.getByLabel("Main contact")).toHaveValue("");
-  await expect(form.getByLabel("Main contact").locator("option")).toHaveText(["Choose a main contact", "Kenji Sato", "Laura Whitfield"]);
+  await expect(form.getByLabel("Main contact").locator("option")).toHaveText([
+    "Choose a main contact",
+    "Kenji Sato",
+    "Laura Whitfield",
+  ]);
 });
 
 test("the stage filter, and the open, closed and all switch with Open first", async ({ page }) => {
@@ -108,7 +119,10 @@ test("a typed probability wins", async ({ page }) => {
 });
 
 test("setting a won deal back to Negotiation after its contact moved asks for a new contact", async ({ page, api }) => {
-  const aisha = await getJson<Contact & { email: string }>(api, `/api/contacts/${await idOf(api, "contacts", "Aisha Karim")}`);
+  const aisha = await getJson<Contact & { email: string }>(
+    api,
+    `/api/contacts/${await idOf(api, "contacts", "Aisha Karim")}`,
+  );
   const bluejay = await idOf(api, "organizations", "Bluejay Software");
   const moved = await api.put(`/api/contacts/${aisha.id}`, {
     data: { name: aisha.name, email: aisha.email, organization_id: bluejay, status: aisha.status, confirm_move: true },
@@ -139,7 +153,10 @@ test("a late deal shows its close date in Raspberry with Late", async ({ page })
   await expect(row(page, "Branch kiosks").getByTestId("late-badge")).toHaveCount(0);
 });
 
-test("a deal whose contact was deleted shows Needs contact and can't be saved until one is picked", async ({ page, api }) => {
+test("a deal whose contact was deleted shows Needs contact and can't be saved until one is picked", async ({
+  page,
+  api,
+}) => {
   await api.delete(`/api/contacts/${await idOf(api, "contacts", "David Chen")}`);
   await page.goto("/deals");
   await expect(row(page, "Warehouse sensors").getByTestId("flag-badge")).toHaveText("Needs contact");

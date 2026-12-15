@@ -25,7 +25,9 @@ def stamps():
 
 def test_an_activity_needs_a_contact_or_a_deal(conn):
     with pytest.raises(IntegrityError):
-        conn.execute(sa.insert(db.activities).values(kind="note", description="Orphan", occurred_at=NOW, done=False, **stamps()))
+        conn.execute(
+            sa.insert(db.activities).values(kind="note", description="Orphan", occurred_at=NOW, done=False, **stamps())
+        )
 
 
 def test_foreign_keys_are_on(conn):
@@ -46,16 +48,22 @@ def test_foreign_keys_are_on(conn):
 
 def test_two_contacts_cant_share_an_email_in_different_case(conn):
     conn.execute(
-        sa.insert(db.contacts).values(name="Jane", email="Jane@Acme.com", email_lower="jane@acme.com", status="lead", **stamps())
+        sa.insert(db.contacts).values(
+            name="Jane", email="Jane@Acme.com", email_lower="jane@acme.com", status="lead", **stamps()
+        )
     )
     with pytest.raises(IntegrityError):
         conn.execute(
-            sa.insert(db.contacts).values(name="J", email="JANE@acme.com", email_lower="jane@acme.com", status="lead", **stamps())
+            sa.insert(db.contacts).values(
+                name="J", email="JANE@acme.com", email_lower="jane@acme.com", status="lead", **stamps()
+            )
         )
 
 
 def test_deleting_an_organization_unlinks_rather_than_deletes(conn):
-    org = conn.execute(sa.insert(db.organizations).values(name="Acme", **stamps())).inserted_primary_key[0]
+    org = conn.execute(
+        sa.insert(db.organizations).values(name="Acme", **stamps()).returning(db.organizations.c.id)
+    ).scalar_one()
     conn.execute(
         sa.insert(db.contacts).values(
             name="Jane", email="j@a.com", email_lower="j@a.com", status="lead", organization_id=org, **stamps()

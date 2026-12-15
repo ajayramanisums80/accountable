@@ -46,14 +46,13 @@ async def _http_error(request: Request, exc: StarletteHTTPException) -> JSONResp
 UNEXPECTED_ERROR = {"message": "Something went wrong on the server, and nothing was saved. Try again.", "details": {}}
 
 
-def _log_unexpected(request: Request, exc: Exception) -> None:
-    logging.getLogger("accountable").error("Unexpected error on %s %s", request.method, request.url.path, exc_info=exc)
+log = logging.getLogger("accountable")
 
 
 async def _unexpected_error(request: Request, exc: Exception) -> JSONResponse:
     # A last resort for an error outside the routes, such as in a middleware.
     # Errors in the routes are answered by answer_unexpected_errors below.
-    _log_unexpected(request, exc)
+    log.error("Unexpected error on %s %s", request.method, request.url.path, exc_info=exc)
     return JSONResponse(status_code=500, content=UNEXPECTED_ERROR)
 
 
@@ -101,9 +100,11 @@ def create_app(
         yield
 
     app = FastAPI(title="Accountable", lifespan=lifespan)
-    app.add_exception_handler(RequestValidationError, _validation_error)
-    app.add_exception_handler(StarletteHTTPException, _http_error)
-    app.add_exception_handler(Exception, _unexpected_error)
+    # FastAPI's own way to register handlers: each takes only its kind of error,
+    # which Starlette's add_exception_handler can't say in its types.
+    app.exception_handler(RequestValidationError)(_validation_error)
+    app.exception_handler(StarletteHTTPException)(_http_error)
+    app.exception_handler(Exception)(_unexpected_error)
 
     # Starlette runs the middleware added last first, so a request meets them
     # in this order: the host check, CORS, the origin check, then the error
@@ -115,8 +116,8 @@ def create_app(
         # log. Inside CORS, so a page on an allowed origin can read the answer.
         try:
             return await call_next(request)
-        except Exception as exc:
-            _log_unexpected(request, exc)
+        except Exception:
+            log.exception("Unexpected error on %s %s", request.method, request.url.path)
             return JSONResponse(status_code=500, content=UNEXPECTED_ERROR)
 
     @app.middleware("http")
@@ -126,14 +127,13 @@ def create_app(
         # any change that doesn't come from this app's own page.
         origin = request.headers.get("origin")
         host = request.headers.get("host", "")
-        if (
-            request.method in CHANGING_METHODS
-            and origin
-            and not origin_allowed(origin, request.url.scheme, host, cors)
-        ):
+        if request.method in CHANGING_METHODS and origin and not origin_allowed(origin, request.url.scheme, host, cors):
             return JSONResponse(
                 status_code=403,
-                content={"message": "Changes can only be made from Accountable's own page.", "details": {"origin": origin}},
+                content={
+                    "message": "Changes can only be made from Accountable's own page.",
+                    "details": {"origin": origin},
+                },
             )
         return await call_next(request)
 

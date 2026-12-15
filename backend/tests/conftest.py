@@ -4,6 +4,7 @@ from datetime import date, datetime
 
 import pytest
 import sqlalchemy as sa
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from backend import clock, db, deals
@@ -55,7 +56,9 @@ class Make:
     def org(self, name: str | None = None, **values) -> int:
         stamp = {"created_at": NOW, "updated_at": NOW}
         values = {"name": name or f"Org {self._next()}", **stamp, **values}
-        return self.conn.execute(sa.insert(db.organizations).values(**values)).inserted_primary_key[0]
+        return self.conn.execute(
+            sa.insert(db.organizations).values(**values).returning(db.organizations.c.id)
+        ).scalar_one()
 
     def contact(self, org_id: int | None, name: str | None = None, status: str = "lead", **values) -> int:
         n = self._next()
@@ -70,7 +73,7 @@ class Make:
             "updated_at": NOW,
             **values,
         }
-        return self.conn.execute(sa.insert(db.contacts).values(**row)).inserted_primary_key[0]
+        return self.conn.execute(sa.insert(db.contacts).values(**row).returning(db.contacts.c.id)).scalar_one()
 
     def deal(
         self,
@@ -113,7 +116,7 @@ class Make:
             "updated_at": NOW,
             **values,
         }
-        return self.conn.execute(sa.insert(db.activities).values(**row)).inserted_primary_key[0]
+        return self.conn.execute(sa.insert(db.activities).values(**row).returning(db.activities.c.id)).scalar_one()
 
 
 @pytest.fixture
@@ -122,11 +125,11 @@ def make(conn):
 
 
 def deal_row(conn, deal_id: int) -> dict:
-    return db.row_dict(conn.execute(sa.select(db.deals).where(db.deals.c.id == deal_id)).first())
+    return dict(conn.execute(sa.select(db.deals).where(db.deals.c.id == deal_id)).mappings().one())
 
 
 def contact_row(conn, contact_id: int) -> dict:
-    return db.row_dict(conn.execute(sa.select(db.contacts).where(db.contacts.c.id == contact_id)).first())
+    return dict(conn.execute(sa.select(db.contacts).where(db.contacts.c.id == contact_id)).mappings().one())
 
 
 def activity_rows(conn, **where) -> list[dict]:
@@ -134,3 +137,11 @@ def activity_rows(conn, **where) -> list[dict]:
     for column, value in where.items():
         query = query.where(db.activities.c[column] == value)
     return [dict(r._mapping) for r in conn.execute(query)]
+
+
+def error_detail(exc: pytest.ExceptionInfo[HTTPException]) -> dict:
+    """An error's detail. The features always give it as a dict (validation.py),
+    though Starlette types it as text."""
+    detail = exc.value.detail
+    assert isinstance(detail, dict)
+    return detail

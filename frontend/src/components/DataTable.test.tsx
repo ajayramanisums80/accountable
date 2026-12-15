@@ -19,10 +19,13 @@ const columns: Column<Org>[] = [
   { id: "last", header: "Last activity", value: (r) => r.last },
 ];
 
-let location = "";
+// Shows the address's query string, so tests can read what the table put there.
 function Where() {
-  location = useLocation().search;
-  return null;
+  return <output data-testid="where">{useLocation().search}</output>;
+}
+
+function where(): string {
+  return screen.getByTestId("where").textContent ?? "";
 }
 
 function setup(initial = "/", extra: Partial<Parameters<typeof DataTable<Org>>[0]> = {}) {
@@ -61,17 +64,17 @@ describe("DataTable", () => {
     await userEvent.type(screen.getByRole("searchbox", { name: "Search organizations" }), "hosp");
     expect(names()).toEqual(["Copperleaf Hotels"]);
     expect(screen.getByTestId("row-count")).toHaveTextContent("1 organization");
-    expect(location).toContain("q=hosp");
+    expect(where()).toContain("q=hosp");
   });
 
   it("sorts on a heading click, and the other way on a second click", async () => {
     setup();
     await userEvent.click(screen.getByRole("button", { name: "Open deals" }));
     expect(names()).toEqual(["Copperleaf Hotels", "Bluejay Software", "Acme"]);
-    expect(location).toContain("sort=deals");
+    expect(where()).toContain("sort=deals");
     await userEvent.click(screen.getByRole("button", { name: /Open deals/ }));
     expect(names()).toEqual(["Acme", "Bluejay Software", "Copperleaf Hotels"]);
-    expect(location).toContain("dir=desc");
+    expect(where()).toContain("dir=desc");
   });
 
   it("keeps empty values last in both directions", async () => {
@@ -91,8 +94,8 @@ describe("DataTable", () => {
     expect(screen.getByTestId("table-empty")).toHaveTextContent("No organizations match your search.");
     await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
     expect(names()).toHaveLength(3);
-    expect(location).not.toContain("q=");
-    expect(location).not.toContain("status=");
+    expect(where()).not.toContain("q=");
+    expect(where()).not.toContain("status=");
   });
 
   it("opens a row on click, and edits or deletes without opening it", async () => {

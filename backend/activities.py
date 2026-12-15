@@ -10,11 +10,11 @@ from typing import Annotated, Any
 
 import sqlalchemy as sa
 from fastapi import APIRouter, Response
-from pydantic import BaseModel, BeforeValidator, ConfigDict, field_validator, model_validator
+from pydantic import BaseModel, BeforeValidator, field_validator, model_validator
 from sqlalchemy.engine import Connection
 
 from backend import clock, db
-from backend.validation import OptionalDate, OptionalId, field_error, forbidden, not_found, required_text
+from backend.validation import FormIn, OptionalDate, OptionalId, field_error, forbidden, not_found, required_text
 
 LOGGED_KINDS = ("note", "call", "email")
 AUTO_KINDS = ("stage_change", "became_customer")
@@ -35,13 +35,11 @@ def _check_occurred_at(value: Any) -> Any:
     return value
 
 
-class ActivityIn(BaseModel):
+class ActivityIn(FormIn):
     """The fields of a logged activity that can be set and edited."""
 
-    model_config = ConfigDict(validate_default=True)
-
-    kind: Annotated[str, BeforeValidator(_check_kind)] = None  # type: ignore[assignment]
-    description: required_text("Enter a description") = None  # type: ignore[valid-type]
+    kind: Annotated[str, BeforeValidator(_check_kind)]
+    description: Annotated[str, required_text("Enter a description")]
     occurred_at: Annotated[datetime | None, BeforeValidator(_check_occurred_at)] = None
     follow_up_date: OptionalDate = None
     done: bool = False
@@ -88,9 +86,7 @@ def _entries_query():
         a,
         contact.c.name.label("contact_name"),
         deal.c.name.label("deal_name"),
-    ).select_from(
-        a.outerjoin(contact, a.c.contact_id == contact.c.id).outerjoin(deal, a.c.deal_id == deal.c.id)
-    )
+    ).select_from(a.outerjoin(contact, a.c.contact_id == contact.c.id).outerjoin(deal, a.c.deal_id == deal.c.id))
 
 
 def _entry(row: sa.Row) -> dict:
@@ -168,8 +164,8 @@ def last_activity_for_organizations(conn: Connection) -> dict[int, datetime]:
     deal_org = dict(conn.execute(sa.select(db.deals.c.id, db.deals.c.organization_id)).all())
     latest: dict[int, datetime] = {}
     for contact_id, deal_id, occurred_at in conn.execute(sa.select(a.c.contact_id, a.c.deal_id, a.c.occurred_at)):
-        for org_id in {contact_org.get(contact_id), deal_org.get(deal_id)} - {None}:
-            if org_id not in latest or occurred_at > latest[org_id]:
+        for org_id in (contact_org.get(contact_id), deal_org.get(deal_id)):
+            if org_id is not None and (org_id not in latest or occurred_at > latest[org_id]):
                 latest[org_id] = occurred_at
     return latest
 
@@ -192,7 +188,8 @@ def add_entry(
         raise ValueError(f"{kind} isn't one of the app's own entries")
     now = clock.now()
     result = conn.execute(
-        sa.insert(a).values(
+        sa.insert(a)
+        .values(
             kind=kind,
             description=description,
             occurred_at=now,
@@ -204,14 +201,17 @@ def add_entry(
             created_at=now,
             updated_at=now,
         )
+        .returning(a.c.id)
     )
-    return result.inserted_primary_key[0]
+    return result.scalar_one()
 
 
 def log(conn: Connection, data: ActivityCreate) -> dict:
     """Log an activity. A deal gives the deal and its current main contact; a contact gives the contact only."""
     if data.deal_id is not None:
-        deal = conn.execute(sa.select(db.deals.c.id, db.deals.c.main_contact_id).where(db.deals.c.id == data.deal_id)).first()
+        deal = conn.execute(
+            sa.select(db.deals.c.id, db.deals.c.main_contact_id).where(db.deals.c.id == data.deal_id)
+        ).first()
         if deal is None:
             raise field_error("about", "Pick a contact or deal")
         contact_id, deal_id = deal.main_contact_id, deal.id
@@ -225,7 +225,8 @@ def log(conn: Connection, data: ActivityCreate) -> dict:
 
     now = clock.now()
     result = conn.execute(
-        sa.insert(a).values(
+        sa.insert(a)
+        .values(
             kind=data.kind,
             description=data.description,
             occurred_at=data.occurred_at,
@@ -236,8 +237,9 @@ def log(conn: Connection, data: ActivityCreate) -> dict:
             created_at=now,
             updated_at=now,
         )
+        .returning(a.c.id)
     )
-    return get(conn, result.inserted_primary_key[0])
+    return get(conn, result.scalar_one())
 
 
 def _logged(conn: Connection, activity_id: int, action: str) -> sa.Row:

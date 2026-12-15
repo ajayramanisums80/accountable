@@ -301,6 +301,7 @@ Created when the database is new, and by `npm run seed`, which replaces all data
   It works on Mac, Linux and Windows. If a port is in use, it says which one and stops.
 - `npm run seed` resets the data to the sample data. It works whether or not the app is running. If it is, the page shows the new data when you next return to the browser tab or refresh.
 - `npm test` runs every test.
+- `npm run check` runs every check on the code (formatting, lint, complexity, types, a secret scan) and then every test, and `npm run check:quick` does the same without the end-to-end tests. `npm run format` fixes the formatting, and `npm run audit` scans the dependencies for known vulnerabilities. `docs/STANDARDS.md` says what they enforce.
 - Every change is saved to the database at once, so it's there after a refresh and after a restart.
 - `docs/STATUS.md` lists the prerequisites (Node.js 24 or later, uv, Google Chrome) with where to get them, and how to open a terminal in the project folder (key decision 7).
 
@@ -519,7 +520,7 @@ Of the three mockups in `docs/mockups/`, the owner chose **2, Midnight hero** (`
 
 ### 2.7 Testing
 
-`npm test` runs every suite, even when one fails, and fails if any one fails: a TypeScript type check, the start-script tests, and the three kinds of test below. The tests use their own database.
+`npm test` runs every suite, even when one fails, and fails if any one fails: a TypeScript type check, the start-script tests, and the three kinds of test below. The tests use their own database. The backend and frontend tests also fail when coverage falls under its floor, set in `pyproject.toml` and `frontend/vite.config.ts`. The floors only go up (`docs/STANDARDS.md` section 4).
 
 - **Backend (pytest):**
   - every rule in 1.3: stage changes from the board, the form and on adding; adding a deal logging no move; dragging within a column changing nothing but its place; a probability or close date typed in the form winning; a contact becoming a customer; reopening a closed deal;

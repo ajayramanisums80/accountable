@@ -7,7 +7,14 @@ import { FlagBadge, StatusBadge } from "../../components/Badge";
 import { toast } from "../../components/Toasts";
 import { LastActivity } from "../organizations/OrganizationsPage";
 import { ContactForm } from "./ContactForm";
-import { STATUSES, describeContactImpact, useContactChanges, useContacts, type Contact, type ContactImpact } from "./api";
+import {
+  STATUSES,
+  describeContactImpact,
+  useContactChanges,
+  useContacts,
+  type Contact,
+  type ContactImpact,
+} from "./api";
 import { LoadError } from "../../components/LoadError";
 
 export function ContactsPage() {
@@ -37,14 +44,25 @@ export function ContactsPage() {
       { id: "organization", header: "Organization", value: (c) => c.organization_name, searchable: true },
       { id: "job_title", header: "Job title", value: (c) => c.job_title, searchable: true },
       { id: "email", header: "Email", value: (c) => c.email, searchable: true },
-      { id: "phone", header: "Phone", value: (c) => c.phone, searchable: true, cell: (c) => <span className="mono">{c.phone}</span> },
+      {
+        id: "phone",
+        header: "Phone",
+        value: (c) => c.phone,
+        searchable: true,
+        cell: (c) => <span className="mono">{c.phone}</span>,
+      },
       {
         id: "status",
         header: "Status",
         value: (c) => STATUSES.findIndex((s) => s.key === c.status),
         cell: (c) => <StatusBadge status={c.status} />,
       },
-      { id: "last_activity", header: "Last activity", value: (c) => c.last_activity, cell: (c) => <LastActivity value={c.last_activity} /> },
+      {
+        id: "last_activity",
+        header: "Last activity",
+        value: (c) => c.last_activity,
+        cell: (c) => <LastActivity value={c.last_activity} />,
+      },
     ],
     [],
   );
@@ -109,7 +127,11 @@ export function ContactsPage() {
       )}
 
       <ContactForm open={adding} onOpenChange={setAdding} />
-      <ContactForm open={editing !== null} onOpenChange={(open) => !open && setEditing(null)} contact={editing ?? undefined} />
+      <ContactForm
+        open={editing !== null}
+        onOpenChange={(open) => !open && setEditing(null)}
+        contact={editing ?? undefined}
+      />
       {deleting && (
         <ConfirmDeleteDialog<ContactImpact>
           open

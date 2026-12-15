@@ -7,19 +7,45 @@ import type { Activity } from "./api";
 
 function entry(values: Partial<Activity>): Activity {
   return {
-    id: 1, kind: "note", description: "Talked", occurred_at: "2026-12-14T09:00:00", follow_up_date: null, done: false,
-    contact_id: 3, contact_name: "Jane Doe", deal_id: null, deal_name: null, from_stage: null, to_stage: null,
-    auto: false, created_at: "", updated_at: "", ...values,
+    id: 1,
+    kind: "note",
+    description: "Talked",
+    occurred_at: "2026-12-14T09:00:00",
+    follow_up_date: null,
+    done: false,
+    contact_id: 3,
+    contact_name: "Jane Doe",
+    deal_id: null,
+    deal_name: null,
+    from_stage: null,
+    to_stage: null,
+    auto: false,
+    created_at: "",
+    updated_at: "",
+    ...values,
   };
 }
 
 const entries = [
   entry({ id: 1, kind: "call", description: "Called about pricing", follow_up_date: "2026-12-16" }),
-  entry({ id: 2, kind: "stage_change", description: "Moved from Proposal to Negotiation", auto: true, contact_id: null, contact_name: null, deal_id: 8, deal_name: "Big order" }),
+  entry({
+    id: 2,
+    kind: "stage_change",
+    description: "Moved from Proposal to Negotiation",
+    auto: true,
+    contact_id: null,
+    contact_name: null,
+    deal_id: 8,
+    deal_name: "Big order",
+  }),
 ];
 
 function setup(showAbout = false) {
-  const handlers = { onEdit: vi.fn(), onDelete: vi.fn().mockResolvedValue(undefined), onSetDone: vi.fn().mockResolvedValue(undefined) };
+  const handlers = {
+    onEdit: vi.fn(),
+    onDelete: vi.fn().mockResolvedValue(undefined),
+    onSetDone: vi.fn().mockResolvedValue(undefined),
+  };
   render(
     <MemoryRouter>
       <Timeline entries={entries} showAbout={showAbout} {...handlers} />

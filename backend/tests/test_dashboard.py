@@ -7,8 +7,14 @@ from .conftest import NOW
 
 
 def deal_in(org, contact, **values) -> deals.DealIn:
-    fields = {"name": "Deal", "organization_id": org, "main_contact_id": contact, "value": 1000, "close_date": "2027-01-15"}
-    return deals.DealIn(**{**fields, **values})
+    fields = {
+        "name": "Deal",
+        "organization_id": org,
+        "main_contact_id": contact,
+        "value": 1000,
+        "close_date": "2027-01-15",
+    }
+    return deals.DealIn.model_validate({**fields, **values})
 
 
 def won_on(conn, org, contact, day: date, value: int) -> int:
@@ -101,7 +107,13 @@ def test_the_cumulative_funnel_against_a_hand_worked_set(conn, make):
     clock.set_clock(NOW)
 
     funnel = {f["stage"]: f for f in dashboard.summary(conn)["funnel"]}
-    assert [f["stage"] for f in dashboard.summary(conn)["funnel"]] == ["new", "qualified", "proposal", "negotiation", "won"]
+    assert [f["stage"] for f in dashboard.summary(conn)["funnel"]] == [
+        "new",
+        "qualified",
+        "proposal",
+        "negotiation",
+        "won",
+    ]
     assert (funnel["new"]["count"], funnel["new"]["value"]) == (8, 11111111)
     assert (funnel["qualified"]["count"], funnel["qualified"]["value"]) == (6, 10111110)
     assert (funnel["proposal"]["count"], funnel["proposal"]["value"]) == (4, 111100)
@@ -187,9 +199,22 @@ def test_recent_activity_includes_the_apps_own_entries(conn, make):
 def test_the_dashboard_route_has_every_figure(client):
     summary = client.get("/api/dashboard").json()
     assert set(summary) == {
-        "today", "open_pipeline", "expected_revenue", "won_this_month", "won_last_month", "overdue_count",
-        "revenue_by_month", "revenue_12_months", "won_lost_by_month", "won_count", "lost_count", "win_rate",
-        "band", "funnel", "follow_ups", "recent",
+        "today",
+        "open_pipeline",
+        "expected_revenue",
+        "won_this_month",
+        "won_last_month",
+        "overdue_count",
+        "revenue_by_month",
+        "revenue_12_months",
+        "won_lost_by_month",
+        "won_count",
+        "lost_count",
+        "win_rate",
+        "band",
+        "funnel",
+        "follow_ups",
+        "recent",
     }
     assert summary["today"] == "2026-12-14"
     assert set(summary["follow_ups"]) == {"overdue", "due_soon"}

@@ -33,5 +33,19 @@ export default defineConfig({
     css: false,
     // A test left with .only would quietly skip all the others, so refuse it.
     allowOnly: false,
+    coverage: {
+      enabled: true,
+      provider: "v8",
+      reporter: ["text-summary"],
+      // The app code. Test helpers are left out because they're tests, and
+      // main.tsx because it has no logic: it only sets up and mounts the app (exception
+      // CEXC-02 in docs/coding/coding_applicability.md).
+      include: ["src/**/*.{ts,tsx}", "allowedHosts.ts"],
+      exclude: ["src/**/*.test.{ts,tsx}", "src/test/**", "src/main.tsx"],
+      // The floor (CS-TST-04; docs/STANDARDS.md section 4, decision 1): the
+      // figures measured on 2026-12-15, cut to whole percents. It only goes up:
+      // raise it when tests for real logic raise the figures.
+      thresholds: { statements: 46, branches: 44, functions: 41, lines: 47 },
+    },
   },
 });

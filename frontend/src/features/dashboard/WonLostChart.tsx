@@ -68,7 +68,14 @@ export function WonLostChart({ data }: { data: Dashboard }) {
               />
               <Tooltip content={<ChartTooltip />} cursor={{ fill: "#F0F4F5" }} />
               <Bar dataKey="won" name="Won" fill={WON} barSize={10} radius={[4, 4, 0, 0]} isAnimationActive={false} />
-              <Bar dataKey="lost" name="Lost" fill={LOST} barSize={10} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+              <Bar
+                dataKey="lost"
+                name="Lost"
+                fill={LOST}
+                barSize={10}
+                radius={[4, 4, 0, 0]}
+                isAnimationActive={false}
+              />
             </BarChart>
           </ResponsiveContainer>
         </div>

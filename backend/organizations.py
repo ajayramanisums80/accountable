@@ -5,11 +5,11 @@ from typing import Annotated, Any
 
 import sqlalchemy as sa
 from fastapi import APIRouter, Response
-from pydantic import BaseModel, BeforeValidator, ConfigDict
+from pydantic import BeforeValidator
 from sqlalchemy.engine import Connection
 
 from backend import activities, clock, db
-from backend.validation import OptionalText, not_found, required_text
+from backend.validation import FormIn, OptionalText, not_found, required_text
 
 o = db.organizations
 
@@ -20,22 +20,15 @@ _WEBSITE = re.compile(
 
 
 def _check_website(value: Any) -> Any:
-    if value is None:
+    if value is None or (isinstance(value, str) and not value.strip()):
         return None
-    if not isinstance(value, str):
+    if not isinstance(value, str) or not _WEBSITE.match(value.strip()):
         raise ValueError("Enter a web address such as acme.com")
-    value = value.strip()
-    if not value:
-        return None
-    if not _WEBSITE.match(value):
-        raise ValueError("Enter a web address such as acme.com")
-    return value
+    return value.strip()
 
 
-class OrganizationIn(BaseModel):
-    model_config = ConfigDict(validate_default=True)
-
-    name: required_text("Enter a name") = None  # type: ignore[valid-type]
+class OrganizationIn(FormIn):
+    name: Annotated[str, required_text("Enter a name")]
     website: Annotated[str | None, BeforeValidator(_check_website)] = None
     industry: OptionalText = None
     notes: OptionalText = None
@@ -52,12 +45,16 @@ def _deal_figures(conn: Connection) -> dict[int, dict]:
     """Per organization: open deal count, open pipeline and revenue won."""
     d = db.deals
     is_open = d.c.stage.in_(db.OPEN_STAGES)
-    query = sa.select(
-        d.c.organization_id,
-        sa.func.sum(sa.case((is_open, 1), else_=0)),
-        sa.func.sum(sa.case((is_open, d.c.value), else_=0)),
-        sa.func.sum(sa.case((d.c.stage == "won", d.c.value), else_=0)),
-    ).where(d.c.organization_id.is_not(None)).group_by(d.c.organization_id)
+    query = (
+        sa.select(
+            d.c.organization_id,
+            sa.func.sum(sa.case((is_open, 1), else_=0)),
+            sa.func.sum(sa.case((is_open, d.c.value), else_=0)),
+            sa.func.sum(sa.case((d.c.stage == "won", d.c.value), else_=0)),
+        )
+        .where(d.c.organization_id.is_not(None))
+        .group_by(d.c.organization_id)
+    )
     return {
         org_id: {"open_deal_count": int(count or 0), "open_pipeline": int(pipeline or 0), "revenue_won": int(won or 0)}
         for org_id, count, pipeline, won in conn.execute(query)
@@ -66,7 +63,11 @@ def _deal_figures(conn: Connection) -> dict[int, dict]:
 
 def _contact_counts(conn: Connection) -> dict[int, int]:
     c = db.contacts
-    query = sa.select(c.c.organization_id, sa.func.count()).where(c.c.organization_id.is_not(None)).group_by(c.c.organization_id)
+    query = (
+        sa.select(c.c.organization_id, sa.func.count())
+        .where(c.c.organization_id.is_not(None))
+        .group_by(c.c.organization_id)
+    )
     return dict(conn.execute(query).all())
 
 
@@ -104,7 +105,13 @@ def get_one(conn: Connection, organization_id: int) -> dict:
         dict(r._mapping)
         for r in conn.execute(
             sa.select(
-                d.c.id, d.c.name, d.c.stage, d.c.value, d.c.probability, d.c.close_date, d.c.main_contact_id,
+                d.c.id,
+                d.c.name,
+                d.c.stage,
+                d.c.value,
+                d.c.probability,
+                d.c.close_date,
+                d.c.main_contact_id,
                 c.c.name.label("main_contact_name"),
             )
             .select_from(d.outerjoin(c, d.c.main_contact_id == c.c.id))
@@ -127,8 +134,8 @@ def get_one(conn: Connection, organization_id: int) -> dict:
 
 def create(conn: Connection, data: OrganizationIn) -> dict:
     now = clock.now()
-    result = conn.execute(sa.insert(o).values(**data.model_dump(), created_at=now, updated_at=now))
-    return _require(conn, result.inserted_primary_key[0])
+    result = conn.execute(sa.insert(o).values(**data.model_dump(), created_at=now, updated_at=now).returning(o.c.id))
+    return _require(conn, result.scalar_one())
 
 
 def update(conn: Connection, organization_id: int, data: OrganizationIn) -> dict:
@@ -154,7 +161,9 @@ def delete(conn: Connection, organization_id: int) -> None:
     now = clock.now()
     for table in (db.contacts, db.deals):
         conn.execute(
-            sa.update(table).where(table.c.organization_id == organization_id).values(organization_id=None, updated_at=now)
+            sa.update(table)
+            .where(table.c.organization_id == organization_id)
+            .values(organization_id=None, updated_at=now)
         )
     conn.execute(sa.delete(o).where(o.c.id == organization_id))
 

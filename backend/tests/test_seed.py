@@ -161,8 +161,8 @@ def test_seeding_twice_gives_the_same_records(conn, seeded):
     def without_ids(records):
         return [{k: v for k, v in r.items() if not k.endswith("id")} for r in records]
 
-    for table in again:
-        assert without_ids(again[table]) == without_ids(seeded[table])
+    for table, records in again.items():
+        assert without_ids(records) == without_ids(seeded[table])
 
 
 def test_seed_main_replaces_the_data_while_another_connection_is_writing(db_path, monkeypatch, capsys):
@@ -170,9 +170,7 @@ def test_seed_main_replaces_the_data_while_another_connection_is_writing(db_path
     monkeypatch.setenv("ACCOUNTABLE_DB", str(db_path))
     other = db.make_engine(db_path)
     with other.begin() as conn:
-        conn.execute(
-            sa.insert(db.organizations).values(name="Busy Co", created_at=NOW, updated_at=NOW)
-        )
+        conn.execute(sa.insert(db.organizations).values(name="Busy Co", created_at=NOW, updated_at=NOW))
     released = threading.Event()
 
     def hold_write_lock():

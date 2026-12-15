@@ -35,7 +35,9 @@ class _Builder:
         self.conn = conn
         self.now = now
         self.today = now.date()
-        self.rng = random.Random(RANDOM_SEED)
+        # Picks the made-up sample data, seeded so it's the same every time. It
+        # makes no secrets, so S311 doesn't apply here (security exception SEXC-01).
+        self.rng = random.Random(RANDOM_SEED)  # noqa: S311
         self.org_ids: list[int] = []
         self.contacts: dict[str, dict] = {}
         self.deals: dict[str, dict] = {}
@@ -57,11 +59,13 @@ class _Builder:
         for i, (name, website, industry, notes) in enumerate(ORGANIZATIONS):
             created = self.at(420 - i * 5)
             result = self.conn.execute(
-                sa.insert(db.organizations).values(
+                sa.insert(db.organizations)
+                .values(
                     name=name, website=website, industry=industry, notes=notes, created_at=created, updated_at=created
                 )
+                .returning(db.organizations.c.id)
             )
-            self.org_ids.append(result.inserted_primary_key[0])
+            self.org_ids.append(result.scalar_one())
 
     def people(self) -> None:
         # Contacts leading deals that got to Proposal or Negotiation start as Qualified;
@@ -73,7 +77,8 @@ class _Builder:
             created = self.at(400 - i * 3)
             status = "qualified" if name in qualified else "lead"
             result = self.conn.execute(
-                sa.insert(db.contacts).values(
+                sa.insert(db.contacts)
+                .values(
                     name=name,
                     email=email,
                     email_lower=email.lower(),
@@ -84,10 +89,13 @@ class _Builder:
                     created_at=created,
                     updated_at=created,
                 )
+                .returning(db.contacts.c.id)
             )
-            self.contacts[name] = {"id": result.inserted_primary_key[0], "org": self.org_ids[org_index]}
+            self.contacts[name] = {"id": result.scalar_one(), "org": self.org_ids[org_index]}
 
-    def replay(self, name: str, contact: str, value: int, path: list[str], start: datetime, end: datetime, close_date) -> None:
+    def replay(
+        self, name: str, contact: str, value: int, path: list[str], start: datetime, end: datetime, close_date
+    ) -> None:
         """Add the deal at New when it started, then move it through `path` up to `end`."""
         person = self.contacts[contact]
         clock.set_clock(start)
@@ -110,14 +118,10 @@ class _Builder:
 
     def all_deals(self) -> None:
         # Closed deals first, oldest first, so the board's columns read newest on top.
-        closed = [("won", row) for row in WON_DEALS] + [("lost", row) for row in LOST_DEALS]
-        for outcome, row in sorted(closed, key=lambda item: -item[1][3]):
-            name, contact, value, closed_ago, days_open = row[:5]
-            if outcome == "won":
-                path = [*OPEN_PATH, "won"]
-            else:
-                lost_from = row[5]
-                path = [*OPEN_PATH[: OPEN_PATH.index(lost_from) + 1], "lost"]
+        # A won deal went through every open stage; a lost one up to the stage it was lost from.
+        won = [(row, [*OPEN_PATH, "won"]) for row in WON_DEALS]
+        lost = [(row[:5], [*OPEN_PATH[: OPEN_PATH.index(row[5]) + 1], "lost"]) for row in LOST_DEALS]
+        for (name, contact, value, closed_ago, days_open), path in sorted(won + lost, key=lambda item: -item[0][3]):
             start = self.at(closed_ago + days_open)
             end = self.at(closed_ago)
             self.replay(name, contact, value, path, start, end, end.date())
@@ -138,8 +142,17 @@ class _Builder:
             for index, deal_id in enumerate(list(ids)):
                 deals.move(self.conn, deal_id, stage, index)
 
-    def activity(self, *, kind: str, description: str, occurred_at: datetime, contact_id, deal_id,
-                 follow_up_date=None, done: bool = False) -> None:
+    def activity(
+        self,
+        *,
+        kind: str,
+        description: str,
+        occurred_at: datetime,
+        contact_id,
+        deal_id,
+        follow_up_date=None,
+        done: bool = False,
+    ) -> None:
         self.conn.execute(
             sa.insert(db.activities).values(
                 kind=kind,
@@ -163,8 +176,14 @@ class _Builder:
                 links = {"contact_id": deal["contact"], "deal_id": deal["id"]}
             else:
                 links = {"contact_id": self.contacts[about]["id"], "deal_id": None}
-            self.activity(kind=kind, description=description, occurred_at=occurred_at,
-                          follow_up_date=follow_up_date, done=done, **links)
+            self.activity(
+                kind=kind,
+                description=description,
+                occurred_at=occurred_at,
+                follow_up_date=follow_up_date,
+                done=done,
+                **links,
+            )
 
         # Logged on each deal, linking the deal and its main contact, during its life.
         for name, deal in self.deals.items():

@@ -23,7 +23,14 @@ export type OrganizationRow = Organization & {
 export type OrganizationPageData = Organization & {
   last_activity: string | null;
   figures: { contact_count: number; open_deal_count: number; open_pipeline: number; revenue_won: number };
-  contacts: { id: number; name: string; email: string; job_title: string | null; status: ContactStatus; last_activity: string | null }[];
+  contacts: {
+    id: number;
+    name: string;
+    email: string;
+    job_title: string | null;
+    status: ContactStatus;
+    last_activity: string | null;
+  }[];
   deals: {
     id: number;
     name: string;

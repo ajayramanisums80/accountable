@@ -6,7 +6,7 @@ Which OWASP lists and rules in `docs/standards/secure_coding_standards.md` apply
 |---|---|
 | Catalog version checked against | 1.0.0 |
 | ASVS level | 1 for now: a local app for one person, with no sign-in. Review this when sign-in or publishing arrives. |
-| Last validated | 2026-12-15, on branch `harness` |
+| Last validated | 2026-12-15, on branch `harness`, after the checks were added (harness practice 3) |
 | Validated by | [Owner] (drafted by the coding agent, for the owner's review) |
 | Next validation | At the Design stage of the next change (dark mode) |
 
@@ -76,23 +76,23 @@ Test files named below are in `backend/tests/` unless a path is given.
 | SEC-WEB-09 | Met | The backend and Vite answer only to `localhost`, `127.0.0.1` and names in `ACCOUNTABLE_ALLOWED_HOSTS` | `test_app.py`: `test_only_the_apps_own_host_names_are_answered`; `docs/security_fix.md` | |
 | SEC-WEB-10 | Gap | `package-lock.json` and `uv.lock` are committed. There's no CI yet to install from them. | Lock files in the repo | GAP-04 |
 | SEC-WEB-11 | Met | Each library is named and justified in spec 2.1. New ones need the plan to make the case. | `docs/spec.md` 2.1 | |
-| SEC-WEB-12 | Gap | No dependency scan | | GAP-02 |
+| SEC-WEB-12 | Gap | `npm run audit` runs `npm audit --audit-level=high` (the root, and the lint tools in `tools/eslint`) and pip-audit, by hand. It isn't in `npm run check`, because it needs the internet (`docs/STANDARDS.md` section 4, decision 3). The scans in CI, on every push and weekly, come in practice 4. | `npm run audit` on 2026-12-15: no known vulnerabilities in any of the three | GAP-02 (CI part) |
 | SEC-WEB-13 | Gap | The Playwright MCP server runs `@latest`. CI actions aren't written yet. | `.mcp.json` | GAP-03 |
 | SEC-WEB-14 | Later | No cryptography in the app | | Sign-in, or data leaving the computer |
-| SEC-WEB-15 | Later | No tokens or secret IDs | | Sign-in |
+| SEC-WEB-15 | Later | No tokens or secret IDs. ruff's `S311` already refuses Python's standard random generator, apart from the sample data's (SEXC-01). | `check:ruff` | Sign-in |
 | SEC-WEB-16 | Later | Runs on `localhost` only. `docs/security_fix.md` says publishing needs HTTPS through a proxy. | `docs/security_fix.md` | Publishing |
 | SEC-WEB-17 | Met | Pydantic models check every request, with a message for each field | `test_app.py`: `test_the_error_format`; each feature's API tests | |
-| SEC-WEB-18 | Met | SQLAlchemy Core with bound parameters; no SQL built from strings | Review. Linter check once GAP-02's ruff `S` rules are on. | |
-| SEC-WEB-19 | Met | No shell, `eval` or dynamic import with input | Search of `backend/`, `scripts/` and `frontend/src/` on 2026-12-15 | |
-| SEC-WEB-20 | Met | React encodes all output. No `dangerouslySetInnerHTML` or `innerHTML`. | Search of `frontend/src/` on 2026-12-15 | |
+| SEC-WEB-18 | Met | SQLAlchemy Core with bound parameters; no SQL built from strings. ruff's `S608` refuses SQL built from strings in Python. | `check:ruff` in `npm run check` | |
+| SEC-WEB-19 | Met | No shell, `eval` or dynamic import with input. ruff's `S` rules refuse `eval`, `exec` and shell calls in Python (`S102`, `S307`, `S602` to `S607`). ESLint's `no-eval`, `no-implied-eval` and `no-new-func` refuse them in the frontend, the end-to-end tests and the Node scripts. | `check:ruff`, `check:eslint` | |
+| SEC-WEB-20 | Met | React encodes all output. ESLint's `react/no-danger` refuses `dangerouslySetInnerHTML` in `frontend/src/`. | `check:eslint` | |
 | SEC-WEB-21 | Later | No file paths from user input | | Uploads or file exports |
 | SEC-WEB-22 | Gap | No threat model yet | | GAP-05 |
 | SEC-WEB-23 | Gap | Deal values are limited to $1,000,000,000,000 in the form and the API. Text fields (names, emails, notes) have no length limit in validation. The database columns say 200 characters, but SQLite doesn't enforce that, and Postgres would refuse longer text with an unexpected error. | Deal value tests in `test_deals.py` and `frontend/src/lib/money.test.ts` | GAP-06 |
 | SEC-WEB-24 to SEC-WEB-26 | Later | No sign-in | | Sign-in |
-| SEC-WEB-27 | Gap | `.env` is git-ignored and denied to agents. gitleaks finds nothing in 241 commits or the working folder. The scan doesn't run on commit or in CI yet. | gitleaks run on 2026-12-15 | GAP-04 |
-| SEC-WEB-28 | Met | The frontend holds no secrets | gitleaks; review | |
+| SEC-WEB-27 | Gap | `.env` is git-ignored and denied to agents. `npm run check` runs gitleaks over the history and the working folder, ignored files included. `.gitleaks.toml` allows only the root `.env`, by path, with a comment saying why. A throwaway repo showed the allowance is exact: a key in `.env` passed, the same key in `sub/.env` or another file was caught. The scan doesn't run on commit or in CI yet. | `check:secrets-history` (243 commits) and `check:secrets-folder`, clean on 2026-12-15 | GAP-04 |
+| SEC-WEB-28 | Met | The frontend holds no secrets | `check:secrets-history`, `check:secrets-folder`; review | |
 | SEC-WEB-29 | Met | Deletes and moves run in one transaction each | Delete and move tests in `test_contacts.py`, `test_deals.py` and `test_organizations.py`; spec 2.2 | |
-| SEC-WEB-30 | Met | No `pickle`, `yaml.load` or `eval` anywhere | Search on 2026-12-15 | |
+| SEC-WEB-30 | Met | No `pickle`, `yaml.load` or `eval` anywhere. ruff's `S301`, `S506` and `S307` refuse them in Python. | `check:ruff` | |
 | SEC-WEB-31 | Later | Only unexpected errors are logged. Refused hosts and origins aren't. Low value while the app is local and single-user. | `backend/main.py` | Publishing, or sign-in |
 | SEC-WEB-32 | Met | The error log has the method and path only, with no record data | `backend/main.py`; `test_app.py`: `test_an_unexpected_error_answers_in_the_error_format` | |
 | SEC-WEB-33 | Met | One error handler inside the CORS layer answers 500 with a plain message, and logs the detail | `test_app.py`: `test_an_unexpected_error_answers_in_the_error_format`, `test_an_unexpected_error_keeps_its_cors_headers` | |
@@ -153,7 +153,7 @@ Test files named below are in `backend/tests/` unless a path is given.
 
 | Rule | Status | How it's met in Accountable | Evidence | Trigger or gap |
 |---|---|---|---|---|
-| SEC-NHI-03 | Gap | No secrets in the repo (gitleaks clean). On 2026-12-15 an API token was found in plain text in the owner's user-level coding agent settings, outside the repo. It's reported to the owner, and the value isn't recorded here. | gitleaks run | GAP-08 |
+| SEC-NHI-03 | Gap | No secrets in the repo (gitleaks clean, and now part of `npm run check`). On 2026-12-15 an API token was found in plain text in the owner's user-level coding agent settings, outside the repo. It's reported to the owner, and the value isn't recorded here. | gitleaks run | GAP-08 |
 | SEC-NHI-01, SEC-NHI-02, SEC-NHI-04 to SEC-NHI-10 | Later | No machine identities in the project yet | | CI's first token (practice 4), or deployment |
 
 ### 3.7 Client-Side
@@ -179,7 +179,7 @@ Test files named below are in `backend/tests/` unless a path is given.
 | Gap | Rules | What's missing | Plan | Owner | Due | Closed |
 |---|---|---|---|---|---|---|
 | GAP-01 | SEC-WEB-08 | Content Security Policy and other security headers | Decided: with the publishing change. Two API headers are optional before then (`docs/STANDARDS.md` section 4, decision 4). | [Owner] | | |
-| GAP-02 | SEC-WEB-12, SEC-WEB-18 to SEC-WEB-20 | Dependency scans (`npm audit`, `pip-audit`), and security lint rules (ruff `S`, ESLint `react/no-danger`, `no-eval`) | Decided (`docs/STANDARDS.md` section 4, decisions 2 and 3): lint rules in `npm run check` in practice 3; `npm run audit` in practice 3; scans in CI, on every push and weekly, in practice 4 | [Owner] | Harness branch | |
+| GAP-02 | SEC-WEB-12, SEC-WEB-18 to SEC-WEB-20 | Dependency scans (`npm audit`, `pip-audit`), and security lint rules (ruff `S`, ESLint `react/no-danger`, `no-eval`) | Decided (`docs/STANDARDS.md` section 4, decisions 2 and 3): lint rules in `npm run check` in practice 3; `npm run audit` in practice 3; scans in CI, on every push and weekly, in practice 4 | [Owner] | Harness branch | Narrowed 2026-12-15: the lint rules are in `npm run check` (SEC-WEB-18 to SEC-WEB-20 Met), and `npm run audit` exists. Left: the scans in CI (practice 4). |
 | GAP-03 | SEC-WEB-13, SEC-AGT-05 | MCP server unpinned. CI actions must be pinned when written. | Recommendation HR-1.3; pin actions in practice 4 (HR-4.6) | [Owner] | Harness branch | |
 | GAP-04 | SEC-WEB-10, SEC-WEB-27, SEC-AGT-09, SEC-CICD-05 to SEC-CICD-07, SEC-CICD-09 to SEC-CICD-11 | No hooks and no CI | Harness practice 4 | [Owner] | Harness branch | |
 | GAP-05 | SEC-WEB-22 | No threat model | When the security process is applied (Prompt B in `docs/security_process/security_status.md`) | [Owner] | After Maintain | |
@@ -195,10 +195,12 @@ SEC- rules that apply but are deliberately not followed. A **gap** is a rule tha
 
 | Exception | Rule | Where (file or line) | Reason | Compensating control | Approved by | Review by |
 |---|---|---|---|---|---|---|
-| (none yet) | | | | | | |
+| SEXC-01 | SEC-WEB-15, through ruff `S311` (standard random generator) | `backend/seed.py`, the line that makes the sample data's generator, marked `# noqa: S311` | The generator only picks the made-up sample data (times of day, which note text to use). It must be seeded, so the sample data is the same every time (spec 1.6), and the `secrets` module can't be seeded. Nothing in the app makes secrets, tokens or IDs with it. | S311 stays on everywhere else, so any other use of `random`, such as a token in the sign-in change, is still refused. The exception is one line, with a comment naming it. | Owner, 2026-12-15 | The sign-in change |
+| SEXC-02 | ruff `S101` (`assert`) | `backend/tests/`, by path, in `pyproject.toml` | pytest checks results with `assert`. In app code an `assert` disappears when Python runs with `-O`, so S101 stays on there. | The allowance is for the tests folder only; app code is still checked. | Owner, 2026-12-15 (`docs/STANDARDS.md` section 4, decision 2) | When the test folder moves |
 
 ## 6. Validation log
 
 | Date | Change (branch) | Catalog version | What changed in this file | By |
 |---|---|---|---|---|
 | 2026-12-15 | `harness` | 1.0.0 | First version | Drafted by the coding agent, for the owner's review |
+| 2026-12-15 | `harness` | 1.0.0 | The checks added (harness practice 3): SEC-WEB-18 to SEC-WEB-20 and SEC-WEB-30 now checked by ruff `S` and ESLint; gitleaks in `npm run check` with the `.env` allowance (SEC-WEB-27, SEC-WEB-28); `npm run audit` for SEC-WEB-12; GAP-02 narrowed to the CI scans; exceptions SEXC-01 (`S311` in `seed.py`, under SEC-WEB-15) and SEXC-02 (`assert` in the tests) | The coding agent, for the owner's review |

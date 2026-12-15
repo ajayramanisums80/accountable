@@ -26,9 +26,12 @@ function dashboard(api: APIRequestContext) {
 test("the header shows today's date", async ({ page, api }) => {
   const today = await serverToday(api);
   const [y, m, d] = today.split("-").map(Number);
-  const long = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "short", day: "numeric", year: "numeric" }).format(
-    new Date(y!, m! - 1, d!),
-  );
+  const long = new Intl.DateTimeFormat("en-US", {
+    weekday: "long",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date(y!, m! - 1, d!));
   await page.goto("/");
   await expect(page.getByTestId("today")).toHaveText(long);
 });
@@ -52,10 +55,15 @@ test("every figure matches the API for the seeded data", async ({ page, api }) =
   for (const step of data.funnel) {
     await expect(page.getByTestId(`funnel-${step.stage}`)).toContainText(`${step.count} deals`);
   }
-  await expect(page.getByTestId("follow-up")).toHaveCount(data.follow_ups.overdue.length + data.follow_ups.due_soon.length);
+  await expect(page.getByTestId("follow-up")).toHaveCount(
+    data.follow_ups.overdue.length + data.follow_ups.due_soon.length,
+  );
   await expect(page.getByTestId("recent-entry")).toHaveCount(10);
   // The open pipeline matches the Deals table's open deals.
-  const open = (await getJson<{ stage: string; value: number }[]>(api, "/api/deals?state=open")).reduce((s, d) => s + d.value, 0);
+  const open = (await getJson<{ stage: string; value: number }[]>(api, "/api/deals?state=open")).reduce(
+    (s, d) => s + d.value,
+    0,
+  );
   expect(open).toBe(data.open_pipeline.value);
 });
 
@@ -125,7 +133,11 @@ test("a follow-up opens its deal or contact, and a recent entry opens its record
   await page.getByTestId("follow-up").filter({ hasText: "Chase the signed order form" }).getByRole("button").click();
   await expect(page.getByRole("heading", { level: 1, name: "Warehouse sensors" })).toBeVisible();
   await page.goBack();
-  await page.getByTestId("follow-up").filter({ hasText: "Call back about onboarding dates" }).getByRole("button").click();
+  await page
+    .getByTestId("follow-up")
+    .filter({ hasText: "Call back about onboarding dates" })
+    .getByRole("button")
+    .click();
   await expect(page.getByRole("heading", { level: 1, name: "Aisha Karim" })).toBeVisible();
   await page.goBack();
   const first = page.getByTestId("recent-entry").first();
@@ -139,8 +151,7 @@ test("the app's own entries look different in recent activity", async ({ page })
   const auto = page.locator('[data-testid="recent-entry"][data-entry="auto"]');
   await expect(auto.first()).toBeVisible();
   await expect(auto.first().locator(".act-text")).toHaveCSS("font-style", "italic");
-  await expect(page.locator('[data-testid="recent-entry"][data-entry="logged"]').first().locator(".act-text")).toHaveCSS(
-    "font-style",
-    "normal",
-  );
+  await expect(
+    page.locator('[data-testid="recent-entry"][data-entry="logged"]').first().locator(".act-text"),
+  ).toHaveCSS("font-style", "normal");
 });

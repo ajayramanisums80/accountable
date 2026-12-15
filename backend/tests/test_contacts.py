@@ -8,7 +8,7 @@ from backend import activities, clock, contacts, deals, organizations
 from backend.activities import ActivityCreate
 from backend.contacts import ContactIn
 
-from .conftest import NOW, activity_rows, contact_row, deal_row
+from .conftest import NOW, activity_rows, contact_row, deal_row, error_detail
 
 
 def errors(exc: ValidationError) -> dict[str, str]:
@@ -17,7 +17,7 @@ def errors(exc: ValidationError) -> dict[str, str]:
 
 def test_name_email_and_organization_are_required():
     with pytest.raises(ValidationError) as exc:
-        ContactIn()
+        ContactIn.model_validate({})
     assert errors(exc.value) == {
         "name": "Enter a name",
         "email": "Enter an email address",
@@ -43,8 +43,8 @@ def test_a_duplicate_email_is_refused_in_any_case(conn, make):
     with pytest.raises(HTTPException) as exc:
         contacts.create(conn, ContactIn(name="J", email="JANE@Acme.COM", organization_id=org))
     assert exc.value.status_code == 409
-    assert exc.value.detail["message"] == "Jane Doe already uses this email."
-    assert exc.value.detail["details"] == {"reason": "duplicate_email", "contact_id": jane, "contact_name": "Jane Doe"}
+    assert error_detail(exc)["message"] == "Jane Doe already uses this email."
+    assert error_detail(exc)["details"] == {"reason": "duplicate_email", "contact_id": jane, "contact_name": "Jane Doe"}
 
 
 def test_a_contact_can_keep_their_own_email_when_edited(conn, make):
@@ -60,7 +60,7 @@ def test_a_flagged_contact_cant_be_saved_until_an_organization_is_picked(conn, m
     organizations.delete(conn, org)
     assert contacts.get_one(conn, jane)["organization_id"] is None
     with pytest.raises(ValidationError):
-        ContactIn(name="Jane", email="jane@acme.com", organization_id=None)
+        ContactIn.model_validate({"name": "Jane", "email": "jane@acme.com", "organization_id": None})
     new_org = make.org()
     saved = contacts.update(conn, jane, ContactIn(name="Jane", email="jane@acme.com", organization_id=new_org))
     assert saved["organization_id"] == new_org
@@ -70,7 +70,7 @@ def test_an_organization_that_doesnt_exist_is_refused(conn):
     with pytest.raises(HTTPException) as exc:
         contacts.create(conn, ContactIn(name="Jane", email="jane@acme.com", organization_id=999))
     assert exc.value.status_code == 422
-    assert exc.value.detail["fields"] == {"organization_id": "Pick an organization"}
+    assert error_detail(exc)["fields"] == {"organization_id": "Pick an organization"}
 
 
 class TestMovingOrganization:
@@ -87,8 +87,8 @@ class TestMovingOrganization:
         with pytest.raises(HTTPException) as exc:
             contacts.update(conn, self.jane, self.move)
         assert exc.value.status_code == 409
-        assert exc.value.detail["message"] == "Jane is the main contact on 1 open deal at Old Co."
-        assert [d["id"] for d in exc.value.detail["details"]["deals"]] == [self.open_deal]
+        assert error_detail(exc)["message"] == "Jane is the main contact on 1 open deal at Old Co."
+        assert [d["id"] for d in error_detail(exc)["details"]["deals"]] == [self.open_deal]
         assert contact_row(conn, self.jane)["organization_id"] == self.old
 
     def test_confirming_clears_them_from_those_deals_which_are_flagged(self, conn, make):
@@ -176,8 +176,18 @@ def test_routes_add_read_edit_and_delete(client, conn, make):
     jane = created.json()
     assert jane["status"] == "lead"
     assert jane["organization_name"] == "Acme"
-    assert set(jane) >= {"id", "name", "email", "phone", "job_title", "organization_id", "status", "last_activity",
-                         "created_at", "updated_at"}
+    assert set(jane) >= {
+        "id",
+        "name",
+        "email",
+        "phone",
+        "job_title",
+        "organization_id",
+        "status",
+        "last_activity",
+        "created_at",
+        "updated_at",
+    }
     assert "email_lower" in jane
 
     listed = client.get("/api/contacts", params={"status": "lead"}).json()
@@ -194,7 +204,9 @@ def test_routes_add_read_edit_and_delete(client, conn, make):
     assert edited.json()["status"] == "qualified"
     assert client.get(f"/api/contacts/{jane['id']}/timeline").json() == []
     assert client.get(f"/api/contacts/{jane['id']}/delete-impact").json() == {
-        "activities_deleted": 0, "activities_kept": 0, "deals_unlinked": 0,
+        "activities_deleted": 0,
+        "activities_kept": 0,
+        "deals_unlinked": 0,
     }
     assert client.delete(f"/api/contacts/{jane['id']}").status_code == 204
     assert client.get(f"/api/contacts/{jane['id']}").status_code == 404

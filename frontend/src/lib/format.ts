@@ -4,7 +4,12 @@
 const moneyFormat = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
 const shortDateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
-const longDateFormat = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "short", day: "numeric", year: "numeric" });
+const longDateFormat = new Intl.DateTimeFormat("en-US", {
+  weekday: "long",
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
 const timeFormat = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
 const weekdayFormat = new Intl.DateTimeFormat("en-US", { weekday: "long" });
 const monthFormat = new Intl.DateTimeFormat("en-US", { month: "short" });

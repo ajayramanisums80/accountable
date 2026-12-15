@@ -52,7 +52,9 @@ def apply_stage(conn: Connection, deal: dict, new_stage: str, typed: dict | None
     changes: dict = {"stage": new_stage, "updated_at": now}
 
     # Rule 1: the stage's usual probability, unless one was typed.
-    changes["probability"] = typed["probability"] if typed.get("probability") is not None else USUAL_PROBABILITY[new_stage]
+    changes["probability"] = (
+        typed["probability"] if typed.get("probability") is not None else USUAL_PROBABILITY[new_stage]
+    )
 
     # Rule 2: getting Won or Lost sets the close date to today, unless one was typed.
     if typed.get("close_date") is not None:

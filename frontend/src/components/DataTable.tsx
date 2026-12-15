@@ -54,7 +54,7 @@ function matches<T>(row: T, columns: Column<T>[], query: string): boolean {
   });
 }
 
-export function DataTable<T extends Record<string, any>>({
+export function DataTable<T extends object>({
   rows,
   columns,
   rowId,

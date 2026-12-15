@@ -80,12 +80,7 @@ function FollowUp({ entry, overdue = false, today }: { entry: Activity; overdue?
           <Check size={12} aria-hidden />
         </Checkbox.Indicator>
       </Checkbox.Root>
-      <button
-        type="button"
-        className="fu-open"
-        onClick={() => link && navigate(link)}
-        title={relativeDay(due)}
-      >
+      <button type="button" className="fu-open" onClick={() => link && navigate(link)} title={relativeDay(due)}>
         <span className="fu-text">{entry.description}</span>
         <span className="fu-about">{aboutName(entry)}</span>
       </button>

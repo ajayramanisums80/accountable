@@ -16,7 +16,11 @@ export function mockApi(routes: Routes) {
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
     calls.push({ method, path, body });
     const route = routes[`${method} ${path}`];
-    if (!route) return new Response(JSON.stringify({ message: "Not found" }), { status: 404, headers: { "content-type": "application/json" } });
+    if (!route)
+      return new Response(JSON.stringify({ message: "Not found" }), {
+        status: 404,
+        headers: { "content-type": "application/json" },
+      });
     const answer = typeof route === "function" ? route(body) : route;
     const status = answer.status ?? 200;
     return new Response(status === 204 ? null : JSON.stringify(answer.body ?? {}), {

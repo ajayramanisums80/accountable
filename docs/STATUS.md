@@ -7,6 +7,7 @@ The MVP is built: all nine phases of `docs/changes/mvp/plan.md` are done and `np
 - **Node.js 24 or later**, from https://nodejs.org (the LTS download is fine).
 - **uv**, the Python package manager, from https://docs.astral.sh/uv/getting-started/installation/. uv installs Python 3.12 for you.
 - **Google Chrome**, from https://www.google.com/chrome/. The app also works in current Edge, Firefox and Safari.
+- **gitleaks**, only for `npm run check`: on a Mac `brew install gitleaks`, otherwise from https://github.com/gitleaks/gitleaks/releases.
 
 ### Open a terminal in the project folder
 
@@ -27,7 +28,9 @@ If it says a port is in use, another program (or another copy of Accountable) is
 ### Other commands
 
 - `npm run seed` puts the sample data back, replacing everything. It works while the app is running; switch back to the browser tab to see it.
-- `npm test` runs every test: a TypeScript type check, the start scripts, the backend, the frontend, and end-to-end tests in Chrome. It runs all five even when one fails, ends with a summary, and exits with 1 if any test failed. The tests use their own ports and database, so they never touch your data, and they can run while the app is running.
+- `npm test` runs every test: a TypeScript type check, the start scripts, the backend, the frontend, and end-to-end tests in Chrome. It runs all five even when one fails, ends with a summary, and exits with 1 if any test failed. The backend and frontend tests also fail if their coverage drops under its floor. The tests use their own ports and database, so they never touch your data, and they can run while the app is running.
+- `npm run check` runs every check on the code, then every test: formatting, lint with the complexity limit and the security rules, the Python type check, and a secret scan. It takes about a minute. `npm run check:quick` leaves out the end-to-end tests and takes about 15 seconds. `npm run format` fixes the formatting.
+- `npm run audit` checks the npm and Python packages for known vulnerabilities. It needs the internet.
 
 Your data is in `data/accountable.db`.
 
@@ -178,6 +181,22 @@ Your data is in `data/accountable.db`.
     - SAST in CI in practice 4.
   - Exceptions moved out of `STANDARDS.md` into the applicability files: CS-, PR-CS- and MS- rules in `coding_applicability.md`, and SEC- rules in `security_applicability.md`, with a compensating control.
   - The owner accepted `docs/coding/` as the home of the coding applicability file.
+- Enforced standards, the checks (practice 3, step 3b):
+  - `npm run check` runs 12 steps through `scripts/check.mjs`, even when one fails, and ends with a summary: Prettier, ESLint, ruff format, ruff check, ty, gitleaks over the history and over the working folder, then `npm test`'s five suites, so tsc runs once. `npm run check:quick` leaves out the end-to-end tests. `npm run format` runs Prettier and ruff format. `npm run audit` runs `npm audit` (root and lint tools) and pip-audit, outside the check.
+  - ESLint has the recommended JavaScript, TypeScript, React Hooks and `jsx-a11y` rules, plus `react/no-danger`, `no-eval`, `no-implied-eval`, `no-new-func` and complexity 15. Warnings fail too. It lives in `tools/eslint/` with its own TypeScript 6, because typescript-eslint can't use TypeScript 7. `install-if-needed.mjs` installs it.
+  - ruff has its default rules plus `S` (bandit) and `C901` at 15; `assert` is allowed in `backend/tests/` only. ty checks the backend.
+  - `.gitleaks.toml` allows only the git-ignored `.env`, by path. A test in a throwaway repo showed the allowance covers that one file.
+  - Coverage floors, in the tools' config: backend 95% counting branches (96% today); frontend 46% statements, 44% branches, 41% functions, 47% lines (today's figures). `main.tsx` is left out (CEXC-02).
+  - What the first run found, all fixed at the cause:
+    - 41 type findings, mostly request models typed with function calls and `None` defaults, hidden by 14 `# type: ignore` comments. The models now use `Annotated[type, rule]` with a shared `FormIn` base, so a missing field still gets its own message. No ignore comments are left.
+    - three functions over the complexity limit (the contact and deal forms, and `api()`), split;
+    - the board copying its data into state in an effect, and a test writing to an outer variable while rendering;
+    - an `any` in `DataTable`;
+    - the board card handling clicks as an `article` (now a `div` with the `button` role it already had);
+    - smaller ruff findings (a catch-all that now logs with `log.exception`, unsorted imports, an unused variable).
+  - One exception, approved by the owner: `random.Random` in `backend/seed.py` makes the seeded sample data, so ruff's `S311` is ignored on that one line (SEXC-01). `assert` in the tests is SEXC-02, per decision 2.
+  - `AGENTS.md` now says to run `npm run check` before calling work finished. The coding and security applicability files, and spec 1.7 and 2.7, are updated.
+  - `npm run check` passes: 12 checks, 31 script tests, 190 backend, 97 frontend, 64 end-to-end; about 65 seconds, and `check:quick` about 16. `npm run audit` finds no known vulnerabilities.
 
 ## Parked gaps
 
@@ -185,12 +204,12 @@ The owner parked these on 2026-12-15. Some close during the harness work. **Remi
 
 | Gap | What | Likely closed by |
 |---|---|---|
-| CGAP-01 | Prettier, ESLint, ruff, ty, the complexity limit, coverage, `npm run check` | Practice 3, add the checks |
+| CGAP-01 | Prettier, ESLint, ruff, ty, the complexity limit, coverage, `npm run check` | **Closed** 2026-12-15 by practice 3 |
 | CGAP-02 | Hooks and CI | Practice 4 |
 | CGAP-03 | Hard-coded colours in six frontend files | Dark mode |
 | CGAP-04 | Code not yet checked for names, comments, commented-out code, consistency, brittle tests | A review pass after practice 3 |
 | GAP-01 | Content Security Policy | The publishing change |
-| GAP-02 | Dependency scans and security lint rules | Practice 3 (lint rules, `npm run audit`), practice 4 (scans in CI) |
+| GAP-02 | Dependency scans and security lint rules | **Narrowed** 2026-12-15: lint rules and `npm run audit` done in practice 3. Left: scans in CI, practice 4 |
 | GAP-03 | Unpinned MCP server; CI actions to pin | Practices 1 and 4 |
 | GAP-04 | Secret scan on commit and in CI, locked installs in CI, hooks that stop loops | Practice 4 |
 | GAP-05 | Threat model | When the security process is applied |

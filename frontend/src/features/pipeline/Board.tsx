@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -32,7 +32,8 @@ type Props = {
 };
 
 // The board's drag and drop, with dnd-kit. While a card is dragged, the
-// columns' order is kept here; on drop, onMove saves it.
+// columns' order is kept here; on drop, onMove saves it. The rest of the time
+// the columns show the board's own order.
 export function Board({ board, onMove, onAdd }: Props) {
   const sensors = useSensors(
     // A small distance, so a click still opens the deal.
@@ -43,13 +44,12 @@ export function Board({ board, onMove, onAdd }: Props) {
       keyboardCodes: { start: ["Space"], cancel: ["Escape"], end: ["Space"] },
     }),
   );
-  const [order, setOrder] = useState<Order>(() => orderOf(board));
+  const boardOrder = useMemo(() => orderOf(board), [board]);
+  // The order while a card is dragged, and null otherwise.
+  const [dragOrder, setDragOrder] = useState<Order | null>(null);
+  const order = dragOrder ?? boardOrder;
   const [active, setActive] = useState<Deal | null>(null);
   const origin = useRef<{ stage: StageKey; index: number } | null>(null);
-
-  useEffect(() => {
-    if (!active) setOrder(orderOf(board));
-  }, [board, active]);
 
   const deals = useMemo(() => new Map(board.columns.flatMap((c) => c.cards).map((d) => [d.id, d])), [board]);
 
@@ -63,6 +63,7 @@ export function Board({ board, onMove, onAdd }: Props) {
     const deal = deals.get(Number(dragged.id)) ?? null;
     const stage = containerOf(dragged.id);
     setActive(deal);
+    setDragOrder(boardOrder);
     origin.current = stage ? { stage, index: order[stage].indexOf(Number(dragged.id)) } : null;
   }
 
@@ -71,7 +72,8 @@ export function Board({ board, onMove, onAdd }: Props) {
     const from = containerOf(dragged.id);
     const to = containerOf(over.id);
     if (!from || !to || from === to) return;
-    setOrder((current) => {
+    setDragOrder((dragging) => {
+      const current = dragging ?? boardOrder;
       const id = Number(dragged.id);
       const target = current[to].filter((x) => x !== id);
       const overIndex = target.indexOf(Number(over.id));
@@ -89,18 +91,15 @@ export function Board({ board, onMove, onAdd }: Props) {
     const deal = deals.get(id);
     const start = origin.current;
     setActive(null);
+    setDragOrder(null);
     origin.current = null;
-    if (!over || !deal || !start) {
-      setOrder(orderOf(board));
-      return;
-    }
+    if (!over || !deal || !start) return;
     const stage = containerOf(over.id) ?? containerOf(dragged.id);
     if (!stage) return;
     let ids = order[stage];
     const from = ids.indexOf(id);
     const to = ids.indexOf(Number(over.id));
     if (from >= 0 && to >= 0 && from !== to) ids = arrayMove(ids, from, to);
-    setOrder({ ...order, [stage]: ids });
     const index = ids.indexOf(id);
     if (stage === start.stage && index === start.index) return;
     onMove(deal, stage, index);
@@ -115,15 +114,17 @@ export function Board({ board, onMove, onAdd }: Props) {
       onDragEnd={handleEnd}
       onDragCancel={() => {
         setActive(null);
+        setDragOrder(null);
         origin.current = null;
-        setOrder(orderOf(board));
       }}
       accessibility={{
         announcements: {
           onDragStart: ({ active: a }) => `Picked up ${deals.get(Number(a.id))?.name ?? "deal"}.`,
           onDragOver: ({ over }) => (over ? `Over ${String(containerOf(over.id) ?? "")}.` : "Not over a column."),
           onDragEnd: ({ active: a, over }) =>
-            over ? `Dropped ${deals.get(Number(a.id))?.name ?? "deal"} in ${String(containerOf(over.id) ?? "")}.` : "Dropped.",
+            over
+              ? `Dropped ${deals.get(Number(a.id))?.name ?? "deal"} in ${String(containerOf(over.id) ?? "")}.`
+              : "Dropped.",
           onDragCancel: () => "Move cancelled.",
         },
       }}

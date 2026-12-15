@@ -1,0 +1,16 @@
+# Prettier formats the code and its config. Docs, course material and
+# generated or third-party files keep their own layout.
+*.md
+docs/
+course/
+community_contributions/
+assets/
+data/
+tmp/
+test-results/
+playwright-report/
+frontend/dist/
+package-lock.json
+.venv/
+.claude/
+.mcp.json

@@ -82,5 +82,7 @@ test("stage entries look different and have no edit or delete", async ({ page, a
     await expect(entry.getByRole("button")).toHaveCount(0);
     await expect(entry.locator(".entry-text")).toHaveCSS("font-style", "italic");
   }
-  await expect(page.locator('[data-entry="logged"]').first().getByRole("button", { name: "Edit activity" })).toBeVisible();
+  await expect(
+    page.locator('[data-entry="logged"]').first().getByRole("button", { name: "Edit activity" }),
+  ).toBeVisible();
 });

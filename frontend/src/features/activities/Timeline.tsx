@@ -132,7 +132,12 @@ export function Timeline({ entries, showAbout = false, onEdit, onDelete, onSetDo
                   {relativeDateTime(entry.occurred_at)}
                 </time>
                 <div className="row-actions">
-                  <button type="button" className="icon-btn" aria-label="Edit activity" onClick={() => setEditing(entry)}>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    aria-label="Edit activity"
+                    onClick={() => setEditing(entry)}
+                  >
                     <Pencil size={14} aria-hidden />
                   </button>
                   <button

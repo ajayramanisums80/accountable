@@ -9,6 +9,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const MIN_NODE_MAJOR = 24;
+// ESLint has its own install here, with the TypeScript 6 that typescript-eslint
+// needs, apart from the project's TypeScript 7 (tools/eslint/package.json).
+export const LINT_TOOLS = join("tools", "eslint");
 
 export function stampPath(root) {
   return join(root, "node_modules", ".accountable-install-stamp");
@@ -28,11 +31,14 @@ export function lockHash(root) {
   hash.update(readOrEmpty(join(root, "package-lock.json")));
   hash.update("\0");
   hash.update(readOrEmpty(join(root, "uv.lock")));
+  hash.update("\0");
+  hash.update(readOrEmpty(join(root, LINT_TOOLS, "package-lock.json")));
   return hash.digest("hex");
 }
 
 export function needsInstall(root) {
   if (!existsSync(join(root, ".venv"))) return true;
+  if (!existsSync(join(root, LINT_TOOLS, "node_modules"))) return true;
   const stamp = stampPath(root);
   if (!existsSync(stamp)) return true;
   return readFileSync(stamp, "utf8").trim() !== lockHash(root);
@@ -85,6 +91,10 @@ export function installIfNeeded({
   );
   if (run("npm", ["install"], root) !== 0) {
     error("npm install failed. Check your internet connection, then try again.");
+    return 1;
+  }
+  if (run("npm", ["install", "--prefix", LINT_TOOLS], root) !== 0) {
+    error("npm install of the lint tools failed. Check your internet connection, then try again.");
     return 1;
   }
   if (run("uv", ["sync"], root) !== 0) {

@@ -1,0 +1,17 @@
+{
+  "name": "accountable-eslint",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "ESLint and its plugins, with the TypeScript 6 that typescript-eslint needs. The project itself type checks with TypeScript 7, which has no JavaScript API for ESLint to use.",
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0"
+  }
+}

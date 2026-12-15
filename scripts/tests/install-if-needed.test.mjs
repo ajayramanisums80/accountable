@@ -3,12 +3,16 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { installIfNeeded, lockHash, stampPath } from "../install-if-needed.mjs";
+import { installIfNeeded, LINT_TOOLS, lockHash, stampPath } from "../install-if-needed.mjs";
+
+const ALL_INSTALLS = ["npm install", `npm install --prefix ${LINT_TOOLS}`, "uv sync"];
 
 function project() {
   const root = mkdtempSync(join(tmpdir(), "accountable-install-"));
   writeFileSync(join(root, "package-lock.json"), '{"lockfileVersion": 3}');
   writeFileSync(join(root, "uv.lock"), "version = 1");
+  mkdirSync(join(root, LINT_TOOLS), { recursive: true });
+  writeFileSync(join(root, LINT_TOOLS, "package-lock.json"), '{"lockfileVersion": 3}');
   return root;
 }
 
@@ -25,6 +29,7 @@ function standIns(root) {
       run: (command, args) => {
         calls.push([command, ...args].join(" "));
         if (command === "uv") mkdirSync(join(root, ".venv"), { recursive: true });
+        if (args.includes("--prefix")) mkdirSync(join(root, LINT_TOOLS, "node_modules"), { recursive: true });
         return 0;
       },
       log: (m) => messages.push(m),
@@ -38,7 +43,7 @@ test("with no stamp it runs both installs and writes the stamp", (t) => {
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const s = standIns(root);
   assert.equal(installIfNeeded(s.options), 0);
-  assert.deepEqual(s.calls, ["npm install", "uv sync"]);
+  assert.deepEqual(s.calls, ALL_INSTALLS);
   assert.equal(readFileSync(stampPath(root), "utf8"), lockHash(root));
   assert.match(s.messages[0], /Installing for the first time\. This takes a few minutes\./);
 });
@@ -52,7 +57,7 @@ test("with a matching stamp it runs nothing, so it works offline", (t) => {
   assert.deepEqual(s.calls, []);
 });
 
-for (const lockFile of ["package-lock.json", "uv.lock"]) {
+for (const lockFile of ["package-lock.json", "uv.lock", join(LINT_TOOLS, "package-lock.json")]) {
   test(`when ${lockFile} changes it installs again`, (t) => {
     const root = project();
     t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -60,7 +65,7 @@ for (const lockFile of ["package-lock.json", "uv.lock"]) {
     writeFileSync(join(root, lockFile), "changed");
     const s = standIns(root);
     assert.equal(installIfNeeded(s.options), 0);
-    assert.deepEqual(s.calls, ["npm install", "uv sync"]);
+    assert.deepEqual(s.calls, ALL_INSTALLS);
     assert.equal(readFileSync(stampPath(root), "utf8"), lockHash(root));
   });
 }
@@ -73,7 +78,17 @@ test("when .venv is missing but the stamp matches it installs again", (t) => {
   assert.ok(existsSync(stampPath(root)));
   const s = standIns(root);
   assert.equal(installIfNeeded(s.options), 0);
-  assert.deepEqual(s.calls, ["npm install", "uv sync"]);
+  assert.deepEqual(s.calls, ALL_INSTALLS);
+});
+
+test("when the lint tools are missing but the stamp matches it installs again", (t) => {
+  const root = project();
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  installIfNeeded(standIns(root).options);
+  rmSync(join(root, LINT_TOOLS, "node_modules"), { recursive: true });
+  const s = standIns(root);
+  assert.equal(installIfNeeded(s.options), 0);
+  assert.deepEqual(s.calls, ALL_INSTALLS);
 });
 
 test("when uv is missing it says where to get it and fails", (t) => {
@@ -107,4 +122,14 @@ test("a failed install says so and writes no stamp", (t) => {
   assert.equal(installIfNeeded(s.options), 1);
   assert.ok(!existsSync(stampPath(root)));
   assert.match(s.messages.join("\n"), /npm install failed/);
+});
+
+test("a failed install of the lint tools says so and writes no stamp", (t) => {
+  const root = project();
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const s = standIns(root);
+  s.options.run = (command, args) => (args.includes("--prefix") ? 1 : 0);
+  assert.equal(installIfNeeded(s.options), 1);
+  assert.ok(!existsSync(stampPath(root)));
+  assert.match(s.messages.join("\n"), /npm install of the lint tools failed/);
 });

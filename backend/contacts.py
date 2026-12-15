@@ -5,11 +5,11 @@ from typing import Annotated, Any
 import sqlalchemy as sa
 from email_validator import EmailNotValidError, validate_email
 from fastapi import APIRouter, Response
-from pydantic import BaseModel, BeforeValidator, ConfigDict
+from pydantic import BeforeValidator
 from sqlalchemy.engine import Connection
 
 from backend import activities, clock, db
-from backend.validation import OptionalText, conflict, field_error, not_found, required_id, required_text
+from backend.validation import FormIn, OptionalText, conflict, field_error, not_found, required_id, required_text
 
 c = db.contacts
 
@@ -33,15 +33,13 @@ def _check_status(value: Any) -> str:
     return value
 
 
-class ContactIn(BaseModel):
-    model_config = ConfigDict(validate_default=True)
-
-    name: required_text("Enter a name") = None  # type: ignore[valid-type]
-    email: Annotated[str, BeforeValidator(_check_email)] = None  # type: ignore[assignment]
+class ContactIn(FormIn):
+    name: Annotated[str, required_text("Enter a name")]
+    email: Annotated[str, BeforeValidator(_check_email)]
     phone: OptionalText = None
     job_title: OptionalText = None
-    organization_id: required_id("Pick an organization") = None  # type: ignore[valid-type]
-    status: Annotated[str, BeforeValidator(_check_status)] = None  # type: ignore[assignment]
+    organization_id: Annotated[int, required_id("Pick an organization")]
+    status: Annotated[str, BeforeValidator(_check_status)] = "lead"
     # Set when the user has confirmed a move that clears them from open deals.
     confirm_move: bool = False
 
@@ -103,8 +101,7 @@ def list_all(conn: Connection, status: str | None = None) -> list[dict]:
         query = query.where(c.c.status == status)
     last = activities.last_activity_for_contacts(conn)
     return [
-        {**dict(r._mapping), "last_activity": last.get(r.id)}
-        for r in conn.execute(query.order_by(c.c.name, c.c.id))
+        {**dict(r._mapping), "last_activity": last.get(r.id)} for r in conn.execute(query.order_by(c.c.name, c.c.id))
     ]
 
 
@@ -116,7 +113,13 @@ def get_one(conn: Connection, contact_id: int) -> dict:
         dict(r._mapping)
         for r in conn.execute(
             sa.select(
-                d.c.id, d.c.name, d.c.stage, d.c.value, d.c.probability, d.c.close_date, d.c.organization_id,
+                d.c.id,
+                d.c.name,
+                d.c.stage,
+                d.c.value,
+                d.c.probability,
+                d.c.close_date,
+                d.c.organization_id,
                 o.c.name.label("organization_name"),
             )
             .select_from(d.outerjoin(o, d.c.organization_id == o.c.id))
@@ -137,8 +140,8 @@ def create(conn: Connection, data: ContactIn) -> dict:
     _check_organization(conn, data.organization_id)
     _check_unique_email(conn, data.email, None)
     now = clock.now()
-    result = conn.execute(sa.insert(c).values(**_values(data), created_at=now, updated_at=now))
-    return _with_figures(conn, _require(conn, result.inserted_primary_key[0]))
+    result = conn.execute(sa.insert(c).values(**_values(data), created_at=now, updated_at=now).returning(c.c.id))
+    return _with_figures(conn, _require(conn, result.scalar_one()))
 
 
 def update(conn: Connection, contact_id: int, data: ContactIn) -> dict:

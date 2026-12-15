@@ -41,7 +41,7 @@ def check_hosts(hosts: list[str]) -> list[str]:
                 "ACCOUNTABLE_ALLOWED_HOSTS can't be *, which would answer to any host name. "
                 "List each name, such as crm.example.com, or its subdomains, such as *.example.com."
             )
-        bare = name[2:] if name.startswith("*.") else name
+        bare = name.removeprefix("*.")
         if not bare or any(ch in bare for ch in "*:/ "):
             raise ValueError(
                 f"ACCOUNTABLE_ALLOWED_HOSTS takes host names only, such as crm.example.com or *.example.com, "

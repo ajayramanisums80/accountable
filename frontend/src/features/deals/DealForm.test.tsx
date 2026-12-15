@@ -33,10 +33,24 @@ function contactOptions() {
 }
 
 const wonDeal: Deal = {
-  id: 5, name: "Old win", organization_id: 1, organization_name: "Acme", main_contact_id: 20,
-  main_contact_name: "Olga at Other", stage: "won", value: 9000, probability: 100, expected: 0,
-  close_date: "2026-11-02", position: 0, late: false, late_days: 0, needs_organization: false, needs_contact: false,
-  created_at: "", updated_at: "",
+  id: 5,
+  name: "Old win",
+  organization_id: 1,
+  organization_name: "Acme",
+  main_contact_id: 20,
+  main_contact_name: "Olga at Other",
+  stage: "won",
+  value: 9000,
+  probability: 100,
+  expected: 0,
+  close_date: "2026-11-02",
+  position: 0,
+  late: false,
+  late_days: 0,
+  needs_organization: false,
+  needs_contact: false,
+  created_at: "",
+  updated_at: "",
 };
 
 describe("DealForm", () => {

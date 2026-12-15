@@ -18,7 +18,9 @@ export function ContactMoveDialog({ open, message, deals, busy, onConfirm, onCan
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onCancel()} title="Move to another organization" width={480}>
       <p className="confirm-lead">{message}</p>
-      <p className="muted">Moving them clears them as main contact on these deals, which will then need a new contact:</p>
+      <p className="muted">
+        Moving them clears them as main contact on these deals, which will then need a new contact:
+      </p>
       <ul className="move-deals" data-testid="move-deals">
         {deals.map((deal) => (
           <li key={deal.id}>

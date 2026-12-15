@@ -81,7 +81,9 @@ test("deleting a contact who leads deals flags those deals", async ({ page }) =>
   await page.goto("/contacts");
   await page.getByRole("button", { name: "Delete David Chen" }).click();
   const confirm = dialog(page, "Delete contact");
-  await expect(confirm.getByTestId("delete-impact")).toContainText('cleared as main contact on 1 deal, which will show "Needs contact"');
+  await expect(confirm.getByTestId("delete-impact")).toContainText(
+    'cleared as main contact on 1 deal, which will show "Needs contact"',
+  );
   await confirm.getByRole("button", { name: "Delete contact" }).click();
   await expect(row(page, "David Chen")).toHaveCount(0);
   await page.goto("/deals");
@@ -116,7 +118,9 @@ test("moving organization warns about open deals; cancelling saves nothing, conf
   await warning.getByRole("button", { name: "Cancel" }).click();
   await expect(warning).toBeHidden();
   await expect(form).toBeVisible();
-  expect((await getJson<{ organization_name: string }>(api, `/api/contacts/${id}`)).organization_name).toBe("Copperleaf Hotels");
+  expect((await getJson<{ organization_name: string }>(api, `/api/contacts/${id}`)).organization_name).toBe(
+    "Copperleaf Hotels",
+  );
 
   await form.getByRole("button", { name: "Save contact" }).click();
   await dialog(page, "Move to another organization").getByRole("button", { name: "Move and clear" }).click();

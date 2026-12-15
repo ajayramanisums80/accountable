@@ -34,7 +34,9 @@ export function DealPage() {
           <div className="record-facts">
             <StageBadge stage={d.stage} />
             <DealFlags deal={d} />
-            {d.organization_id !== null && <Link to={`/organizations/${d.organization_id}`}>{d.organization_name}</Link>}
+            {d.organization_id !== null && (
+              <Link to={`/organizations/${d.organization_id}`}>{d.organization_name}</Link>
+            )}
           </div>
         </div>
         <div className="actions">

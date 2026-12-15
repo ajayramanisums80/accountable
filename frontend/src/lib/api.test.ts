@@ -2,9 +2,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError, ServerDownError, api, isServerDown } from "./api";
 
 function respond(status: number, body: unknown, contentType = "application/json") {
-  return vi.fn().mockResolvedValue(
-    new Response(body === null ? null : JSON.stringify(body), { status, headers: { "content-type": contentType } }),
-  );
+  return vi
+    .fn()
+    .mockResolvedValue(
+      new Response(body === null ? null : JSON.stringify(body), { status, headers: { "content-type": contentType } }),
+    );
 }
 
 afterEach(() => {
@@ -23,7 +25,10 @@ describe("api", () => {
   });
 
   it("reads a 422 into field messages", async () => {
-    vi.stubGlobal("fetch", respond(422, { message: "Some fields need fixing.", fields: { email: "Enter an email address" } }));
+    vi.stubGlobal(
+      "fetch",
+      respond(422, { message: "Some fields need fixing.", fields: { email: "Enter an email address" } }),
+    );
     const error = (await api("/api/contacts").catch((e) => e)) as ApiError;
     expect(error).toBeInstanceOf(ApiError);
     expect(error.status).toBe(422);

@@ -23,15 +23,15 @@ from backend.deals.fields import (
     round_dollars,
 )
 from backend.deals.records import create, delete, delete_impact, get, list_all, move, pipeline, update
-from backend.deals.rules import apply_stage
 from backend.deals.routes import router
+from backend.deals.rules import apply_stage
 
 __all__ = [
     "CLOSED_STAGES",
     "MAX_VALUE",
     "OPEN_STAGES",
-    "STAGE_KEYS",
     "STAGES",
+    "STAGE_KEYS",
     "USUAL_PROBABILITY",
     "DealIn",
     "MoveIn",

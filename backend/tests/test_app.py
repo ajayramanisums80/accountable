@@ -185,7 +185,10 @@ def test_the_allowed_hosts_and_cors_origins_come_from_the_environment(monkeypatc
     assert config.cors_origins() == ["https://crm.example.com", "https://app.example.com:8443"]
 
 
-@pytest.mark.parametrize("value", ["*", "https://crm.example.com", "crm.example.com:443", "crm.example.com/", "*crm.example.com", "a.*.example.com"])
+@pytest.mark.parametrize(
+    "value",
+    ["*", "https://crm.example.com", "crm.example.com:443", "crm.example.com/", "*crm.example.com", "a.*.example.com"],
+)
 def test_host_settings_that_would_weaken_the_check_are_refused(monkeypatch, value):
     monkeypatch.setenv("ACCOUNTABLE_ALLOWED_HOSTS", value)
     with pytest.raises(ValueError, match="ACCOUNTABLE_ALLOWED_HOSTS"):
@@ -194,7 +197,9 @@ def test_host_settings_that_would_weaken_the_check_are_refused(monkeypatch, valu
         create_app(test_mode=False, allowed_hosts=[value])
 
 
-@pytest.mark.parametrize("value", ["*", "crm.example.com", "https://*.example.com", "https://crm.example.com/app", "ftp://crm.example.com"])
+@pytest.mark.parametrize(
+    "value", ["*", "crm.example.com", "https://*.example.com", "https://crm.example.com/app", "ftp://crm.example.com"]
+)
 def test_cors_settings_that_arent_exact_origins_are_refused(monkeypatch, value):
     monkeypatch.setenv("ACCOUNTABLE_CORS_ORIGINS", value)
     with pytest.raises(ValueError, match="ACCOUNTABLE_CORS_ORIGINS"):
@@ -233,14 +238,20 @@ def test_changes_from_another_website_are_refused(client):
 
 def test_another_port_or_scheme_is_another_site(client, tmp_path):
     # Another program's page on this computer is a different origin.
-    other_port = client.post("/api/organizations", json={"name": "X"}, headers={**OWN_PAGE, "origin": "http://localhost:3000"})
+    other_port = client.post(
+        "/api/organizations", json={"name": "X"}, headers={**OWN_PAGE, "origin": "http://localhost:3000"}
+    )
     assert other_port.status_code == 403
-    other_name = client.post("/api/organizations", json={"name": "X"}, headers={**OWN_PAGE, "origin": "http://127.0.0.1:5173"})
+    other_name = client.post(
+        "/api/organizations", json={"name": "X"}, headers={**OWN_PAGE, "origin": "http://127.0.0.1:5173"}
+    )
     assert other_name.status_code == 403
     # A plain-HTTP page on the published domain isn't the HTTPS app.
     app = create_app(db_path=tmp_path / "tls.db", test_mode=False, allowed_hosts=["localhost", "crm.example.com"])
     with TestClient(app, base_url="https://crm.example.com") as published:
-        insecure = published.post("/api/organizations", json={"name": "X"}, headers={"origin": "http://crm.example.com"})
+        insecure = published.post(
+            "/api/organizations", json={"name": "X"}, headers={"origin": "http://crm.example.com"}
+        )
         assert insecure.status_code == 403
 
 
@@ -260,8 +271,11 @@ def test_an_allowed_cors_origin_can_call_the_api(tmp_path):
         cors_origins=["https://crm.example.com"],
     )
     with TestClient(app, base_url="https://api.example.com") as client:
-        allowed = {"origin": "https://crm.example.com", "access-control-request-method": "POST",
-                   "access-control-request-headers": "content-type"}
+        allowed = {
+            "origin": "https://crm.example.com",
+            "access-control-request-method": "POST",
+            "access-control-request-headers": "content-type",
+        }
         preflight = client.options("/api/organizations", headers=allowed)
         assert preflight.status_code == 200
         assert preflight.headers["access-control-allow-origin"] == "https://crm.example.com"
@@ -273,3 +287,10 @@ def test_an_allowed_cors_origin_can_call_the_api(tmp_path):
         assert "access-control-allow-origin" not in client.options("/api/organizations", headers=other).headers
         refused = client.post("/api/organizations", json={"name": "No"}, headers={"origin": "https://attacker.example"})
         assert refused.status_code == 403
+
+
+def test_a_body_that_isnt_an_object_is_refused_in_the_error_format(client):
+    response = client.post("/api/organizations", json=["Acme"])
+    assert response.status_code == 422
+    assert response.json()["message"] == "Some fields need fixing."
+    assert list(response.json()["fields"]) == ["body"]

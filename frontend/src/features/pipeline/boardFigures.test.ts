@@ -7,9 +7,24 @@ const TODAY = "2026-12-14";
 
 function deal(id: number, stage: StageKey, value: number, probability: number, close = "2027-01-10"): Deal {
   return {
-    id, name: `Deal ${id}`, organization_id: 1, organization_name: "Acme", main_contact_id: 1, main_contact_name: "Jane",
-    stage, value, probability, expected: Math.round((value * probability) / 100), close_date: close, position: 0,
-    late: false, late_days: 0, needs_organization: false, needs_contact: false, created_at: "", updated_at: "",
+    id,
+    name: `Deal ${id}`,
+    organization_id: 1,
+    organization_name: "Acme",
+    main_contact_id: 1,
+    main_contact_name: "Jane",
+    stage,
+    value,
+    probability,
+    expected: Math.round((value * probability) / 100),
+    close_date: close,
+    position: 0,
+    late: false,
+    late_days: 0,
+    needs_organization: false,
+    needs_contact: false,
+    created_at: "",
+    updated_at: "",
   };
 }
 

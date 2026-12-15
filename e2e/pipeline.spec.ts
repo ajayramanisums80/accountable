@@ -1,6 +1,26 @@
-import { test, expect, card, column, toast, dialog, drag, cardNames, getJson, idOf, serverToday, row } from "./fixtures";
+import {
+  test,
+  expect,
+  card,
+  column,
+  toast,
+  dialog,
+  drag,
+  cardNames,
+  getJson,
+  idOf,
+  serverToday,
+  row,
+} from "./fixtures";
 
-type Deal = { id: number; name: string; stage: string; probability: number; close_date: string; main_contact_id: number | null };
+type Deal = {
+  id: number;
+  name: string;
+  stage: string;
+  probability: number;
+  close_date: string;
+  main_contact_id: number | null;
+};
 
 async function dealNamed(api: import("@playwright/test").APIRequestContext, name: string): Promise<Deal> {
   return (await getJson<Deal[]>(api, "/api/deals")).find((d) => d.name === name)!;
@@ -113,13 +133,22 @@ test("when the move's save fails, the card goes back and a message says why", as
   await expect(column(page, "new").getByTestId("column-count")).toHaveText("6");
 });
 
-test("reopening a won deal whose contact moved away clears the contact, flags the card and says so", async ({ page, api }) => {
+test("reopening a won deal whose contact moved away clears the contact, flags the card and says so", async ({
+  page,
+  api,
+}) => {
   const aisha = await getJson<{ id: number; name: string; email: string; status: string }>(
     api,
     `/api/contacts/${await idOf(api, "contacts", "Aisha Karim")}`,
   );
   await api.put(`/api/contacts/${aisha.id}`, {
-    data: { name: aisha.name, email: aisha.email, status: aisha.status, confirm_move: true, organization_id: await idOf(api, "organizations", "Bluejay Software") },
+    data: {
+      name: aisha.name,
+      email: aisha.email,
+      status: aisha.status,
+      confirm_move: true,
+      organization_id: await idOf(api, "organizations", "Bluejay Software"),
+    },
   });
   await page.reload();
   await drag(page, card(page, "Lobby displays"), column(page, "negotiation").locator(".column-body"));

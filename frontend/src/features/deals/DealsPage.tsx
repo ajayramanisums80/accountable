@@ -78,7 +78,13 @@ export function DealsPage() {
         value: (d) => STAGE_KEYS.indexOf(d.stage),
         cell: (d) => <StageBadge stage={d.stage} />,
       },
-      { id: "value", header: "Value", value: (d) => d.value, align: "right", cell: (d) => <span className="mono">{money(d.value)}</span> },
+      {
+        id: "value",
+        header: "Value",
+        value: (d) => d.value,
+        align: "right",
+        cell: (d) => <span className="mono">{money(d.value)}</span>,
+      },
       {
         id: "probability",
         header: "Probability",
@@ -178,7 +184,11 @@ export function DealsPage() {
       )}
 
       <DealForm open={adding} onOpenChange={setAdding} />
-      <DealForm open={editing !== null} onOpenChange={(open) => !open && setEditing(null)} deal={editing ?? undefined} />
+      <DealForm
+        open={editing !== null}
+        onOpenChange={(open) => !open && setEditing(null)}
+        deal={editing ?? undefined}
+      />
       {deleting && (
         <ConfirmDeleteDialog<DealImpact>
           open

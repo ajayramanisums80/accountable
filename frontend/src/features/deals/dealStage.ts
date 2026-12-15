@@ -34,7 +34,11 @@ export function typeCloseDate(fields: StageFields, closeDate: string): StageFiel
 
 // The starting values for a new deal added at a stage.
 export function newDealFields(stage: StageKey, today: string): StageFields {
-  return pickStage({ stage, probability: "", close_date: "", probabilityTyped: false, closeDateTyped: false }, stage, today);
+  return pickStage(
+    { stage, probability: "", close_date: "", probabilityTyped: false, closeDateTyped: false },
+    stage,
+    today,
+  );
 }
 
 // Rule 6 in the form: setting a closed deal back to an open stage when its main

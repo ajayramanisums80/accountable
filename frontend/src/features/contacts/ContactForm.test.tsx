@@ -47,7 +47,9 @@ describe("ContactForm", () => {
 
   it("asks before moving a contact away from open deals, and sends confirm_move when confirmed", async () => {
     const calls = mockApi({
-      "GET /api/organizations": { body: [...organizations, { id: 2, name: "Other", industry: null, website: null, notes: null }] },
+      "GET /api/organizations": {
+        body: [...organizations, { id: 2, name: "Other", industry: null, website: null, notes: null }],
+      },
       "PUT /api/contacts/5": (body) =>
         (body as { confirm_move?: boolean }).confirm_move
           ? { body: { id: 5, ...(body as object) } }
@@ -60,8 +62,17 @@ describe("ContactForm", () => {
             },
     });
     const contact = {
-      id: 5, name: "Jane", email: "jane@acme.com", phone: null, job_title: null, organization_id: 1,
-      organization_name: "Acme", status: "lead" as const, last_activity: null, created_at: "", updated_at: "",
+      id: 5,
+      name: "Jane",
+      email: "jane@acme.com",
+      phone: null,
+      job_title: null,
+      organization_id: 1,
+      organization_name: "Acme",
+      status: "lead" as const,
+      last_activity: null,
+      created_at: "",
+      updated_at: "",
     };
     renderWithProviders(<ContactForm open onOpenChange={() => {}} contact={contact} />);
     await screen.findByRole("option", { name: "Other" });
@@ -70,6 +81,8 @@ describe("ContactForm", () => {
     const dialog = await screen.findByRole("dialog", { name: "Move to another organization" });
     expect(within(dialog).getByText("Big order")).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: "Move and clear" }));
-    await waitFor(() => expect(calls.filter((c) => c.method === "PUT").at(-1)?.body).toMatchObject({ confirm_move: true }));
+    await waitFor(() =>
+      expect(calls.filter((c) => c.method === "PUT").at(-1)?.body).toMatchObject({ confirm_move: true }),
+    );
   });
 });

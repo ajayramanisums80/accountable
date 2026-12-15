@@ -91,7 +91,9 @@ export function toast(page: Page) {
 // Dates as the app shows them, such as Dec 14, 2026.
 export function showDate(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(new Date(y!, m! - 1, d!));
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(
+    new Date(y!, m! - 1, d!),
+  );
 }
 
 export function addDays(iso: string, days: number): string {
@@ -104,7 +106,11 @@ export function addDays(iso: string, days: number): string {
 type Named = { id: number; name: string };
 
 // The id of a record found by name through the API.
-export async function idOf(api: APIRequestContext, kind: "organizations" | "contacts" | "deals", name: string): Promise<number> {
+export async function idOf(
+  api: APIRequestContext,
+  kind: "organizations" | "contacts" | "deals",
+  name: string,
+): Promise<number> {
   const records = await getJson<Named[]>(api, `/api/${kind}`);
   const found = records.find((r) => r.name === name);
   if (!found) throw new Error(`No ${kind} named ${name}`);
@@ -116,7 +122,11 @@ export function dialog(page: Page, name: string | RegExp) {
 }
 
 // Drag with the mouse in small steps, as dnd-kit needs to see movement.
-export async function drag(page: Page, from: import("@playwright/test").Locator, to: import("@playwright/test").Locator) {
+export async function drag(
+  page: Page,
+  from: import("@playwright/test").Locator,
+  to: import("@playwright/test").Locator,
+) {
   await from.scrollIntoViewIfNeeded();
   const a = (await from.boundingBox())!;
   const b = (await to.boundingBox())!;

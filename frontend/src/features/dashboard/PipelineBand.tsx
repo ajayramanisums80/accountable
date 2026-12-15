@@ -19,7 +19,11 @@ export function PipelineBand({ band }: { band: StageFigure[] }) {
         <Link to="/pipeline" className="band-link" data-testid="pipeline-band" aria-label="Open the board">
           <div className="band">
             {parts.map((b) => (
-              <div key={b.stage} style={{ flex: b.value, background: stageInfo(b.stage).color }} title={`${b.name}: ${money(b.value)}`} />
+              <div
+                key={b.stage}
+                style={{ flex: b.value, background: stageInfo(b.stage).color }}
+                title={`${b.name}: ${money(b.value)}`}
+              />
             ))}
           </div>
           <div className="band-labels">

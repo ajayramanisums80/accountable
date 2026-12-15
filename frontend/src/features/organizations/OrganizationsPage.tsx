@@ -38,7 +38,13 @@ export function OrganizationsPage() {
 
   const columns = useMemo<Column<OrganizationRow>[]>(
     () => [
-      { id: "name", header: "Name", value: (o) => o.name, searchable: true, cell: (o) => <span className="cell-name">{o.name}</span> },
+      {
+        id: "name",
+        header: "Name",
+        value: (o) => o.name,
+        searchable: true,
+        cell: (o) => <span className="cell-name">{o.name}</span>,
+      },
       { id: "industry", header: "Industry", value: (o) => o.industry, searchable: true },
       {
         id: "website",
@@ -47,10 +53,33 @@ export function OrganizationsPage() {
         searchable: true,
         cell: (o) => (o.website ? <WebsiteLink website={o.website} /> : null),
       },
-      { id: "contacts", header: "Contacts", value: (o) => o.contact_count, align: "right", cell: (o) => <span className="mono">{o.contact_count}</span> },
-      { id: "open_deals", header: "Open deals", value: (o) => o.open_deal_count, align: "right", cell: (o) => <span className="mono">{o.open_deal_count}</span> },
-      { id: "open_pipeline", header: "Open pipeline", value: (o) => o.open_pipeline, align: "right", cell: (o) => <span className="mono">{money(o.open_pipeline)}</span> },
-      { id: "last_activity", header: "Last activity", value: (o) => o.last_activity, cell: (o) => <LastActivity value={o.last_activity} /> },
+      {
+        id: "contacts",
+        header: "Contacts",
+        value: (o) => o.contact_count,
+        align: "right",
+        cell: (o) => <span className="mono">{o.contact_count}</span>,
+      },
+      {
+        id: "open_deals",
+        header: "Open deals",
+        value: (o) => o.open_deal_count,
+        align: "right",
+        cell: (o) => <span className="mono">{o.open_deal_count}</span>,
+      },
+      {
+        id: "open_pipeline",
+        header: "Open pipeline",
+        value: (o) => o.open_pipeline,
+        align: "right",
+        cell: (o) => <span className="mono">{money(o.open_pipeline)}</span>,
+      },
+      {
+        id: "last_activity",
+        header: "Last activity",
+        value: (o) => o.last_activity,
+        cell: (o) => <LastActivity value={o.last_activity} />,
+      },
     ],
     [],
   );
@@ -81,7 +110,11 @@ export function OrganizationsPage() {
       )}
 
       <OrganizationForm open={adding} onOpenChange={setAdding} />
-      <OrganizationForm open={editing !== null} onOpenChange={(open) => !open && setEditing(null)} organization={editing ?? undefined} />
+      <OrganizationForm
+        open={editing !== null}
+        onOpenChange={(open) => !open && setEditing(null)}
+        organization={editing ?? undefined}
+      />
       {deleting && (
         <ConfirmDeleteDialog<OrganizationImpact>
           open

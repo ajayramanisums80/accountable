@@ -9,6 +9,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import sqlalchemy as sa
+from sqlalchemy import event
 from sqlalchemy.engine import Connection, Engine
 
 from backend.config import ROOT
@@ -112,7 +113,7 @@ def make_engine(path: Path) -> Engine:
         # instead of failing with "database is locked".
         connect_args={"timeout": 10, "check_same_thread": False},
     )
-    sa.event.listen(engine, "connect", _on_connect)
+    event.listen(engine, "connect", _on_connect)
     return engine
 
 

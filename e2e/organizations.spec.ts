@@ -63,7 +63,9 @@ test("deleting says what happens, and its contacts and deals then need an organi
   await page.goto("/organizations");
   await page.getByRole("button", { name: "Delete Copperleaf Hotels" }).click();
   const confirm = dialog(page, "Delete organization");
-  await expect(confirm.getByTestId("delete-impact")).toContainText("Its 3 contacts and 4 deals are kept, with no organization.");
+  await expect(confirm.getByTestId("delete-impact")).toContainText(
+    "Its 3 contacts and 4 deals are kept, with no organization.",
+  );
   await confirm.getByRole("button", { name: "Delete organization" }).click();
   await expect(row(page, "Copperleaf Hotels")).toHaveCount(0);
 
@@ -73,14 +75,21 @@ test("deleting says what happens, and its contacts and deals then need an organi
   await expect(row(page, "Keycard system").getByTestId("flag-badge")).toHaveText("Needs organization");
 });
 
-test("the record page shows its contacts, deals, one timeline and figures that match the API", async ({ page, api }) => {
+test("the record page shows its contacts, deals, one timeline and figures that match the API", async ({
+  page,
+  api,
+}) => {
   const id = await idOf(api, "organizations", "Copperleaf Hotels");
   const data = await getJson<{ figures: Record<string, number> }>(api, `/api/organizations/${id}`);
   await page.goto(`/organizations/${id}`);
   await expect(page.getByTestId("figure-contacts")).toHaveText(String(data.figures.contact_count));
   await expect(page.getByTestId("figure-open-deals")).toHaveText(String(data.figures.open_deal_count));
-  await expect(page.getByTestId("figure-open-pipeline")).toHaveText(`$${data.figures.open_pipeline!.toLocaleString("en-US")}`);
-  await expect(page.getByTestId("figure-revenue-won")).toHaveText(`$${data.figures.revenue_won!.toLocaleString("en-US")}`);
+  await expect(page.getByTestId("figure-open-pipeline")).toHaveText(
+    `$${data.figures.open_pipeline!.toLocaleString("en-US")}`,
+  );
+  await expect(page.getByTestId("figure-revenue-won")).toHaveText(
+    `$${data.figures.revenue_won!.toLocaleString("en-US")}`,
+  );
 
   await expect(page.getByTestId("org-contacts").getByRole("link")).toHaveCount(3);
   await expect(page.getByTestId("org-deals").getByRole("link")).toHaveCount(4);
@@ -89,7 +98,10 @@ test("the record page shows its contacts, deals, one timeline and figures that m
   expect(abouts.some((a) => a.includes("Keycard system"))).toBe(true);
   expect(abouts.some((a) => a.includes("Aisha Karim"))).toBe(true);
 
-  await page.getByTestId("org-contacts").getByRole("link", { name: /Aisha Karim/ }).click();
+  await page
+    .getByTestId("org-contacts")
+    .getByRole("link", { name: /Aisha Karim/ })
+    .click();
   await expect(page.getByRole("heading", { level: 1, name: "Aisha Karim" })).toBeVisible();
 });
 

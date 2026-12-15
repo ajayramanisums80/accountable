@@ -70,6 +70,19 @@ function ContactFormBody(props: BodyProps) {
   return <ContactFields {...props} organizations={organizations.data} />;
 }
 
+// The form's starting values: the contact's own, or for a new contact, the
+// organization it's being added to.
+function startingValues(contact: Contact | undefined, organizationId: number | undefined): Values {
+  return {
+    name: contact?.name ?? "",
+    email: contact?.email ?? "",
+    phone: contact?.phone ?? "",
+    job_title: contact?.job_title ?? "",
+    organization_id: String(contact ? (contact.organization_id ?? "") : (organizationId ?? "")),
+    status: contact?.status ?? "lead",
+  };
+}
+
 function ContactFields({
   contact,
   organizationId,
@@ -91,14 +104,7 @@ function ContactFields({
     formState: { errors, isSubmitting },
   } = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      name: contact?.name ?? "",
-      email: contact?.email ?? "",
-      phone: contact?.phone ?? "",
-      job_title: contact?.job_title ?? "",
-      organization_id: String(contact ? (contact.organization_id ?? "") : (organizationId ?? "")),
-      status: contact?.status ?? "lead",
-    },
+    defaultValues: startingValues(contact, organizationId),
   });
 
   async function send(body: ContactBody) {

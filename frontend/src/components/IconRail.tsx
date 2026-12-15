@@ -3,7 +3,12 @@ import * as Tooltip from "@radix-ui/react-tooltip";
 import { Building, createLucideIcon, DollarSign, LayoutDashboard, Users } from "lucide-react";
 import type { ComponentType } from "react";
 
-type Section = { to: string; label: string; full: string; icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }> };
+type Section = {
+  to: string;
+  label: string;
+  full: string;
+  icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }>;
+};
 
 // Three board columns of falling height, as drawn in the mockup. Lucide's own
 // Kanban icon is now three bare lines, which reads poorly at this size.

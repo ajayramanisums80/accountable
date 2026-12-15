@@ -45,12 +45,14 @@ describe("OrganizationForm", () => {
     await userEvent.type(screen.getByLabelText(/Name/), "Acme");
     await userEvent.type(screen.getByLabelText("Website"), "acme.com");
     await userEvent.click(screen.getByRole("button", { name: "Save organization" }));
-    await waitFor(() => expect(calls.find((c) => c.method === "POST")?.body).toEqual({
-      name: "Acme",
-      website: "acme.com",
-      industry: null,
-      notes: null,
-    }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === "POST")?.body).toEqual({
+        name: "Acme",
+        website: "acme.com",
+        industry: null,
+        notes: null,
+      }),
+    );
   });
 
   it("needs a name", async () => {

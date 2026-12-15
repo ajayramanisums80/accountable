@@ -3,10 +3,17 @@
 from datetime import date
 from typing import Annotated, Any
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict
+from pydantic import BaseModel, BeforeValidator
 
 from backend import clock, db
-from backend.validation import optional_whole_number, required_date, required_id, required_text, whole_number
+from backend.validation import (
+    FormIn,
+    optional_whole_number,
+    required_date,
+    required_id,
+    required_text,
+    whole_number,
+)
 
 STAGES = db.STAGES
 STAGE_KEYS = db.STAGE_KEYS
@@ -26,18 +33,19 @@ def _check_stage(value: Any) -> str:
     return value
 
 
-class DealIn(BaseModel):
-    model_config = ConfigDict(validate_default=True)
-
-    name: required_text("Enter a name") = None  # type: ignore[valid-type]
-    organization_id: required_id("Pick an organization") = None  # type: ignore[valid-type]
-    main_contact_id: required_id("Pick a main contact") = None  # type: ignore[valid-type]
-    stage: Annotated[str, BeforeValidator(_check_stage)] = None  # type: ignore[assignment]
-    value: whole_number(  # type: ignore[valid-type]
-        "Enter a whole number of dollars, such as 12500", 0, MAX_VALUE, "Enter a value up to $1,000,000,000,000"
-    ) = None
-    probability: optional_whole_number("Enter a whole percentage from 0 to 100", 0, 100) = None  # type: ignore[valid-type]
-    close_date: required_date("Enter a close date") = None  # type: ignore[valid-type]
+class DealIn(FormIn):
+    name: Annotated[str, required_text("Enter a name")]
+    organization_id: Annotated[int, required_id("Pick an organization")]
+    main_contact_id: Annotated[int, required_id("Pick a main contact")]
+    stage: Annotated[str, BeforeValidator(_check_stage)] = "new"
+    value: Annotated[
+        int,
+        whole_number(
+            "Enter a whole number of dollars, such as 12500", 0, MAX_VALUE, "Enter a value up to $1,000,000,000,000"
+        ),
+    ]
+    probability: Annotated[int | None, optional_whole_number("Enter a whole percentage from 0 to 100", 0, 100)] = None
+    close_date: Annotated[date, required_date("Enter a close date")]
     # Whether the user typed the field after picking the stage, so it wins over rules 1 and 2.
     probability_typed: bool = False
     close_date_typed: bool = False

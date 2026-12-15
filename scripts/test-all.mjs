@@ -1,6 +1,7 @@
 // Runs every test suite, even when an earlier one fails, then prints a summary
 // and exits with 1 if any suite failed. Chaining the suites with && would stop
-// at the first failure and hide whether the others pass.
+// at the first failure and hide whether the others pass. scripts/check.mjs
+// runs the checks the same way, through runAll.
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -24,7 +25,14 @@ function seconds(ms) {
 }
 
 // Returns the exit code: 0 when every suite passed, 1 otherwise.
-export function runAll({ suites = SUITES, run = defaultRun, log = console.log, clock = Date.now } = {}) {
+export function runAll({
+  suites = SUITES,
+  run = defaultRun,
+  log = console.log,
+  clock = Date.now,
+  title = "Test summary",
+  noun = "suites",
+} = {}) {
   const results = [];
   for (const suite of suites) {
     log(`\n=== ${suite.name}: ${suite.what} ===\n`);
@@ -34,15 +42,15 @@ export function runAll({ suites = SUITES, run = defaultRun, log = console.log, c
   }
 
   const width = Math.max(...suites.map((s) => s.name.length));
-  log("\n=== Test summary ===");
+  log(`\n=== ${title} ===`);
   for (const r of results) {
     log(`  ${r.passed ? "passed" : "FAILED"}  ${r.name.padEnd(width)}  ${seconds(r.time)}`);
   }
   const failed = results.filter((r) => !r.passed);
   log(
     failed.length === 0
-      ? `All ${results.length} suites passed.`
-      : `${failed.length} of ${results.length} suites failed: ${failed.map((r) => r.name).join(", ")}.`,
+      ? `All ${results.length} ${noun} passed.`
+      : `${failed.length} of ${results.length} ${noun} failed: ${failed.map((r) => r.name).join(", ")}.`,
   );
   return failed.length === 0 ? 0 : 1;
 }

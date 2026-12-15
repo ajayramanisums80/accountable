@@ -59,7 +59,9 @@ export async function main() {
   if (installIfNeeded() !== 0) return 1;
   if ((await checkPorts()) !== null) return 1;
   const { default: concurrently } = await import("concurrently");
-  console.log("Starting Accountable. The browser opens at http://localhost:5173 when it's ready. Press Ctrl+C to stop.");
+  console.log(
+    "Starting Accountable. The browser opens at http://localhost:5173 when it's ready. Press Ctrl+C to stop.",
+  );
   const { result } = concurrently(commands(), concurrentlyOptions());
   try {
     await result;

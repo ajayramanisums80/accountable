@@ -1,6 +1,9 @@
 import { test, expect, dialog, toast } from "./fixtures";
 
-test("with the server unreachable, the message shows and nothing claims to have saved", async ({ page, expectFailedRequest }) => {
+test("with the server unreachable, the message shows and nothing claims to have saved", async ({
+  page,
+  expectFailedRequest,
+}) => {
   expectFailedRequest(/\/api\//, "blocked");
   await page.route("**/api/**", (route) => route.abort());
   await page.goto("/organizations");
@@ -11,7 +14,9 @@ test("with the server unreachable, the message shows and nothing claims to have 
   const form = dialog(page, "New organization");
   await form.getByLabel("Name").fill("Offline Co");
   await form.getByRole("button", { name: "Save organization" }).click();
-  await expect(form.getByText("Accountable's server isn't running. Start it with npm run dev, then refresh.")).toBeVisible();
+  await expect(
+    form.getByText("Accountable's server isn't running. Start it with npm run dev, then refresh."),
+  ).toBeVisible();
   await expect(form).toBeVisible();
   await expect(toast(page).filter({ hasText: "saved" })).toHaveCount(0);
 });

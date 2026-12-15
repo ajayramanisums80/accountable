@@ -1,5 +1,6 @@
 """The dashboard's figures, read-only, worked out from the tables."""
 
+from collections.abc import Sequence
 from datetime import date
 
 import sqlalchemy as sa
@@ -42,7 +43,7 @@ def _lost_from(conn: Connection) -> dict[int, str]:
     return {deal_id: from_stage for deal_id, from_stage in conn.execute(query)}
 
 
-def funnel(conn: Connection, deals: list[sa.Row]) -> list[dict]:
+def funnel(conn: Connection, deals: Sequence[sa.Row]) -> list[dict]:
     """Cumulative: an open deal counts at its stage and every stage before it,
     a won deal at every stage, and a lost deal up to the stage it was lost from
     (New when there's no move to Lost). A deal lost from Won counts up to
@@ -92,7 +93,12 @@ def summary(conn: Connection) -> dict:
     for stage in db.OPEN_STAGES:
         in_stage = [x for x in open_deals if x.stage == stage]
         band.append(
-            {"stage": stage, "name": db.STAGE_NAMES[stage], "count": len(in_stage), "value": sum(x.value for x in in_stage)}
+            {
+                "stage": stage,
+                "name": db.STAGE_NAMES[stage],
+                "count": len(in_stage),
+                "value": sum(x.value for x in in_stage),
+            }
         )
 
     follow_ups = activities.follow_ups(conn, today)

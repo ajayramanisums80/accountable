@@ -14,9 +14,44 @@ dependencies = [
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
 pythonpath = ["."]
+# Every run measures coverage and fails under the floor in [tool.coverage.report].
+# To run a single test without it, add --no-cov.
+addopts = ["--cov", "--cov-report=term-missing:skip-covered"]
+
+# The coverage floor (CS-TST-04; docs/STANDARDS.md section 4, decision 1). It
+# only goes up. It measures the app code with its branches, not the tests.
+[tool.coverage.run]
+source = ["backend"]
+omit = ["backend/tests/*"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 95
 
 [dependency-groups]
 dev = [
     "httpx2>=2.18.1",
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.7",
+    "ty>=1.4.0",
 ]
+
+# The Python checks (docs/coding/coding_applicability.md section 2).
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+# Ruff's default rules, plus:
+# C90: cyclomatic complexity (CS-GEN-03), and S: the bandit security rules
+# (SEC-WEB-18, SEC-WEB-19, SEC-WEB-30; docs/STANDARDS.md section 4, decision 2).
+extend-select = ["C90", "S"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.ruff.lint.per-file-ignores]
+# pytest checks results with assert. Only the tests may use it: in app code an
+# assert disappears when Python runs with -O (docs/STANDARDS.md section 4, decision 2).
+"backend/tests/**" = ["S101"]

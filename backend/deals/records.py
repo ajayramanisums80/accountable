@@ -24,6 +24,7 @@ d = db.deals
 
 # Reading
 
+
 def _query():
     c, o = db.contacts, db.organizations
     return sa.select(
@@ -68,6 +69,7 @@ def pipeline(conn: Connection) -> dict:
     today = clock.today()
     rows = conn.execute(_query().order_by(d.c.position, d.c.id)).all()
     columns = []
+    open_cards: list[dict] = []
     for stage in STAGES:
         cards = [_out(r, today) for r in rows if r.stage == stage["key"]]
         is_open = stage["open"]
@@ -82,7 +84,8 @@ def pipeline(conn: Connection) -> dict:
                 "cards": cards,
             }
         )
-    open_cards = [x for col in columns if col["open"] for x in col["cards"]]
+        if is_open:
+            open_cards.extend(cards)
     return {
         "columns": columns,
         "totals": {
@@ -97,7 +100,10 @@ def pipeline(conn: Connection) -> dict:
 
 
 def _check_links(conn: Connection, data: DealIn, contact_must_match: bool) -> None:
-    if conn.execute(sa.select(db.organizations.c.id).where(db.organizations.c.id == data.organization_id)).first() is None:
+    if (
+        conn.execute(sa.select(db.organizations.c.id).where(db.organizations.c.id == data.organization_id)).first()
+        is None
+    ):
         raise field_error("organization_id", "Pick an organization")
     contact_org = conn.execute(
         sa.select(db.contacts.c.id, db.contacts.c.organization_id).where(db.contacts.c.id == data.main_contact_id)
@@ -122,7 +128,8 @@ def create(conn: Connection, data: DealIn) -> dict:
     _check_links(conn, data, contact_must_match=True)
     now = clock.now()
     result = conn.execute(
-        sa.insert(d).values(
+        sa.insert(d)
+        .values(
             name=data.name,
             organization_id=data.organization_id,
             main_contact_id=data.main_contact_id,
@@ -134,10 +141,11 @@ def create(conn: Connection, data: DealIn) -> dict:
             created_at=now,
             updated_at=now,
         )
+        .returning(d.c.id)
     )
-    deal_id = result.inserted_primary_key[0]
+    deal_id = result.scalar_one()
     _place(conn, deal_id, data.stage, 0)
-    deal = db.row_dict(conn.execute(sa.select(d).where(d.c.id == deal_id)).first())
+    deal = dict(conn.execute(sa.select(d).where(d.c.id == deal_id)).mappings().one())
     apply_stage(conn, deal, data.stage, _typed(data), is_new=True)
     return get(conn, deal_id)
 

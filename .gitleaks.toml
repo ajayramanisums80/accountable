@@ -1,0 +1,13 @@
+# The secret scan (SEC-WEB-27, SEC-WEB-28): gitleaks' default rules, run by
+# npm run check over the git history and the working folder.
+[extend]
+useDefault = true
+
+# The one allowance. .env holds this computer's own settings and keys. It's
+# git-ignored, so it never reaches the history, and the coding agents are
+# denied reading it. The folder scan reads ignored files too, so without this
+# a real key in .env would fail the check. Allow nothing else without asking
+# the owner (docs/security/security_applicability.md).
+[[allowlists]]
+description = "The git-ignored .env, which holds this computer's own keys"
+paths = ['''^\.env$''']
