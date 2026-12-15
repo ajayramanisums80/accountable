@@ -347,6 +347,19 @@ Before any of this, create a branch for the work. Accountable's planning happene
 17. **Ask before an exception, and make it as narrow as the problem.** One seeded random generator for sample data tripped the "secure random" rule. The owner approved an exception on that one line, with a comment naming it, so the rule still guards every other use, such as a sign-in token later.
 18. **A summary runner beats `&&` for every command that runs several steps.** The same function that runs the test suites now runs the checks and the dependency scans, so each prints every result. `a && b` in a script would have hidden whether `b` passes whenever `a` fails.
 
+### 2.11 Harness: feedback in the loop (in progress)
+
+1. **Make the hooks call the check's own scripts.** The pre-commit hook runs the same `check:eslint`, `check:ruff`, `test:types` and `check:ty` scripts as the full check, and a test says so. A hook with its own copy of the commands drifts from the check the first time either changes.
+2. **Format what's staged, not the file on disk.** Formatting a file and restaging it whole commits lines the person never staged. Format the staged copy and the working copy separately, and test it with a partly staged file. Some hook runners also set unstaged changes aside while they run, but the script shouldn't depend on that.
+3. **A hook that sends failures back needs a way out.** The end-of-turn hook blocks once, then lets the agent stop when it's already carrying on because of the hook. Without that, an agent that can't fix a failure loops until it runs out of time or money.
+4. **Skip the checks when nothing changed.** A fingerprint of the working folder (commit, tracked changes, untracked files), saved after each pass, lets a turn that only answered a question end in a tenth of a second instead of 17. Slow hooks get switched off.
+5. **Send the agent what failed, not everything.** The full quick check prints hundreds of lines of passing tests. The last lines of each failing step, plus the summary, is what it needs to fix the problem.
+6. **Show where a secret is, never what it is.** The staged secret scan runs redacted and verbose: the file, line and rule are shown, the key isn't. A test with a made-up key proved both.
+7. **A guard against reading a file has to understand the shell, and should lean towards blocking.** Reads and writes hide in redirections, `bash -c`, `$( )`, globs and inline code. Allow only a short list of programs that look at names, and treat any other program given the file as a read or a write. It also blocks harmless commands that only mention the file, such as a heredoc about it, so write those scripts to a file first.
+8. **Check which layer blocked a command.** A permission rule, the session's own safety check and a hook can each refuse a call. Read the message: only one that names the hook is the hook. Test the hook on its own as well, by piping sample input to it.
+9. **Hooks can load without a restart.** In this session the new agent hooks took effect as soon as the shared settings file changed. Test them live straight away, but don't assume it: say what couldn't be tested live.
+10. **Read the feedback the way the agent will.** The first live run of the end-of-turn hook worked, but stderr lines from the check landed after the summary, because the two streams were captured apart. Running the check with `2>&1` kept everything in order. Unit tests with made-up output can't show this; one real failure can.
+
 ## 3. Technical gotchas
 
 These applied to Accountable's stack (Node, React with Vite, Python with FastAPI and uv, SQLite, Playwright). Most carry over to similar stacks.

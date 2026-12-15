@@ -1,0 +1,8 @@
+# The git hooks (docs/harness_engineering.md, practice 4). npm install sets
+# them up through the prepare script in package.json. The logic is in
+# scripts/hooks/pre-commit.mjs, so it runs the same on every system and has
+# tests. Never skip it with --no-verify (MS-03 in docs/STANDARDS.md).
+pre-commit:
+  jobs:
+    - name: format, lint, types and secrets
+      run: node scripts/hooks/pre-commit.mjs

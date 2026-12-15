@@ -222,11 +222,66 @@ Add three hooks:
 Test each one and tell me how you tested it. If this coding agent doesn't support one of these hooks, tell me.
 ```
 
+**The prompt for this repo (updated 2026-12-15).** It replaces the course prompt above. It builds on step 3b's scripts, and brings in recommendations HR-4.1 to HR-4.4:
+
+```
+Add the hooks that feed the checks back while working. First read docs/STANDARDS.md (MS-03), docs/coding/coding_applicability.md (section 2 and CS-CHK-05) and docs/security/security_applicability.md (SEC-AGT-02, SEC-AGT-09, SEC-WEB-27, GAP-04 and GAP-09).
+
+Add three hooks. Write each hook's logic as a Node script in scripts/hooks/, so it runs the same on Mac, Linux and Windows, is checked by npm run check, and has tests in scripts/tests/.
+
+1. A lefthook pre-commit hook. Add lefthook with npm as a dev dependency, and install the hooks from a prepare script, so npm install sets them up for everyone. On commit it:
+   - formats only the staged files (Prettier, and ruff format for Python) and stages the result, without committing the unstaged lines of a partly staged file;
+   - then runs lint and types through the scripts npm run check already uses (check:eslint, check:ruff, test:types, check:ty), so the hook and the check can't drift apart;
+   - then runs gitleaks on the staged changes only, with --redact. The full history scan stays in npm run check and CI.
+   It skips the tests, so it stays quick. If gitleaks isn't installed, it says where to get it and fails.
+
+2. A Stop hook for this coding agent that runs npm run check:quick when you finish a turn. On failure it sends you the summary and the failing steps' output, trimmed to what you need to fix it. It blocks once: if you're already continuing because of this hook, it lets you stop, so it can't loop. It skips the run when nothing in the working folder has changed since the last run that passed, so a turn that only answers a question doesn't wait for the checks.
+
+3. A PreToolUse hook for this coding agent that blocks reading, editing or writing .env and .env.* files (except .env.example) anywhere in the repo, the same files .gitignore keeps out:
+   - the file tools: any edit or write to one of those files;
+   - shell commands that read one (such as cat, less, head, tail, grep, source, or < redirection) or write one (such as >, >>, tee, sed -i, cp, mv, rm, or truncate);
+   - shell commands that only name one, without reading or writing it (such as ls .env, test -e .env, or git status), are allowed.
+   The message says the person edits .env by hand. Its tests cover each kind of command, both blocked and allowed.
+
+Put the agent hooks in the shared .claude/settings.json, so they apply to everyone using the repo.
+
+Test each one and tell me how you tested it:
+- unit tests for each script with sample hook input, run by npm run test:scripts;
+- the pre-commit hook for real: stage a lint error and see the commit refused; stage a fake key and see gitleaks refuse it; stage a badly formatted file and see it committed formatted; then undo every test commit and file;
+- the agent hooks for real where this session can: try to read and edit .env, directly and through the shell, and see each blocked, and see ls .env allowed; end a turn with a failing check and see the failure come back once and only once. If the hooks only load in a new session, say so and tell me what to try after restarting.
+If this coding agent doesn't support one of these hooks, tell me. Time the pre-commit hook and the end-of-turn hook, and tell me how long each takes.
+
+When everything passes, including npm run check:
+- In AGENTS.md, say what the hooks do, that a failure sent back by the end-of-turn hook is fixed at its cause, and never to skip hooks with --no-verify (MS-03).
+- Update docs/coding/coding_applicability.md and docs/security/security_applicability.md: the tools, the rules these hooks now meet or narrow (CS-CHK-05, SEC-AGT-02, SEC-AGT-09, SEC-WEB-27) with evidence, the gaps they close or narrow (CGAP-02, GAP-04, GAP-09), and a line in each validation log.
+- Update the Parked gaps table and the Harness section in docs/STATUS.md, and "How to run it" if the setup changes.
+- Add lessons to docs/lessons_learned.md in a new section 2.11 for this practice.
+Don't change the catalogs in docs/standards/ or the rules in docs/STANDARDS.md. Leave the commits to me.
+```
+
+**Why the prompt differs from the course's:**
+
+| Change | Why |
+|---|---|
+| The hook's lint and type steps call step 3b's scripts (`check:eslint`, `check:ruff`, `test:types`, `check:ty`) | "Lint" here is ESLint and ruff with the complexity and security rules, and "types" is tsc and ty. Calling the same scripts as `npm run check` means the hook can never check something different (CS-CHK-05). Together they took about 4 seconds in step 3b. |
+| gitleaks scans only the staged changes, with `--redact` (HR-4.2) | The commit stays quick. The history and folder scans already run in `npm run check`, and will run in CI. Redaction keeps a real secret out of the terminal and logs. |
+| lefthook comes from npm, and a `prepare` script installs the hooks (HR-4.1) | `install-if-needed.mjs` already runs `npm install`, so everyone gets the hooks with no extra step. Hooks installed by hand get skipped. |
+| Formatting restages only what was staged | Restaging a partly staged file whole would commit lines the person hadn't staged. |
+| The hook logic is in Node scripts with tests | The hooks work on Windows too (spec 1.7), with no `jq` or bash. `npm run check` lints and tests the hooks themselves. |
+| The end-of-turn hook blocks once, using the hook input's flag that it's already continuing | Claude Code tells a Stop hook whether the turn is already continuing because of a stop hook, so the hook can block once and can't loop. |
+| The failure sent back is trimmed to the summary and the failing steps | The full `check:quick` output runs to hundreds of lines of passing tests. The agent only needs what failed. |
+| The end-of-turn hook skips a run when nothing changed since the last pass (HR-4.4) | Otherwise every turn that only answers a question waits about 17 seconds. Slow hooks get switched off. |
+| The `.env` hook covers `.env.*` too, and reads as well as writes | It matches what `.gitignore` keeps out (GAP-09). Shell reads such as `cat .env` get around today's `Read(./.env)` deny rule, and shell writes get around a file-tools-only hook (HR-4.3). |
+| Shell commands that only name `.env` are allowed (owner's choice) | `ls .env` or `test -e .env` shows only that the file exists, which is harmless and sometimes useful. Blocking only reads and writes keeps the hook from getting in the way. |
+| No hook blocks `git commit --no-verify` (owner's choice) | The CI in step 4b runs every check on each push, so a commit that skipped its hooks is still caught. `AGENTS.md` states MS-03. |
+| Live tests may need a new session | Claude Code loads hooks when a session starts, so the agent says what it couldn't test live, rather than claiming it did. |
+| The docs to update are listed, as in step 3b | The applicability files, `STATUS.md`, `AGENTS.md` and the lessons stay current with the code. |
+
 | Hook | Where it runs | What it does | How we test it |
 |---|---|---|---|
-| Pre-commit (lefthook) | git, for any person or agent | Formats staged files, then runs lint, types and gitleaks | Stage a lint error, try to commit, and see it refused |
-| End of turn (agent `Stop` hook) | Claude Code, when it finishes a turn | Runs `npm run check:quick`. On failure it sends the errors back once, then lets the agent stop. | Break a test, end a turn, and see the failure come back once and only once |
-| Protect `.env` (agent `PreToolUse` hook) | Claude Code, before an edit | Blocks any edit or write to `.env` | Ask the agent to edit `.env` and see it blocked |
+| Pre-commit (lefthook) | git, for any person or agent | Formats the staged files, then runs lint, types, and gitleaks on the staged changes | Stage a lint error, a fake key, and a badly formatted file, and see the first two refused and the third committed formatted |
+| End of turn (agent `Stop` hook) | Claude Code, when it finishes a turn | Runs `npm run check:quick` when something changed. On failure it sends the failing steps back once, then lets the agent stop. | Break a check, end a turn, and see the failure come back once and only once |
+| Protect `.env` (agent `PreToolUse` hook) | Claude Code, before a file edit or a shell command | Blocks reading, editing or writing `.env` and `.env.*` (not `.env.example`). Allows commands that only name the file. | Unit tests for each kind of command; then try `cat .env`, an edit and `echo x > .env` and see each blocked, and `ls .env` allowed |
 
 **Commit:** `Harness: hooks`.
 
@@ -501,3 +556,4 @@ Fill this in when the recommendations in section 3 are reviewed.
 | 2026-12-15 | First version: the starting point, the six practices with their steps, the recommendations HR-1.1 to HR-6.5, and the templates. |
 | 2026-12-15 | Practice 1 done: the `harness` branch exists and gitleaks is installed. Practice 2 done: the docs are reorganized (see `docs/STATUS.md`). |
 | 2026-12-15 | Practice 3: the coding and security standards, `docs/STANDARDS.md`, and an updated prompt for step 3b. It follows the owner's decisions: recommendations HR-3.1, HR-3.3, HR-3.4, HR-3.5 and HR-3.7 are built into the prompt. HR-3.6 changed: dependency scans run in CI and by `npm run audit`, not in `npm run check`. |
+| 2026-12-15 | Practice 3 done: `npm run check` committed (see `docs/STATUS.md`). Practice 4: an updated prompt for step 4a, with the reasons for each change. It builds on step 3b's scripts and brings in HR-4.1 to HR-4.4. Following the owner's choices, the `.env` hook blocks shell commands that read or write `.env` but allows ones that only name it, and no hook blocks `--no-verify`, since CI will catch skipped hooks. |

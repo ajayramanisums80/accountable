@@ -6,7 +6,7 @@ Which OWASP lists and rules in `docs/standards/secure_coding_standards.md` apply
 |---|---|
 | Catalog version checked against | 1.0.0 |
 | ASVS level | 1 for now: a local app for one person, with no sign-in. Review this when sign-in or publishing arrives. |
-| Last validated | 2026-12-15, on branch `harness`, after the checks were added (harness practice 3) |
+| Last validated | 2026-12-15, on branch `harness`, after the hooks were added (harness practice 4) |
 | Validated by | [Owner] (drafted by the coding agent, for the owner's review) |
 | Next validation | At the Design stage of the next change (dark mode) |
 
@@ -89,7 +89,7 @@ Test files named below are in `backend/tests/` unless a path is given.
 | SEC-WEB-22 | Gap | No threat model yet | | GAP-05 |
 | SEC-WEB-23 | Gap | Deal values are limited to $1,000,000,000,000 in the form and the API. Text fields (names, emails, notes) have no length limit in validation. The database columns say 200 characters, but SQLite doesn't enforce that, and Postgres would refuse longer text with an unexpected error. | Deal value tests in `test_deals.py` and `frontend/src/lib/money.test.ts` | GAP-06 |
 | SEC-WEB-24 to SEC-WEB-26 | Later | No sign-in | | Sign-in |
-| SEC-WEB-27 | Gap | `.env` is git-ignored and denied to agents. `npm run check` runs gitleaks over the history and the working folder, ignored files included. `.gitleaks.toml` allows only the root `.env`, by path, with a comment saying why. A throwaway repo showed the allowance is exact: a key in `.env` passed, the same key in `sub/.env` or another file was caught. The scan doesn't run on commit or in CI yet. | `check:secrets-history` (243 commits) and `check:secrets-folder`, clean on 2026-12-15 | GAP-04 |
+| SEC-WEB-27 | Gap | `.env` is git-ignored, and the coding agent's `.env` hook blocks reading or writing it. `npm run check` runs gitleaks over the history and the working folder, ignored files included. `.gitleaks.toml` allows only the root `.env`, by path, with a comment saying why. The pre-commit hook scans the staged changes, redacted: a staged fake key was refused, naming the file, line and rule, and the key itself was never shown. Left: the scan in CI. | `check:secrets-history`, `check:secrets-folder`, `check:secrets-staged` (pre-commit); tested on 2026-12-15 | GAP-04 (CI part) |
 | SEC-WEB-28 | Met | The frontend holds no secrets | `check:secrets-history`, `check:secrets-folder`; review | |
 | SEC-WEB-29 | Met | Deletes and moves run in one transaction each | Delete and move tests in `test_contacts.py`, `test_deals.py` and `test_organizations.py`; spec 2.2 | |
 | SEC-WEB-30 | Met | No `pickle`, `yaml.load` or `eval` anywhere. ruff's `S301`, `S506` and `S307` refuse them in Python. | `check:ruff` | |
@@ -125,14 +125,14 @@ Test files named below are in `backend/tests/` unless a path is given.
 | Rule | Status | How it's met in Accountable | Evidence | Trigger or gap |
 |---|---|---|---|---|
 | SEC-AGT-01 | Gap | As SEC-LLM-01 | | GAP-07 |
-| SEC-AGT-02 | Gap | Shared settings deny reading `./.env` and ask before `git push`. Other secret files (`.env.*`, keys, the database) aren't denied. | `.claude/settings.json` | GAP-09 |
+| SEC-AGT-02 | Gap | Shared settings deny reading `./.env` and ask before `git push`. A PreToolUse hook blocks the file tools and shell commands from reading or writing `.env` and `.env.*` (not `.env.example`) anywhere in the repo, and allows commands that only name them, such as `ls .env`. Other secret files (keys, the database) aren't denied. | `scripts/hooks/protect-env.mjs`; `scripts/tests/protect-env.test.mjs`; live on 2026-12-15: `cat .env`, `echo >> .env`, and Read and Write of `.env.*` files blocked | GAP-09 (keys and the database) |
 | SEC-AGT-03 | Met | `git push` asks. Other commands that aren't allowed ask by default. | `.claude/settings.json` | |
 | SEC-AGT-04 | Met | There are no production credentials, since the app has no production | | Revisit at deployment |
 | SEC-AGT-05 | Gap | The MCP server isn't pinned | `.mcp.json` | GAP-03 |
 | SEC-AGT-06 | Gap | Agents run on the developer's machine, not in a sandbox. Worktrees are available but not required. | | GAP-07 |
 | SEC-AGT-07 | Met | `AGENTS.md`, settings and skills are in the repo and change through commits. Agent memory sits outside the repo, on the developer's machine. | `AGENTS.md`, `.claude/` | |
 | SEC-AGT-08 | Later | No subagents yet | | Subagents are added |
-| SEC-AGT-09 | Gap | No hooks yet | | GAP-04 |
+| SEC-AGT-09 | Met | The end-of-turn hook sends a failing `npm run check:quick` back once, then lets the agent stop when it's already carrying on because of the hook, so it can't loop. The checks decide pass or fail, not the agent's report. Every hook has a timeout (10 seconds for the `.env` hook, 10 minutes for the end-of-turn hook). Turn and spend limits are set by each person in their own session. | `scripts/hooks/end-of-turn.mjs`; `scripts/tests/end-of-turn.test.mjs`; live test on 2026-12-15 | |
 | SEC-AGT-10 | Met | The person reviews and commits every change. A review against `docs/REVIEW.md` runs before merge. | `docs/REVIEW.md` | |
 | SEC-AGT-11 | Met | `AGENTS.md` says never to skip, delete or loosen a test | `AGENTS.md` Testing section | |
 | SEC-AGT-12 | Met | Claude Code keeps session records on the developer's machine. The agent reports secrets or problems it finds. | | Retention period for the organization to set |
@@ -146,7 +146,8 @@ Test files named below are in `backend/tests/` unless a path is given.
 | SEC-CICD-02 | Later | One person | | A team joins |
 | SEC-CICD-03 | Met | Dependencies come from npm and PyPI through the lock files | Lock files | |
 | SEC-CICD-04 | Later | No pull requests from forks | | Outside contributions |
-| SEC-CICD-05 to SEC-CICD-07, SEC-CICD-09 to SEC-CICD-11 | Gap | CI and hooks are being built in practice 4 | | GAP-04 |
+| SEC-CICD-05 to SEC-CICD-07, SEC-CICD-09, SEC-CICD-10 | Gap | CI is built in practice 4b | | GAP-04 |
+| SEC-CICD-11 | Gap | The pre-commit hook runs the fast checks (format, lint, types, staged secrets). CI, which repeats every check because hooks can be skipped, comes in practice 4b. | `lefthook.yml`; `scripts/hooks/pre-commit.mjs` | GAP-04 (CI part) |
 | SEC-CICD-08 | Later | No outside CI apps | | One is added |
 
 ### 3.6 Non-Human Identities
@@ -181,12 +182,12 @@ Test files named below are in `backend/tests/` unless a path is given.
 | GAP-01 | SEC-WEB-08 | Content Security Policy and other security headers | Decided: with the publishing change. Two API headers are optional before then (`docs/STANDARDS.md` section 4, decision 4). | [Owner] | | |
 | GAP-02 | SEC-WEB-12, SEC-WEB-18 to SEC-WEB-20 | Dependency scans (`npm audit`, `pip-audit`), and security lint rules (ruff `S`, ESLint `react/no-danger`, `no-eval`) | Decided (`docs/STANDARDS.md` section 4, decisions 2 and 3): lint rules in `npm run check` in practice 3; `npm run audit` in practice 3; scans in CI, on every push and weekly, in practice 4 | [Owner] | Harness branch | Narrowed 2026-12-15: the lint rules are in `npm run check` (SEC-WEB-18 to SEC-WEB-20 Met), and `npm run audit` exists. Left: the scans in CI (practice 4). |
 | GAP-03 | SEC-WEB-13, SEC-AGT-05 | MCP server unpinned. CI actions must be pinned when written. | Recommendation HR-1.3; pin actions in practice 4 (HR-4.6) | [Owner] | Harness branch | |
-| GAP-04 | SEC-WEB-10, SEC-WEB-27, SEC-AGT-09, SEC-CICD-05 to SEC-CICD-07, SEC-CICD-09 to SEC-CICD-11 | No hooks and no CI | Harness practice 4 | [Owner] | Harness branch | |
+| GAP-04 | SEC-WEB-10, SEC-WEB-27, SEC-AGT-09, SEC-CICD-05 to SEC-CICD-07, SEC-CICD-09 to SEC-CICD-11 | No hooks and no CI | Harness practice 4 | [Owner] | Harness branch | Narrowed 2026-12-15: the hooks are in (practice 4a), so SEC-AGT-09 is Met, and the secret scan runs on commit. Left: CI (practice 4b). |
 | GAP-05 | SEC-WEB-22 | No threat model | When the security process is applied (Prompt B in `docs/security_process/security_status.md`) | [Owner] | After Maintain | |
 | GAP-06 | SEC-WEB-23, SEC-API-04 | No length limits on text fields. SQLite ignores the 200-character column size, and Postgres wouldn't. | A change that adds limits in validation and the forms, with tests | [Owner] | Before the move to Postgres | |
 | GAP-07 | SEC-LLM-01, SEC-LLM-03, SEC-AGT-01, SEC-AGT-06 | Coding agent rules aren't stated in the repo | Add to `AGENTS.md` when it's next updated (the owner will do the `AGENTS.md` changes later) | [Owner] | | |
 | GAP-08 | SEC-NHI-03 | An API token in plain text in a user-level coding agent settings file, on the owner's machine | Move it to the keychain or an environment variable set outside the file. Rotate it if the file was ever shared or synced. | Owner | | |
-| GAP-09 | SEC-AGT-02 | The deny list covers only `./.env` | Recommendation HR-1.4 | [Owner] | | |
+| GAP-09 | SEC-AGT-02 | The deny list covers only `./.env` | Recommendation HR-1.4 | [Owner] | | Narrowed 2026-12-15: the `.env` hook covers `.env` and `.env.*`, through the file tools and the shell. Left: keys (`*.pem`, `*.key`) and the database files. |
 | GAP-10 | SEC-WEB-14, SEC-WEB-15, SEC-WEB-18 to SEC-WEB-21 (the rules SAST checks) | No SAST scan | Decided (`docs/STANDARDS.md` section 4, decision 5): a CI job in practice 4, reporting at first, then failing | [Owner] | Harness branch | |
 
 ## 5. Exceptions
@@ -203,4 +204,5 @@ SEC- rules that apply but are deliberately not followed. A **gap** is a rule tha
 | Date | Change (branch) | Catalog version | What changed in this file | By |
 |---|---|---|---|---|
 | 2026-12-15 | `harness` | 1.0.0 | First version | Drafted by the coding agent, for the owner's review |
+| 2026-12-15 | `harness` | 1.0.0 | The hooks added (harness practice 4a): SEC-AGT-09 Met; SEC-AGT-02, SEC-WEB-27 and SEC-CICD-11 narrowed; GAP-04 and GAP-09 narrowed | The coding agent, for the owner's review |
 | 2026-12-15 | `harness` | 1.0.0 | The checks added (harness practice 3): SEC-WEB-18 to SEC-WEB-20 and SEC-WEB-30 now checked by ruff `S` and ESLint; gitleaks in `npm run check` with the `.env` allowance (SEC-WEB-27, SEC-WEB-28); `npm run audit` for SEC-WEB-12; GAP-02 narrowed to the CI scans; exceptions SEXC-01 (`S311` in `seed.py`, under SEC-WEB-15) and SEXC-02 (`assert` in the tests) | The coding agent, for the owner's review |

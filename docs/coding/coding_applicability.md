@@ -5,7 +5,7 @@ Which rules in `docs/standards/coding_standards.md` apply to Accountable, which 
 | | |
 |---|---|
 | Catalog version checked against | 1.0.0 |
-| Last validated | 2026-12-15, on branch `harness`, after the checks were added (harness practice 3) |
+| Last validated | 2026-12-15, on branch `harness`, after the hooks were added (harness practice 4) |
 | Validated by | [Owner] (drafted by the coding agent, for the owner's review) |
 | Next validation | At the Design stage of each change |
 
@@ -33,12 +33,15 @@ Added in harness practice 3. Each check is a script in `package.json`, so it can
 | Coverage | Vitest's v8 coverage. The floors are in `frontend/vite.config.ts`. It measures `frontend/src/` and `allowedHosts.ts`, without test files and test helpers, and without `main.tsx` (CEXC-02). | pytest-cov, counting branches. The floor is `fail_under = 95` in `pyproject.toml`. It measures the app code, not `backend/tests/`. | in `test:frontend` and `test:backend` |
 | Secret scan | gitleaks over the git history (`gitleaks git`) and the working folder, ignored files included (`gitleaks dir`). `.gitleaks.toml` allows only the git-ignored `.env`, by path. | (same) | `check:secrets-history`, `check:secrets-folder` |
 | Dependency scan (not in the check) | `npm audit --audit-level=high`, for the root and for `tools/eslint` | pip-audit | `npm run audit` |
+| Pre-commit hook (lefthook) | Formats the staged files with Prettier, then runs ESLint and tsc through the same scripts as `npm run check`, then gitleaks on the staged changes. No tests. | ruff format on the staged backend files, then ruff check and ty through the same scripts as `npm run check` | `lefthook.yml`, `scripts/hooks/pre-commit.mjs`; `hook:format-staged`, `check:secrets-staged` |
+| End-of-turn hook (Claude Code `Stop`) | Runs `npm run check:quick` when the agent finishes a turn and the folder changed since the last pass. Sends the failing steps back once. | (same) | `scripts/hooks/end-of-turn.mjs`, in `.claude/settings.json` |
 
 Notes on the tools:
 - **ESLint has its own install in `tools/eslint/`,** with its own `package.json`, lock file and TypeScript 6. The project type checks with TypeScript 7, which has no JavaScript API, and typescript-eslint 8 needs one (it supports TypeScript up to 6.0). As an npm workspace, its packages were hoisted to the root and found TypeScript 7, so it's a separate install. `scripts/install-if-needed.mjs` installs it with the others. When typescript-eslint supports TypeScript 7, it can move back into the root.
 - **ESLint is version 9,** because `eslint-plugin-react` and `eslint-plugin-jsx-a11y` support up to 9. npm warns that 9 is out of support. Move to 10 when both plugins support it.
 - **gitleaks is installed on its own,** as a program (for example `brew install gitleaks`), not through npm or uv. `docs/STATUS.md` lists it with the other prerequisites.
-- **Run times on 2026-12-15:** `npm run check` about 65 seconds, 49 of them the end-to-end tests; `npm run check:quick` about 16 seconds; `npm run audit` about 4 seconds once pip-audit is cached.
+- **The hooks** (practice 4) are Node scripts in `scripts/hooks/`, with tests in `scripts/tests/`, so `npm run check` lints and tests them too. npm installs the git hook through the `prepare` script (`lefthook install`). The pre-commit hook formats the staged copy of each file, so the unstaged lines of a partly staged file stay out of the commit; lefthook also sets unstaged changes aside while it runs. Its lint and type checks look at the files on disk, which is a known limit: unstaged changes can fail them. CI will check what's committed.
+- **Run times on 2026-12-15:** `npm run check` about 65 seconds, 49 of them the end-to-end tests; `npm run check:quick` about 16 seconds; `npm run audit` about 4 seconds once pip-audit is cached; the pre-commit hook about 3 to 4 seconds; the end-of-turn hook about 17 seconds when the folder changed, and under a tenth of a second when it didn't.
 
 ## 3. Rules
 
@@ -98,7 +101,7 @@ Status:
 | CS-CHK-02 | Met | `npm run check:quick` is the same without the end-to-end tests; `npm run format` runs Prettier and ruff format | `package.json`; `scripts/tests/check.test.mjs` | |
 | CS-CHK-03 | Met | `AGENTS.md` says to fix failures at their cause, never loosening a test or a rule. Section 6 of this file and section 5 of the security file record exceptions. When ty was added, the 14 `# type: ignore` comments in the backend were removed by fixing the types. The code has one ignore comment, the approved `noqa: S311` (SEXC-01). | `AGENTS.md` Testing | |
 | CS-CHK-04 | Met | `AGENTS.md`: run `npm run check` before calling work finished | `AGENTS.md` Testing | |
-| CS-CHK-05 | Gap | No hooks or CI yet | | CGAP-02 |
+| CS-CHK-05 | Gap | The pre-commit hook runs `npm run check`'s own lint and type scripts, plus formatting and a staged secret scan; the end-of-turn hook runs `npm run check:quick`. A test checks that the hook uses the check's scripts. CI, which repeats everything because hooks can be skipped, comes in practice 4b. | `lefthook.yml`; `scripts/tests/pre-commit.test.mjs`; `scripts/tests/end-of-turn.test.mjs` | CGAP-02 (CI part) |
 
 ### 3.5 TypeScript, React and Python
 
@@ -138,7 +141,7 @@ Rules only Accountable has, from its spec and `AGENTS.md`.
 | Gap | Rules | What's missing | Plan | Closed |
 |---|---|---|---|---|
 | CGAP-01 | CS-GEN-02, CS-GEN-03, CS-GEN-05, CS-TST-04, CS-CHK-01, CS-CHK-02, CS-TS-01, CS-TS-02, CS-UI-01, CS-UI-03, CS-PY-01, CS-PY-02 | Prettier, ESLint, ruff, the complexity limit, ty, coverage, `npm run check`, `check:quick` and `format` | Harness practice 3, "add the checks" | 2026-12-15: all added and passing (section 2). The commented-out code part of CS-GEN-05 stays with CGAP-04. |
-| CGAP-02 | CS-CHK-05 | No hooks or CI | Harness practice 4 | |
+| CGAP-02 | CS-CHK-05 | No hooks or CI | Harness practice 4 | Narrowed 2026-12-15: the pre-commit and end-of-turn hooks are in (practice 4a). Left: CI (practice 4b). |
 | CGAP-03 | CS-UI-02 | Hard-coded colours in six files | With dark mode, which needs every colour in the tokens | |
 | CGAP-04 | CS-GEN-01, CS-GEN-04, CS-GEN-05, CS-GEN-07, CS-TST-02 | Not yet checked against the code: names, comments, commented-out code, consistency, brittle tests | One review pass of the code after the checks are in, with findings fixed or listed | |
 
@@ -156,4 +159,5 @@ Rules in the coding catalog (CS-), Accountable's own rules (PR-CS-) and the work
 | Date | Change (branch) | Catalog version | What changed | By |
 |---|---|---|---|---|
 | 2026-12-15 | `harness` | 1.0.0 | First version | Drafted by the coding agent, for the owner's review |
+| 2026-12-15 | `harness` | 1.0.0 | The hooks added (harness practice 4a): the pre-commit and end-of-turn hooks in section 2; CS-CHK-05 narrowed to CI; CGAP-02 narrowed. | The coding agent, for the owner's review |
 | 2026-12-15 | `harness` | 1.0.0 | The checks added (harness practice 3): the tools in section 2; CS-GEN-02, CS-GEN-03, CS-TST-04, CS-CHK-01, CS-CHK-02, CS-TS-01, CS-TS-02, CS-UI-01, CS-UI-03, CS-PY-01 and CS-PY-02 now Met, with their first findings fixed; CS-GEN-05 narrowed to commented-out code; CGAP-01 closed; CEXC-02 added for `main.tsx`. | The coding agent, for the owner's review |

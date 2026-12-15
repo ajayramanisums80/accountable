@@ -26,6 +26,15 @@ Update `docs/STATUS.md` when you finish a piece of work
 - One check or suite on its own: `npm run check:prettier`, `check:eslint`, `check:ruff-format`, `check:ruff`, `check:ty`, `check:secrets-history`, `check:secrets-folder`, `test:types`, `test:scripts`, `test:backend`, `test:frontend` or `test:e2e`. To run a single backend test without the coverage floor, add `--no-cov` to pytest.
 - The end-to-end tests start their own servers on ports 8100 and 5180 with their own database, so they don't touch a running copy of the app.
 
+## Hooks
+
+The hooks run the checks for you and feed failures back. Their logic is in `scripts/hooks/`.
+
+- **Pre-commit (lefthook, `lefthook.yml`):** formats the staged files, then runs `npm run check`'s lint and type scripts, then gitleaks on the staged changes. It runs no tests. npm install sets it up. If it refuses a commit, fix the cause and commit again.
+- **End of turn (`.claude/settings.json`):** when you finish a turn after changing something, it runs `npm run check:quick` and sends any failure back to you once. Fix it at its cause, as with any failing check, and run `npm run check:quick` to confirm; don't stop with it still failing.
+- **`.env` guard (`.claude/settings.json`):** blocks reading or writing `.env` and `.env.*` files (not `.env.example`), with the file tools or the shell. The person edits them by hand. Commands that only name the file, such as `ls .env`, are allowed.
+- Never skip the hooks with `--no-verify` (MS-03 in `docs/STANDARDS.md`). CI, coming in harness practice 4b, will repeat every check, so a skipped hook will still be caught.
+
 # Preferences
 
 - Keep communication down-to-earth; avoid overly profound language, avoid "It's not X it's Y" constructs

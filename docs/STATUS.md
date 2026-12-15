@@ -7,7 +7,7 @@ The MVP is built: all nine phases of `docs/changes/mvp/plan.md` are done and `np
 - **Node.js 24 or later**, from https://nodejs.org (the LTS download is fine).
 - **uv**, the Python package manager, from https://docs.astral.sh/uv/getting-started/installation/. uv installs Python 3.12 for you.
 - **Google Chrome**, from https://www.google.com/chrome/. The app also works in current Edge, Firefox and Safari.
-- **gitleaks**, only for `npm run check`: on a Mac `brew install gitleaks`, otherwise from https://github.com/gitleaks/gitleaks/releases.
+- **gitleaks**, for `npm run check` and for committing (the pre-commit hook scans for secrets): on a Mac `brew install gitleaks`, otherwise from https://github.com/gitleaks/gitleaks/releases.
 
 ### Open a terminal in the project folder
 
@@ -31,6 +31,7 @@ If it says a port is in use, another program (or another copy of Accountable) is
 - `npm test` runs every test: a TypeScript type check, the start scripts, the backend, the frontend, and end-to-end tests in Chrome. It runs all five even when one fails, ends with a summary, and exits with 1 if any test failed. The backend and frontend tests also fail if their coverage drops under its floor. The tests use their own ports and database, so they never touch your data, and they can run while the app is running.
 - `npm run check` runs every check on the code, then every test: formatting, lint with the complexity limit and the security rules, the Python type check, and a secret scan. It takes about a minute. `npm run check:quick` leaves out the end-to-end tests and takes about 15 seconds. `npm run format` fixes the formatting.
 - `npm run audit` checks the npm and Python packages for known vulnerabilities. It needs the internet.
+- Committing runs a pre-commit hook, set up by the first install: it formats the staged files, then checks lint, types and secrets, in about 4 seconds. If it refuses the commit, it says why; fix that and commit again.
 
 Your data is in `data/accountable.db`.
 
@@ -197,6 +198,16 @@ Your data is in `data/accountable.db`.
   - One exception, approved by the owner: `random.Random` in `backend/seed.py` makes the seeded sample data, so ruff's `S311` is ignored on that one line (SEXC-01). `assert` in the tests is SEXC-02, per decision 2.
   - `AGENTS.md` now says to run `npm run check` before calling work finished. The coding and security applicability files, and spec 1.7 and 2.7, are updated.
   - `npm run check` passes: 12 checks, 31 script tests, 190 backend, 97 frontend, 64 end-to-end; about 65 seconds, and `check:quick` about 16. `npm run audit` finds no known vulnerabilities.
+- Feedback in the loop, the hooks (practice 4, step 4a):
+  - Pre-commit (lefthook, `lefthook.yml`, `scripts/hooks/pre-commit.mjs`): formats the staged files with Prettier and ruff format, then runs `check:eslint`, `check:ruff`, `test:types` and `check:ty`, the same scripts as `npm run check`, then gitleaks on the staged changes (`check:secrets-staged`, redacted and naming the file and line). No tests. It runs every step even when one fails, and prints a summary. lefthook comes from npm, and a `prepare` script installs the hook on every `npm install`. Without gitleaks it says where to get it.
+  - The formatter (`scripts/hooks/format-staged.mjs`) formats each file's staged copy and its working copy separately, so a partly staged file's unstaged lines stay out of the commit.
+  - End of turn (Claude Code `Stop` hook, `scripts/hooks/end-of-turn.mjs`): runs `npm run check:quick` when the agent finishes a turn, and sends the failing steps' output back, trimmed (the last 60 lines of each failing step, and the summary). It blocks once: when the agent is already carrying on because of it, it lets it stop. It skips the run when the folder hasn't changed since the last pass, using a fingerprint kept in `.git`.
+  - `.env` guard (Claude Code `PreToolUse` hook, `scripts/hooks/protect-env.mjs`): blocks the file tools from reading or writing `.env` and `.env.*` (not `.env.example`), and shell commands that read or write them, through redirections or any program other than a few that only look at names (`ls`, `test`, `stat`, `echo`, `git status`, `find` without actions). Commands that only name the file are allowed. It also checks `bash -c` and `eval` code, and globs such as `.en*`.
+  - The agent hooks are in the shared `.claude/settings.json`. They loaded in the session that added them, with no restart.
+  - Tested: 71 new script tests (102 in all). For real: a staged lint error and a staged fake key were each refused; a badly formatted, partly staged JavaScript file and a badly formatted Python file were committed formatted, without the unstaged line; then the test commit and files were undone. In the agent: `cat .env`, `echo >> .env`, and Read and Write of `.env.*` files were blocked; a deliberate lint error at the end of a turn came back once, with only the failing step and the summary, and with the flag that the agent is already carrying on, the hook let go in 32 ms. That live run showed stderr lines (gitleaks' log, a Vite warning) landing after the summary; the hook now runs the check with `2>&1`, so the summary comes last.
+  - Times: the pre-commit hook about 3 to 4 seconds; the end-of-turn hook about 17 seconds after a change, and 0.1 seconds when nothing changed.
+  - `AGENTS.md` has a Hooks section. The coding and security applicability files are updated: SEC-AGT-09 Met; CS-CHK-05, SEC-AGT-02, SEC-WEB-27 and SEC-CICD-11 narrowed to what CI or HR-1.4 still adds.
+  - The `.env` guard blocks any command that passes text mentioning `.env` to a program it doesn't know, including heredocs and loops. That's on purpose (a loop over `.env` could read it), so scripts that write about `.env` go in a file first.
 
 ## Parked gaps
 
@@ -205,18 +216,18 @@ The owner parked these on 2026-12-15. Some close during the harness work. **Remi
 | Gap | What | Likely closed by |
 |---|---|---|
 | CGAP-01 | Prettier, ESLint, ruff, ty, the complexity limit, coverage, `npm run check` | **Closed** 2026-12-15 by practice 3 |
-| CGAP-02 | Hooks and CI | Practice 4 |
+| CGAP-02 | Hooks and CI | **Narrowed** 2026-12-15: hooks done in practice 4a. Left: CI, practice 4b |
 | CGAP-03 | Hard-coded colours in six frontend files | Dark mode |
 | CGAP-04 | Code not yet checked for names, comments, commented-out code, consistency, brittle tests | A review pass after practice 3 |
 | GAP-01 | Content Security Policy | The publishing change |
 | GAP-02 | Dependency scans and security lint rules | **Narrowed** 2026-12-15: lint rules and `npm run audit` done in practice 3. Left: scans in CI, practice 4 |
 | GAP-03 | Unpinned MCP server; CI actions to pin | Practices 1 and 4 |
-| GAP-04 | Secret scan on commit and in CI, locked installs in CI, hooks that stop loops | Practice 4 |
+| GAP-04 | Secret scan on commit and in CI, locked installs in CI, hooks that stop loops | **Narrowed** 2026-12-15: the scan on commit and the hook that can't loop are done (practice 4a). Left: CI, practice 4b |
 | GAP-05 | Threat model | When the security process is applied |
 | GAP-06 | No length limits on text fields | A later change |
 | GAP-07 | Coding agent rules in `AGENTS.md` | The owner's `AGENTS.md` update |
 | GAP-08 | API token in the owner's user-level agent settings | The owner |
-| GAP-09 | Agent deny list covers only `./.env` | Recommendation HR-1.4 |
+| GAP-09 | Agent deny list covers only `./.env` | **Narrowed** 2026-12-15: the `.env` hook covers `.env` and `.env.*`. Left: keys and database files, recommendation HR-1.4 |
 | GAP-10 | No SAST scan | Practice 4 (CodeQL or Semgrep) |
 
 CGAP gaps are in `docs/coding/coding_applicability.md`, and GAP gaps in `docs/security/security_applicability.md`.
