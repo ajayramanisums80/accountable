@@ -17,6 +17,7 @@ Update `docs/STATUS.md` when you finish a piece of work
 - Each change has its own branch, and a folder `docs/changes/<branch name>/` with its `intent.md` (why, and what it must achieve) and `plan.md` (how it's built).
 - Read only the current change's folder, the one named after the branch you're on. The other folders are the history of past changes; don't read them unless asked.
 - A change updates `docs/spec.md` at Design, so it describes the product as it will be once the change is merged.
+- At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md`.
 
 ## Testing
 

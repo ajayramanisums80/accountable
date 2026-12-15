@@ -237,10 +237,11 @@ Your data is in `data/accountable.db`.
 - The Playwright MCP server is pinned to 0.0.87 in `.mcp.json` (HR-1.3, GAP-03). `scripts/tests/mcp-servers.test.mjs` refuses a server without an exact version. To update it, change the version there, and restart the coding agent.
 - uv is pinned to 0.13.15 in both workflows (GAP-03). To update it, change `version` in each; the tests refuse `latest`.
 - The `.env` guard now also covers private keys (`*.pem`, `*.key`), `data/accountable.db` and the `data` folder as a whole, and names in capitals, which open the same file on a Mac (HR-1.4, GAP-09). `data/e2e.db`, the tests' own database, stays open to the agent. `.claude/settings.json` denies the same files as a second layer, and asks before `npm run seed`. 28 new unit tests for the guard. Not yet tried live.
+- Harness discipline (practice 6, 2026-12-16): `docs/IMPROVE.md` runs at Deploy, after the review fixes and before the push and the merge, and `AGENTS.md`'s Changes section points to it. It sweeps what went wrong from four records (the review's findings, the person's corrections, the hooks, CI and the security scans); a mistake that has happened twice becomes a check where a tool can catch it, or a correction in `AGENTS.md` or `docs/REVIEW.md` where it can't, or a suggestion for `docs/STANDARDS.md`. Each round writes its change log with the change's numbers, and removes what's out of date. First run, on the harness change: no new rule needed — its repeated mistakes (unpinned versions, docs drift, the formatter's read-then-write race) are already caught by checks or by this file. The prompt, its reasons and the benefits are in `docs/harness_engineering.md`, practice 6.
 
 ## Parked gaps
 
-The owner parked these on 2026-12-15. Some close during the harness work. **Reminder: before `harness` is merged into `main` (practice 6), go through this list with the owner, mark what closed, and plan the rest.** On 2026-12-16 the owner went through it, took up GAP-03 and GAP-09, and parked the rest until after practice 6.
+The owner parked these on 2026-12-15. Some close during the harness work. **The owner went through this list on 2026-12-16, before practice 6:** took up GAP-03 and GAP-09, and parked the rest until after practice 6.
 
 | Gap | What | Likely closed by |
 |---|---|---|

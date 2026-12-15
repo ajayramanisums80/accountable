@@ -1,6 +1,6 @@
 # Lessons learned: planning a project before writing code
 
-These lessons come from planning and building the Accountable MVP, a small sales CRM, from the first intent to working code. Each review round found gaps that would have cost far more to find during coding or after release. They are written to apply to any project, including an MVP, with an example from Accountable for each one.
+These lessons come from planning and building the Accountable MVP, a small sales CRM, and from the harness work that followed it: the checks, hooks and CI around the code. Each review round found gaps that would have cost far more to find during coding or after release. They are written to apply to any project, including an MVP, with an example from Accountable for each one.
 
 **How to use this file**
 - Follow the workflow in section 1. Don't skip a gate.
@@ -319,7 +319,7 @@ Before any of this, create a branch for the work. Accountable's planning happene
 
 6. **Make the review catch undocumented code.** A review pass that flags code the spec doesn't describe keeps the spec complete: either the spec is updated in the same change, or the code goes.
 
-### 2.10 Harness: enforced standards (in progress)
+### 2.10 Harness: enforced standards
 
 1. **Keep generic rules apart from what applies to one project.**
    - What happened: the first secure coding section mixed rules for any project with Accountable's details, such as its settings names and test files.
@@ -347,7 +347,7 @@ Before any of this, create a branch for the work. Accountable's planning happene
 17. **Ask before an exception, and make it as narrow as the problem.** One seeded random generator for sample data tripped the "secure random" rule. The owner approved an exception on that one line, with a comment naming it, so the rule still guards every other use, such as a sign-in token later.
 18. **A summary runner beats `&&` for every command that runs several steps.** The same function that runs the test suites now runs the checks and the dependency scans, so each prints every result. `a && b` in a script would have hidden whether `b` passes whenever `a` fails.
 
-### 2.11 Harness: feedback in the loop (in progress)
+### 2.11 Harness: feedback in the loop
 
 1. **Make the hooks call the check's own scripts.** The pre-commit hook runs the same `check:eslint`, `check:ruff`, `test:types` and `check:ty` scripts as the full check, and a test says so. A hook with its own copy of the commands drifts from the check the first time either changes.
 2. **Format what's staged, not the file on disk.** Formatting a file and restaging it whole commits lines the person never staged. Format the staged copy and the working copy separately, and test it with a partly staged file. Some hook runners also set unstaged changes aside while they run, but the script shouldn't depend on that.
@@ -392,6 +392,28 @@ Before any of this, create a branch for the work. Accountable's planning happene
 10. **Think about who can read the log.** A public repo's CI log is public, while its security findings aren't. Name the kind of problem in the log, and leave the file and line where only the owner sees them.
 11. **Check a finished gap against the whole rule, not just the gap's own words.** Closing "the MCP server isn't pinned" turned up two more unpinned tools under the same rule.
 12. **A guard on file names must ignore upper and lower case.** On a Mac or Windows, `.ENV` opens `.env`. And look at how a pattern reads in ordinary code before blocking it: `.key` is a key file's ending, and also a very common property name.
+
+### 2.13 Harness: harness discipline
+
+1. **When parked recommendations are reviewed, fold the accepted ones into the standing file, and record the turn-downs with their reasons.**
+   - What happened: the harness work ended with five improvement recommendations parked as a numbered list (HR-6.1 to HR-6.5), proposals nothing applied. When the improvement step was written, the four accepted ones went into the process file itself, where they now run at every round, and the fifth was turned down by the owner with the reason recorded in the review record.
+   - Do this: a recommendations list is a to-do everyone must remember to revisit; a standing file is read every time. Review the list when the step that will apply it is created, put each accepted one where it will actually run, and write down each rejection and why, so nobody re-proposes it.
+
+2. **A standing process file must work on any project, unchanged.**
+   - What happened: the first draft of the improvement step told the agent to read the branch's own narrative document, and to propose lessons for a lessons file. The owner turned both down: the narrative is for understanding, and a lessons file is optional.
+   - Do this: state the principle in the file itself rather than citing another document, and never give a numbered step a file the next project may not have. A step that dangles, or that gets silently skipped where its file is missing, is worse than one that isn't there.
+
+3. **A repeated mistake gets a check where a tool can catch it, and a rule only where nothing can.**
+   - A check catches it every time; a rule has to be remembered.
+   - Do this: put the check at the earliest layer that catches it — the turn's checks, a hook, or CI — and put a slow check, or one that needs the internet, in CI rather than a hook, or it gets switched off. Where no tool can catch it, one line in the instructions file beats a paragraph, and the file that edits the instructions is the place to keep them short. The person keeps the rules that are theirs: suggest changes to the standards file, don't make them, and never loosen a rule without asking.
+
+4. **Keep a change log with each round's numbers, or "remove anything out of date" has nothing to check against.**
+   - The log records why each rule and check exists, so a stale one can be removed with confidence instead of defended on instinct.
+   - The numbers — how long the checks take, how long CI runs, how many review findings, how many hook and CI failures — say whether the harness is getting better or only bigger.
+
+5. **Run a new process step once, lightly, before trusting it with a real change.**
+   - What happened: every control in the harness was proved before it was trusted — planted flaws for the hooks and the scans, a planted path traversal for the SAST gate — and the improvement step's first run was on the harness change itself, whose record was already written down. The first real feature's Deploy is not its first execution.
+   - Do this: a step that has never run is an untested step. Give it a dry run where the cost of a mistake is low, and where the record to feed it already exists.
 
 ## 3. Technical gotchas
 
@@ -504,6 +526,7 @@ Copy this into each new project. Every item applies even to an MVP. Most cost li
 - [ ] `docs/STATUS.md` updated after each piece of work.
 - [ ] A commit at each stage gate.
 - [ ] The project's own rules (for example in `AGENTS.md`) built into the plan's steps.
+- [ ] A step that improves the harness after each change, run at Deploy before the merge, with a change log.
 
 ## 5. Review questions
 
@@ -524,3 +547,4 @@ Ask these at every gate. Each one found a real gap on Accountable.
 13. If another website were open in the same browser, what could it read or change in our app?
 14. Do the figures on each screen agree with each other in every state, including after a record leaves an end state?
 15. Have the fixes from the last review been reviewed with the same passes?
+16. Which mistakes on this change happened before, and what now stops the third time: a check, a rule, or nothing yet?

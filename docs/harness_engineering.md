@@ -585,6 +585,58 @@ Run this at Deploy, after the review fixes and before the merge.
 4. Improve this file, so that the next round makes a better change. Keep this as the last step.
 ````
 
+**The prompt for this repo (2026-12-16).** It replaces the course prompt above, and was agreed with the owner over three rounds: no reference to this file, no lessons step, and the prompt begins at "Create".
+
+````
+Create docs/IMPROVE.md with exactly this text:
+
+# Improve the harness
+
+Run this at Deploy, after the review fixes and before the push and the merge.
+
+1. Look at what went wrong on this change: the review's findings, what the person corrected, what the hooks caught, and what CI or the security scans caught.
+2. For a mistake that has happened twice, make it hard to repeat. If a tool can catch it, add it to the checks instead of writing a rule:
+   - A check, at the earliest layer that catches it: `npm run check`, a hook in `scripts/hooks/`, or a workflow in `.github/workflows/`. A slow check, or one that needs the internet, goes in CI, not a hook. Give a new check tests, and record the rule it meets, with evidence, in `docs/coding/coding_applicability.md` or `docs/security/security_applicability.md`. Never loosen, switch off or ignore a rule without asking the person first.
+   - A correction in `AGENTS.md` or `docs/REVIEW.md`, where no tool can catch it. Keep `AGENTS.md` short, and move detail into the file it points to.
+   - A suggestion for `docs/STANDARDS.md`, for the person to make. Don't edit that file.
+3. Add a line to the change log at the end of this file: the date, what changed in the harness and why, and this change's numbers — how long `npm run check` and `check:quick` took, how long CI ran, how many review findings there were, and how many failures the hooks or CI caught.
+4. Remove anything out of date in the harness: `AGENTS.md`, the docs it points to, the checks, hooks and workflows. Every few changes, look over the whole harness — instructions, permissions, skills, MCP servers, checks, hooks and CI — and remove what no longer earns its place.
+5. Improve this file, so that the next round makes a better change. Keep this as the last step.
+
+## Change log
+
+| Date | What changed in the harness | Why |
+| --- | --- | --- |
+
+Add one line to the Changes section of AGENTS.md: at Deploy, after the review fixes and before the merge, follow docs/IMPROVE.md.
+
+Then follow the file once, for the harness change itself. The Harness section of docs/STATUS.md is the record of what went wrong on it and what caught each thing. Write the change log's first line with the harness's numbers, and remove anything out of date. Keep this light: most of it is already written down.
+
+When everything is in place, update the Harness section of docs/STATUS.md.
+
+Run npm run check before calling it finished. Don't change the rules in docs/STANDARDS.md or the catalogs in docs/standards/. Leave the commits to me.
+````
+
+**Why the prompt differs from the course's:**
+
+| Change | Why |
+|---|---|
+| Step 1 names the four records: the review's findings, the person's corrections, the hooks, and CI and the security scans | The layers exist now, and practice 5 showed no one layer catches everything: the hooks caught three of the five planted flaws, only CodeQL caught the file path, only the dependency scan caught the old `lodash`. The sweep has to read all four. |
+| Step 2 splits "the checks" into three homes, each with its own rule | `npm run check`, the hooks and CI are separate homes, and step 4c set the placement rule: a slow check, or one that needs the internet, goes in CI, not a hook. A new check follows the pattern every practice used: tests, and the rule it meets recorded with evidence in the applicability files. |
+| "Never loosen, switch off or ignore a rule without asking the person first" is stated in the file | `AGENTS.md` says it for tests. `IMPROVE.md` is the file that edits the harness, so the rule belongs there too. |
+| "Keep `AGENTS.md` short, and move detail into the file it points to" (HR-6.5) | `AGENTS.md` is read at the start of every session, so every line costs context. `IMPROVE.md` is the file that edits it. |
+| No lessons step (HR-6.1, turned down) | The owner's call: `docs/lessons_learned.md` is optional, and a standing file must work unchanged on a project without one. Lessons stay a habit at the end of each stage, proposed in conversation, not enforced by this file. |
+| The change log, with each change's numbers (HR-6.2, HR-6.3) | "Remove anything out of date" needs the reason each rule or check exists; the log is that record. The numbers say whether the harness is getting better or only bigger, and `STATUS.md` already collects them. |
+| Step 4 looks over the whole harness every few changes (HR-6.4) | Harnesses grow, and an unused rule costs every session's context and every person's time. |
+| "Before the merge" becomes "before the push and the merge" | The push starts CI, and this step's own edits belong in that one run, not a second push. |
+| No reference to this file | The owner's call: `harness_engineering.md` is for understanding the branch, not a standing instruction, and a file that points at it breaks on the next project. The one principle worth keeping (slow or internet-needing checks go in CI) is stated in `IMPROVE.md` itself. |
+| The wrapper begins at "Create docs/IMPROVE.md" | The owner's choice: no preamble. The instruction stands alone, and the paragraphs after the file's text name what to read. |
+| The prompt runs the file once, on the harness change itself | Every control here was proved before it was trusted (practice 5, the CodeQL gate). An `IMPROVE.md` that has never run is an untested step, and dark mode shouldn't be its first execution. The pass is light, because `STATUS.md` already holds the record. |
+
+**What it does:** at every Deploy, between the review fixes and the push, the agent sweeps the change's failures from the four records. Anything that has happened twice becomes hard to repeat: a check at the earliest layer that catches it, a correction in `AGENTS.md` or `docs/REVIEW.md` where no tool can, or a suggestion for `docs/STANDARDS.md`, which only the person edits. Each round writes the change log with the numbers, and removes what's out of date, with a look over the whole harness every few changes. The file improves itself last.
+
+**The benefits:** a mistake is caught earlier and cheaper with every change, and a check catches it every time, where a rule has to be remembered. The harness is self-limiting: the log and the sweep keep it from only growing, and the numbers show whether it earns its keep. The discipline is the same whatever the change and whoever runs it. The person keeps authority over `docs/STANDARDS.md` and over any loosened rule. The first run, on the harness change, needed no new rule: its repeated mistakes (unpinned versions, docs drift, the formatter's read-then-write race) were already caught by checks, or by this file.
+
 **Commit:** `Harness: improve`.
 
 **Then merge (person):**
@@ -776,6 +828,11 @@ Fill this in when the recommendations in section 3 are reviewed.
 |---|---|---|---|
 | HR-1.1 | | | |
 | ... | | | |
+| HR-6.1 | Reject | The owner: `docs/lessons_learned.md` is optional, and a standing file must work unchanged without it. Lessons stay a habit at the end of each stage. | practice 6, `harness` |
+| HR-6.2 | Accept | The change log: `docs/IMPROVE.md`, step 3. | practice 6, `harness` |
+| HR-6.3 | Accept | The numbers go in each change log line. | practice 6, `harness` |
+| HR-6.4 | Accept | The whole-harness look: `docs/IMPROVE.md`, step 4. | practice 6, `harness` |
+| HR-6.5 | Accept | "Keep `AGENTS.md` short": `docs/IMPROVE.md`, step 2. | practice 6, `harness` |
 
 ## Change log
 
@@ -791,3 +848,4 @@ Fill this in when the recommendations in section 3 are reviewed.
 | 2026-12-16 | Step 4c: CodeQL now fails the run on high and critical findings, after its first three were fixed and confirmed closed. Proved on GitHub with a planted flaw. GAP-10 closed. |
 | 2026-12-16 | HR-1.3 applied: the Playwright MCP server is pinned to an exact version in `.mcp.json`, with a test. |
 | 2026-12-16 | GAP-03 closed: uv pinned in both workflows, replacing the "latest uv" in step 4b's prompt, and an exception for the `frontend-design` plugin. HR-1.4 applied: the `.env` guard and the shared deny list now cover private keys and the database. `Read(./.env.*)` isn't in the deny list, because a deny rule can't leave out `.env.example`; the hook covers those files. The live test comes later. |
+| 2026-12-16 | Practice 6: `docs/IMPROVE.md` with the improvement step, the line in `AGENTS.md`, and its first run on the harness change. The exact prompt and its reasons are in practice 6. HR-6.2 to HR-6.5 are folded into the file; HR-6.1 was turned down by the owner. |
