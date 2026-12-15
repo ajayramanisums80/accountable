@@ -41,6 +41,17 @@ test("CodeQL covers the frontend and scripts, the backend, and the workflows the
   assert.match(body, /^ {10}queries: security-extended$/m);
 });
 
+test("a high or critical CodeQL finding fails the run, after the findings are posted", () => {
+  const { body, steps } = job("sast");
+  const analyze = steps.findIndex((step) => step.body.includes("github/codeql-action/analyze@"));
+  const gate = steps.findIndex((step) => step.body.includes("scripts/codeql-gate.mjs"));
+  assert.ok(analyze >= 0 && gate > analyze, "the gate comes after the analysis");
+  assert.match(steps[analyze].body, /^ {8}id: analyze$/m);
+  assert.match(steps[gate].body, /^ {10}RESULTS: \$\{\{ steps\.analyze\.outputs\.sarif-output \}\}$/m);
+  assert.match(steps[gate].body, /^ {8}run: node scripts\/codeql-gate\.mjs "\$RESULTS"$/m);
+  assert.doesNotMatch(body, /continue-on-error|\|\| true|^ {8}if:|upload: (never|false)/m);
+});
+
 test("CodeQL leaves out only the course material and other students' work", () => {
   const ignored = job("sast").body.match(/paths-ignore:\n((?: {14}- .+\n)+)/);
   assert.ok(ignored, "no paths-ignore list");

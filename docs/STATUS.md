@@ -220,18 +220,19 @@ Your data is in `data/accountable.db`.
   - First run on GitHub, 2026-12-15 (commit `4f5cd4b`): green, in 3 minutes 28 seconds. The CI rows in the applicability files are now Met. CI logs are kept for 90 days, GitHub's default and the owner's choice (SEC-CICD-10).
   - Each run's title starts with its workflow's name (`run-name`), because one push starts two runs that otherwise look the same in the Actions tab.
 - Feedback in the loop: security scans in CI (practice 4, step 4c). The reasons they're in CI and not in a hook are in `docs/harness_engineering.md` step 4c.
-  - `.github/workflows/security.yml`: two jobs, on every push to any branch, on Mondays, and by hand. The dependency scan runs `npm run audit` and fails on high and critical npm vulnerabilities and any Python one. CodeQL v4.39.7 scans the TypeScript and JavaScript, the Python and the workflow files, and only reports for now.
+  - `.github/workflows/security.yml`: two jobs, on every push to any branch, on Mondays, and by hand. The dependency scan runs `npm run audit` and fails on high and critical npm vulnerabilities and any Python one. CodeQL v4.39.7 scans the TypeScript and JavaScript, the Python and the workflow files. It only reported at first, and now fails on high and critical findings.
   - pip-audit is now a locked dev dependency, so CI doesn't run whatever release is newest.
   - The CodeQL job has the only write permission in CI (`security-events: write`, to post findings).
   - Tests: `workflows.test.mjs` checks the security settings of every workflow file, and `security-scans.test.mjs` what this one runs. 130 script tests in all. Weakening `security.yml` in eight ways was caught each time.
   - Tested: the dependency scan passes in a clean copy in 6 seconds, and fails on a known-vulnerable npm package and Python package. Both workflows pass GitHub's schema, actionlint and zizmor.
-  - First run on GitHub, 2026-12-15 (commit `4f5cd4b`): green, in 1 minute 11 seconds. CodeQL scanned all three languages. It only reports, so green doesn't mean no findings.
+  - First run on GitHub, 2026-12-15 (commit `4f5cd4b`): green, in 1 minute 11 seconds. CodeQL scanned all three languages. It only reported then, so green didn't mean no findings.
   - The weekly run starts once the file is on the fork's default branch.
 - Security test (practice 5), done 2026-12-16. The changes, results and links are in `docs/harness_engineering.md` practice 5.
   - Five planted flaws on a throwaway branch, `make-it-fail`: a fake key, raw HTML, a shell command and a file path built from user input, and an old `lodash`. The end-of-turn and pre-commit hooks caught the first three. With the hook skipped, CI failed on those three and on `lodash`. Only CodeQL found the file path.
   - CI stopped the fake key in 13 seconds. The branch is deleted on the machine and on the fork.
   - CodeQL's first three findings in our own code are fixed. Two were a real but small problem: the pre-commit formatter could overwrite an edit saved while it ran (`scripts/hooks/format-staged.mjs`). The third was a loose test. 4 new script tests, 136 in all.
-  - Left: push, and check in the Security tab that the three are closed. Then make CodeQL fail the run on new high findings (GAP-10).
+  - Pushed as `01ec599`: both workflows green, and CodeQL's list for `harness` empty, so the three are closed.
+- CodeQL fails the run on high and critical findings, since 2026-12-16 (practice 4, step 4c). `scripts/codeql-gate.mjs` reads the results file at the end of each CodeQL job. It also fails when it can't read it. Its log names the kind of finding but not the file, because a public repo's logs are public. 14 new script tests, 150 in all. Waits for its first run on GitHub.
 
 ## Parked gaps
 
@@ -252,7 +253,7 @@ The owner parked these on 2026-12-15. Some close during the harness work. **Remi
 | GAP-07 | Coding agent rules in `AGENTS.md` | The owner's `AGENTS.md` update |
 | GAP-08 | API token in the owner's user-level agent settings | The owner |
 | GAP-09 | Agent deny list covers only `./.env` | **Narrowed** 2026-12-15: the `.env` hook covers `.env` and `.env.*`. Left: keys and database files, recommendation HR-1.4 |
-| GAP-10 | No SAST scan | **Narrowed** 2026-12-15: CodeQL runs in CI, reporting only (practice 4c). Its first three findings are fixed. Left: a run that shows them closed, then making it fail on new high ones |
+| GAP-10 | No SAST scan | **Narrowed** 2026-12-15: CodeQL runs in CI, reporting only (practice 4c). Its first three findings are fixed. All three were confirmed closed by the run of `01ec599`. CodeQL now fails the run on high and critical findings (`scripts/codeql-gate.mjs`). Left: its first run on GitHub |
 
 CGAP gaps are in `docs/coding/coding_applicability.md`, and GAP gaps in `docs/security/security_applicability.md`.
 

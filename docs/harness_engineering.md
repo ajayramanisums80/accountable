@@ -377,7 +377,7 @@ Two scans that look for security problems the other checks can't see. They carry
 | Scan | The question it answers | Tool | On a finding |
 |---|---|---|---|
 | Dependency scan, also called SCA (software composition analysis) | Does a package we use have a publicly known vulnerability? | `npm audit` on both npm lock files, and pip-audit on the Python packages, through `npm run audit` | Fails the run: npm on high and critical, Python on any |
-| SAST (static application security testing) | Does our own code have a security flaw, such as user input reaching a database query? | CodeQL, with its `security-extended` queries, on the TypeScript and JavaScript, the Python, and the workflow files | Reports to the fork's **Security** tab. Doesn't fail the run yet. |
+| SAST (static application security testing) | Does our own code have a security flaw, such as user input reaching a database query? | CodeQL, with its `security-extended` queries, on the TypeScript and JavaScript, the Python, and the workflow files | Reports to the fork's **Security** tab, and fails the run on high and critical. It only reported until 2026-12-16. |
 
 **Why they're in CI and not in a hook**
 
@@ -417,11 +417,11 @@ CI is also the one place that can't be skipped: hooks can be, with `--no-verify`
 | `UV_LOCKED` is set for the dependency job | It scans exactly the versions in `uv.lock`, and fails if that file is out of step. |
 | npm fails on high and critical; Python fails on any | npm's lower levels are often in build tools and can't be reached. pip-audit has no severity filter. If that gets noisy, a single finding can be ignored by its ID, with the owner's approval and a recorded exception. |
 | CodeQL, not Semgrep | Decision 5: CodeQL if the fork is public, and it is. Code scanning is free for public repos. |
-| `security-extended` queries | They include the default queries plus more, with more false alarms. While it only reports, seeing more costs nothing. Review this choice before it starts failing runs. |
+| `security-extended` queries | They include the default queries plus more, with more false alarms. Reviewed on 2026-12-16, before it started failing runs: kept, because its three findings in our code led to one real fix and one stricter test. Review it again if false alarms start blocking work. |
 | CodeQL covers the workflow files too (`actions`) | A workflow runs code with a token, so a flaw there matters as much as one in the app. |
 | It leaves out `course/` and `community_contributions/` | That's course material and other students' work. Nothing of Accountable's is left out, and a test checks the list. |
 | `security-events: write`, on the CodeQL job only | It's needed to post findings to the Security tab. It's the only write permission in either workflow, and it can't change code. A test refuses any other. |
-| SAST reports only, at first | Decision 5. Turning it on as a blocker before the first findings are read would make every run red from day one, and people ignore a check that's always red. |
+| SAST reported only, at first | Decision 5. Turning it on as a blocker before the first findings are read would make every run red from day one, and people ignore a check that's always red. |
 | The same safety settings as `ci.yml` | Actions pinned to a commit SHA, no secrets, no token left behind, a time limit. `scripts/tests/workflows.test.mjs` checks them for every file in `.github/workflows/`, so a new workflow is covered from the start. |
 
 **How it was tested**
@@ -447,7 +447,18 @@ CI is also the one place that can't be skipped: hooks can be, with `--no-verify`
 - The weekly run and Dependabot alerts use only the fork's default branch. They start once `harness` is merged into `main` (practice 6) and `main` is pushed to the fork.
 - GitHub switches schedules off in a public repo after 60 days with no activity. The Actions tab shows it.
 
-**Next, when the first findings are dealt with:** make SAST fail the run on new high findings. That closes GAP-10.
+**SAST now fails the run (2026-12-16).** CodeQL's first three findings were fixed and its list was empty, so the owner chose to turn on blocking, as decision 5 planned.
+
+| Choice | Why |
+|---|---|
+| A small script, `scripts/codeql-gate.mjs`, is the last step of each CodeQL job | CodeQL's own action only reports on a push. GitHub can block on findings in a pull request, but merges here happen on the machine. |
+| It fails on a score of 7.0 or more, GitHub's "high" and "critical" | The same line as the dependency scan. Medium and low findings are still listed in the Security tab. |
+| It reads the results file CodeQL writes, not GitHub's list of alerts | The file belongs to this run, so the answer can't be out of date. It needs no extra permission, and it can be tested on the machine. |
+| It fails when it can't read the results | A check that read nothing would otherwise look the same as clean code. |
+| The log names the kind of finding, not the file | Anyone with a GitHub account can read a public repo's logs. The Security tab shows the file and line, to the repo's owner only. |
+| It runs after the findings are posted | A failed run still has its details in the Security tab. |
+
+**When it fails:** open the fork's Security tab, filter by the branch, and fix the finding at its cause. Dismissing it there **doesn't** turn the run green, because a dismissal leaves no trace in the repo. If a finding is a false alarm, reword the code first, as we did with finding 3. If that can't work, ask the owner, and record the exception in `docs/security/security_applicability.md`.
 
 **Commit:** `Harness: CI and security scans`, together with step 4b if that isn't committed yet.
 
@@ -520,7 +531,7 @@ The course tests one thing, a fake key. We tested five, one for each kind of sec
 **What it showed**
 - Every flaw was caught by at least one layer, and no layer caught all five. Flaws 4 and 5 are the reason step 4c exists.
 - Skipping the hook with `--no-verify` didn't get anything past CI.
-- Flaw 4 didn't fail any run, because CodeQL only reports for now. Someone has to open the Security tab to see it. GAP-10 stays open until CodeQL fails the run on new high findings.
+- Flaw 4 didn't fail any run, because CodeQL only reports for now. Someone has to open the Security tab to see it. CodeQL has failed the run on high and critical findings since 2026-12-16 (step 4c), so the same flaw would now stop it.
 - CodeQL didn't list flaw 2, most likely because no user input reaches that component. ESLint flags the risky line wherever it is, so the two complement each other.
 
 **How our steps differ from the course's, and why**
@@ -542,7 +553,7 @@ The course tests one thing, a fake key. We tested five, one for each kind of sec
 | 1, 2 | Potential file system race condition | `scripts/hooks/format-staged.mjs` | Real, though small. The commit hook read a file, formatted it, then wrote it back, so an edit saved in between was overwritten, and a file deleted in between came back. Two new tests failed and proved it. The hook now compares and writes through one open file, and leaves a file that has changed. |
 | 3 | Missing regular expression anchor | `scripts/tests/install-if-needed.test.mjs` | A false alarm: the test only checks that a message has the right link in it. It now compares the whole message, which is also a stricter test. |
 
-The next push to the fork shows whether CodeQL agrees that all three are gone.
+The next push (`01ec599`) ran green, and CodeQL's list for `harness` was empty: all three are closed.
 
 **Commit:** `Harness: security test`.
 
@@ -716,7 +727,7 @@ Copy this list into the new project's harness doc, and fill in each `[Project: .
   - [ ] least-privilege permissions, a timeout, and pinned actions.
 - [ ] Security scans run in CI, in their own workflow:
   - [ ] the dependency scan, on every push and weekly, failing on [Project: severity];
-  - [ ] SAST, reporting first, then failing once the first findings are dealt with.
+  - [ ] SAST, reporting first, then failing on [Project: severity] once the first findings are dealt with. It also fails when its results can't be read.
 
 **Practice 5, security**
 - [ ] A fake key is refused by the hook.
@@ -768,3 +779,4 @@ Fill this in when the recommendations in section 3 are reviewed.
 | 2026-12-15 | Practice 4, step 4a done: the hooks committed (see `docs/STATUS.md`). Step 4b, named "Feedback in the loop: CI": an updated prompt with the reasons for each change. It builds on step 3b's scripts and brings in HR-1.8 and HR-4.5 to HR-4.8: pinned actions and gitleaks, least privilege, locked installs, caches, and a run in a clean copy before the first push. |
 | 2026-12-15 | Practice 4, step 4b built, and step 4c added: the dependency scan and SAST (CodeQL) in CI, with the reasons they're in CI and not in a hook. They carry out decisions 3 and 5 in `docs/STANDARDS.md`. Both ran green on GitHub the same day: "CI" in 3 minutes 28 seconds, "Security scans" in 1 minute 11 seconds. |
 | 2026-12-16 | Practice 5 done: a fake key and four other flaws tested on `make-it-fail`, with what each layer caught. The branch is deleted in both places. CodeQL's first three findings in our own code are fixed. |
+| 2026-12-16 | Step 4c: CodeQL now fails the run on high and critical findings, after its first three were fixed and confirmed closed. Waits for its first run on GitHub. |
