@@ -10,6 +10,9 @@
 # - no secrets are used.
 # scripts/tests/ci.test.mjs and workflows.test.mjs check these stay in place.
 name: CI
+# One push starts two workflows. Without this, both runs are titled with the
+# commit message alone and look the same in the Actions tab.
+run-name: "CI: ${{ github.event.head_commit.message }}"
 
 on:
   push:

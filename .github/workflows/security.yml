@@ -10,6 +10,9 @@
 # scripts/tests/workflows.test.mjs and security-scans.test.mjs check the
 # security settings stay in place.
 name: Security scans
+# One push starts two workflows. Without this, both runs are titled with the
+# commit message alone and look the same in the Actions tab.
+run-name: "Security scans: ${{ github.event.head_commit.message || (github.event_name == 'schedule' && 'weekly run' || 'run by hand') }}"
 
 on:
   push:

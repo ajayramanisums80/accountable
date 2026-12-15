@@ -293,7 +293,7 @@ The second half of practice 4. Step 4a's hooks catch mistakes on the machine, an
 - fork the course repo on GitHub, and add the fork as a remote called `fork`;
 - open the fork's **Actions** tab and enable workflows.
 
-The repo today has only `origin`, the course's repo. Never push to `origin`.
+`origin` is the course's repo. Never push to it. `docs/git_fork_steps.md` has every git step, with fixes for a refused push.
 
 **Agent prompt (from the course):**
 
@@ -434,7 +434,7 @@ CI is also the one place that can't be skipped: hooks can be, with `--no-verify`
 | `pyproject.toml` out of step with `uv.lock` | Refused |
 | Both workflows against GitHub's workflow schema, actionlint, and zizmor (a security linter for workflows) | No errors. zizmor's strictest mode had two minor notes: a job without a display name, and a permission whose comment it didn't recognize. |
 | Eight ways of weakening `security.yml`: an action on a tag, extra write permissions, the token kept, no schedule, a failure ignored, the backend left out, a secret used | The tests caught all eight |
-| **CodeQL itself** | **Not tested yet.** It runs only on GitHub, so the first push is its test. |
+| CodeQL itself, which runs only on GitHub | The first push, 2026-12-15: it ran for all three languages, in 42 to 68 seconds each |
 
 **Then, by the person:**
 1. Commit and push to the fork, as in step 4b.
@@ -699,4 +699,4 @@ Fill this in when the recommendations in section 3 are reviewed.
 | 2026-12-15 | Practice 3: the coding and security standards, `docs/STANDARDS.md`, and an updated prompt for step 3b. It follows the owner's decisions: recommendations HR-3.1, HR-3.3, HR-3.4, HR-3.5 and HR-3.7 are built into the prompt. HR-3.6 changed: dependency scans run in CI and by `npm run audit`, not in `npm run check`. |
 | 2026-12-15 | Practice 3 done: `npm run check` committed (see `docs/STATUS.md`). Practice 4: an updated prompt for step 4a, with the reasons for each change. It builds on step 3b's scripts and brings in HR-4.1 to HR-4.4. Following the owner's choices, the `.env` hook blocks shell commands that read or write `.env` but allows ones that only name it, and no hook blocks `--no-verify`, since CI will catch skipped hooks. |
 | 2026-12-15 | Practice 4, step 4a done: the hooks committed (see `docs/STATUS.md`). Step 4b, named "Feedback in the loop: CI": an updated prompt with the reasons for each change. It builds on step 3b's scripts and brings in HR-1.8 and HR-4.5 to HR-4.8: pinned actions and gitleaks, least privilege, locked installs, caches, and a run in a clean copy before the first push. |
-| 2026-12-15 | Practice 4, step 4b built, and step 4c added: the dependency scan and SAST (CodeQL) in CI, with the reasons they're in CI and not in a hook. They carry out decisions 3 and 5 in `docs/STANDARDS.md`. Both steps wait for their first run on GitHub. |
+| 2026-12-15 | Practice 4, step 4b built, and step 4c added: the dependency scan and SAST (CodeQL) in CI, with the reasons they're in CI and not in a hook. They carry out decisions 3 and 5 in `docs/STANDARDS.md`. Both ran green on GitHub the same day: "CI" in 3 minutes 28 seconds, "Security scans" in 1 minute 11 seconds. |

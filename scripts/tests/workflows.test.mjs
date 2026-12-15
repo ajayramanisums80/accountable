@@ -16,6 +16,13 @@ test("the workflows are found", () => {
 for (const file of WORKFLOW_FILES) {
   const { code, jobs } = readWorkflow(file);
 
+  test(`${file}: each run's title starts with the workflow's name, so two runs of one push differ`, () => {
+    const name = code.match(/^name: (.+)$/m)?.[1];
+    const title = code.match(/^run-name: "(.+)"$/m)?.[1];
+    assert.ok(name && title, "name or run-name is missing");
+    assert.ok(title.startsWith(`${name}: `), title);
+  });
+
   test(`${file}: every action is pinned to a full commit SHA, with its version in a comment`, () => {
     const uses = code.split("\n").filter((line) => /^\s*(- )?uses:/.test(line));
     assert.ok(uses.length > 0, "no actions found");

@@ -8,7 +8,7 @@ The MVP is built: all nine phases of `docs/changes/mvp/plan.md` are done and `np
 - **uv**, the Python package manager, from https://docs.astral.sh/uv/getting-started/installation/. uv installs Python 3.12 for you.
 - **Google Chrome**, from https://www.google.com/chrome/. The app also works in current Edge, Firefox and Safari.
 - **gitleaks**, for `npm run check` and for committing (the pre-commit hook scans for secrets): on a Mac `brew install gitleaks`, otherwise from https://github.com/gitleaks/gitleaks/releases.
-- **For CI, a fork you own.** CI runs on GitHub, on the fork, never on the course's repo (`origin`). Fork the course repo on GitHub, add it with `git remote add fork <your fork's URL>`, enable workflows in the fork's Actions tab, and push with `git push fork <branch>`. Never push to `origin`.
+- **For CI, a fork you own.** CI runs on GitHub, on the fork, never on the course's repo (`origin`). The steps, from making the fork to reading the results, are in `docs/git_fork_steps.md`. Never push to `origin`.
 
 ### Open a terminal in the project folder
 
@@ -217,14 +217,16 @@ Your data is in `data/accountable.db`.
   - `scripts/install-if-needed.mjs` runs `npm ci` (root and `tools/eslint`) and `uv sync --locked` when the `CI` variable is set, so a lock file out of step fails the run. On a person's machine it still runs `npm install` and `uv sync`. `playwright.config.ts` adds the HTML reporter in CI only.
   - `scripts/tests/ci.test.mjs` checks the workflow keeps its pins, read-only token, checksum, order and failure-only upload. 14 new script tests (116 in all), passing with and without `CI=true`.
   - Proved before the first push: `CI=true npm run check` in a clean copy of the tracked and new files, with fresh installs, passed all 12 checks in 94 seconds. In that copy, a `package.json` and a `pyproject.toml` out of step with their lock files were each refused by `npm ci` and `uv sync --locked`.
-  - Waiting for: the first run on GitHub, and its time. The CI rows in the applicability files become Met once it's green.
+  - First run on GitHub, 2026-12-15 (commit `4f5cd4b`): green, in 3 minutes 28 seconds. The CI rows in the applicability files are now Met. CI logs are kept for 90 days, GitHub's default and the owner's choice (SEC-CICD-10).
+  - Each run's title starts with its workflow's name (`run-name`), because one push starts two runs that otherwise look the same in the Actions tab.
 - Feedback in the loop: security scans in CI (practice 4, step 4c). The reasons they're in CI and not in a hook are in `docs/harness_engineering.md` step 4c.
   - `.github/workflows/security.yml`: two jobs, on every push to any branch, on Mondays, and by hand. The dependency scan runs `npm run audit` and fails on high and critical npm vulnerabilities and any Python one. CodeQL v4.39.7 scans the TypeScript and JavaScript, the Python and the workflow files, and only reports for now.
   - pip-audit is now a locked dev dependency, so CI doesn't run whatever release is newest.
   - The CodeQL job has the only write permission in CI (`security-events: write`, to post findings).
   - Tests: `workflows.test.mjs` checks the security settings of every workflow file, and `security-scans.test.mjs` what this one runs. 130 script tests in all. Weakening `security.yml` in eight ways was caught each time.
   - Tested: the dependency scan passes in a clean copy in 6 seconds, and fails on a known-vulnerable npm package and Python package. Both workflows pass GitHub's schema, actionlint and zizmor.
-  - Waiting for: the first run on GitHub. CodeQL can't be run here, so that run is its first test. The weekly run starts once the file is on the fork's default branch.
+  - First run on GitHub, 2026-12-15 (commit `4f5cd4b`): green, in 1 minute 11 seconds. CodeQL scanned all three languages. It only reports, so green doesn't mean no findings.
+  - Left: go through CodeQL's findings with the owner. The weekly run starts once the file is on the fork's default branch.
 
 ## Parked gaps
 
@@ -233,19 +235,19 @@ The owner parked these on 2026-12-15. Some close during the harness work. **Remi
 | Gap | What | Likely closed by |
 |---|---|---|
 | CGAP-01 | Prettier, ESLint, ruff, ty, the complexity limit, coverage, `npm run check` | **Closed** 2026-12-15 by practice 3 |
-| CGAP-02 | Hooks and CI | **Narrowed** 2026-12-15: hooks done in practice 4a, CI built in practice 4b. Left: its first green run |
+| CGAP-02 | Hooks and CI | **Closed** 2026-12-15 by practice 4: the hooks, and CI with its first green run |
 | CGAP-03 | Hard-coded colours in six frontend files | Dark mode |
 | CGAP-04 | Code not yet checked for names, comments, commented-out code, consistency, brittle tests | A review pass after practice 3 |
 | GAP-01 | Content Security Policy | The publishing change |
-| GAP-02 | Dependency scans and security lint rules | **Narrowed** 2026-12-15: lint rules and `npm run audit` done in practice 3, scans in CI built in practice 4c. Left: their first green run |
+| GAP-02 | Dependency scans and security lint rules | **Narrowed** 2026-12-15: lint rules and `npm run audit` done in practice 3, scans in CI done in practice 4c. Left: the first weekly run, after the merge into `main` |
 | GAP-03 | Unpinned MCP server; CI actions to pin | **Narrowed** 2026-12-15: CI actions pinned to commit SHAs (practice 4b). Left: the MCP server, HR-1.3 |
-| GAP-04 | Secret scan on commit and in CI, locked installs in CI, hooks that stop loops | **Narrowed** 2026-12-15: the scan on commit and the hook that can't loop are done (practice 4a); CI is built, with the secret scan first and locked installs (practice 4b). Left: its first green run |
+| GAP-04 | Secret scan on commit and in CI, locked installs in CI, hooks that stop loops | **Closed** 2026-12-15 by practice 4: the scan on commit, the hook that can't loop, and CI with the secret scan first and locked installs |
 | GAP-05 | Threat model | When the security process is applied |
 | GAP-06 | No length limits on text fields | A later change |
 | GAP-07 | Coding agent rules in `AGENTS.md` | The owner's `AGENTS.md` update |
 | GAP-08 | API token in the owner's user-level agent settings | The owner |
 | GAP-09 | Agent deny list covers only `./.env` | **Narrowed** 2026-12-15: the `.env` hook covers `.env` and `.env.*`. Left: keys and database files, recommendation HR-1.4 |
-| GAP-10 | No SAST scan | **Narrowed** 2026-12-15: CodeQL job built, reporting only (practice 4c). Left: its first run, going through the findings, then making it fail on new high ones |
+| GAP-10 | No SAST scan | **Narrowed** 2026-12-15: CodeQL runs in CI, reporting only (practice 4c). Left: going through its findings, then making it fail on new high ones |
 
 CGAP gaps are in `docs/coding/coding_applicability.md`, and GAP gaps in `docs/security/security_applicability.md`.
 
