@@ -156,6 +156,51 @@ Your data is in `data/accountable.db`.
   - `docs/spec.md` now describes the whole product as it stands: the problem and the product from the intent, the eight concerns rewritten as key decisions, and nothing that makes the intent the authority. Its numbered sections are unchanged, apart from the success criteria cross-check, which belonged to the MVP's intent and is removed.
   - `AGENTS.md` says to read `spec.md` first and how change folders work. `docs/REVIEW.md` flags code that `spec.md` doesn't describe.
   - No code changed.
+- Enforced standards, in progress and waiting for the owner's review:
+  - `docs/STANDARDS.md`: short sections 1 and 2 that point to the coding and secure coding catalogs, misc rules (MS-), exceptions, and open choices.
+  - `docs/standards/secure_coding_standards.md`: a generic catalog for every project, version 1.0.0, organized by OWASP list (Web, API, LLM, Agentic, ML, Mobile, CI/CD, Non-Human Identities, containers and others). Each rule has how it's checked, its source in the security process, and its OWASP risks. Maintenance steps and templates are included.
+  - `docs/security/security_applicability.md`: which rules apply to Accountable, with evidence, and 9 gaps. One gap found in the code: text fields have no length limit.
+  - `docs/security/security_status.md`: the decisions, what's pending, and prompts for picking the work up again. The owner will review the security files later.
+  - Coding standards split the same way:
+    - `docs/standards/coding_standards.md`: a generic catalog, version 1.0.0, with 44 rules on general practice, structure, tests, checks, TypeScript, React and Python. It includes the owner's guidelines: careful naming, short single-purpose functions, comments that explain why, deleting unused code, no abstraction before it's needed, and tests that don't depend on implementation details.
+    - `docs/coding/coding_applicability.md`: Accountable's tools for each check, the status of each rule, six project rules (PR-CS-), and four gaps. Most gaps close when practice 3 adds the checks.
+    - `docs/STANDARDS.md` section 1 is now a pointer.
+  - `docs/STANDARDS.md` section 3 revalidated and renamed "Working practices":
+    - added rules for the six stages (MS-11) and for the review before merge (MS-12);
+    - aligned agent commits with SEC-AGT-13;
+    - removed MS-10, which repeated CS-TS-05;
+    - added a Why column.
+  - The owner agreed all five open choices, recorded in `STANDARDS.md` section 4:
+    - coverage floors that only rise (backend 95%, frontend set when measured);
+    - security lint rules now;
+    - dependency scans in CI and weekly, with `npm run audit` by hand;
+    - a Content Security Policy with the publishing change;
+    - SAST in CI in practice 4.
+  - Exceptions moved out of `STANDARDS.md` into the applicability files: CS-, PR-CS- and MS- rules in `coding_applicability.md`, and SEC- rules in `security_applicability.md`, with a compensating control.
+  - The owner accepted `docs/coding/` as the home of the coding applicability file.
+
+## Parked gaps
+
+The owner parked these on 2026-12-15. Some close during the harness work. **Reminder: before `harness` is merged into `main` (practice 6), go through this list with the owner, mark what closed, and plan the rest.**
+
+| Gap | What | Likely closed by |
+|---|---|---|
+| CGAP-01 | Prettier, ESLint, ruff, ty, the complexity limit, coverage, `npm run check` | Practice 3, add the checks |
+| CGAP-02 | Hooks and CI | Practice 4 |
+| CGAP-03 | Hard-coded colours in six frontend files | Dark mode |
+| CGAP-04 | Code not yet checked for names, comments, commented-out code, consistency, brittle tests | A review pass after practice 3 |
+| GAP-01 | Content Security Policy | The publishing change |
+| GAP-02 | Dependency scans and security lint rules | Practice 3 (lint rules, `npm run audit`), practice 4 (scans in CI) |
+| GAP-03 | Unpinned MCP server; CI actions to pin | Practices 1 and 4 |
+| GAP-04 | Secret scan on commit and in CI, locked installs in CI, hooks that stop loops | Practice 4 |
+| GAP-05 | Threat model | When the security process is applied |
+| GAP-06 | No length limits on text fields | A later change |
+| GAP-07 | Coding agent rules in `AGENTS.md` | The owner's `AGENTS.md` update |
+| GAP-08 | API token in the owner's user-level agent settings | The owner |
+| GAP-09 | Agent deny list covers only `./.env` | Recommendation HR-1.4 |
+| GAP-10 | No SAST scan | Practice 4 (CodeQL or Semgrep) |
+
+CGAP gaps are in `docs/coding/coding_applicability.md`, and GAP gaps in `docs/security/security_applicability.md`.
 
 ## Ideas for later
 

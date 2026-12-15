@@ -319,6 +319,26 @@ Before any of this, create a branch for the work. Accountable's planning happene
 
 6. **Make the review catch undocumented code.** A review pass that flags code the spec doesn't describe keeps the spec complete: either the spec is updated in the same change, or the code goes.
 
+### 2.10 Harness: enforced standards (in progress)
+
+1. **Keep generic rules apart from what applies to one project.**
+   - What happened: the first secure coding section mixed rules for any project with Accountable's details, such as its settings names and test files.
+   - Do this:
+     - keep one generic catalog of rules for every project;
+     - keep a per-project applicability file that says which rules apply, how each is met, and the evidence;
+     - keep a short record for each change.
+
+   The rules stay stable while a project's applicability grows with it.
+2. **Map every rule to the OWASP risks it reduces, and every risk to its rules.** A risk table for each list shows at a glance which risks have no rule. A column for each rule's source keeps it linked to the wider security process.
+3. **Check standards' editions before citing their IDs.** The OWASP LLM Top 10 was re-ranked in 2026, and Excessive Agency moved from LLM06 to LLM03. Mapping to the old IDs would have pointed rules at the wrong risks. Record when each edition was last checked, and where.
+4. **Use progressive disclosure for standards.** The file read on every change stays short and says when to read the long catalog. Agents don't always open a linked file, so name the situations that need it.
+5. **Write the applicability against the real code.** Checking each rule against the code found a gap a reading of the docs wouldn't: text fields had no length limit, and SQLite ignores the column size that Postgres would enforce.
+6. **Version a catalog that many projects depend on.** IDs are never reused, retired rules stay marked, and each project records the catalog version it was checked against, so it can see when it's behind.
+7. **Use one pattern for every standard.** Coding standards follow the same split as security: a generic catalog with rules written for any stack, and a project file that names the tools, the evidence and the project's own rules. A team learns the pattern once, and a new project starts from the templates.
+8. **Give tests a rule against brittleness.** "Test behaviour through public interfaces, not implementation details" belongs in the standards from the start. Without it, tests break on every refactor and get loosened until they test nothing.
+9. **Keep exceptions next to the rule's status, and tell them apart from gaps.** A gap is a rule that will be met. An exception is a rule deliberately not followed, with approval, a reason, a review date and, for security, a compensating control. Both belong in the project's applicability file, beside the rule they're about, not in the short standards file.
+10. **Revalidate a draft's rules against what exists.** The first draft pointed rules at checks that didn't exist yet (a UI check, the improvement step), repeated a rule from another catalog, and contradicted a rule about agent commits. Before a rule is accepted, check that its "Checked by" exists or is planned, and search the other catalogs for duplicates.
+
 ## 3. Technical gotchas
 
 These applied to Accountable's stack (Node, React with Vite, Python with FastAPI and uv, SQLite, Playwright). Most carry over to similar stacks.

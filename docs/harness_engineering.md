@@ -155,6 +155,31 @@ Add npm run check, which runs all of these and fails if any of them fails:
 Add npm run check:quick, which runs the same checks without the end-to-end tests. Add npm run format to fix the formatting. Fix what the checks find, without weakening any rule. If a rule doesn't suit this project, ask me first. Add npm run check to AGENTS.md, run it and show me the output.
 ```
 
+**The prompt for this repo (updated 2026-12-15).** It replaces the course prompt above. It follows the decisions in `docs/STANDARDS.md` section 4, and the coding and security applicability files:
+
+```
+Add the checks that enforce docs/STANDARDS.md. First read docs/STANDARDS.md (section 4 has the agreed decisions), docs/standards/coding_standards.md, docs/coding/coding_applicability.md and docs/security/security_applicability.md.
+
+Add npm run check, which runs all of these. It runs every step even when one fails, prints a summary as scripts/test-all.mjs does, and exits with 1 if any step failed:
+- Prettier, and ESLint for the frontend and the end-to-end tests, with the recommended TypeScript, React Hooks and accessibility (jsx-a11y) rules, plus react/no-danger and no-eval
+- ruff format and ruff check for the backend, including ruff's S (bandit) rules, with assert allowed in backend/tests only
+- A maximum cyclomatic complexity of 15 per function, using ESLint's complexity rule and ruff's C901 rule
+- tsc for the frontend and the end-to-end tests, run once (npm test already runs it), and ty for the backend
+- gitleaks across the repo and its history, allowing only the git-ignored .env, by path, in .gitleaks.toml with a comment saying why
+- npm test, with coverage floors set in the test tools' config files: 95% for the backend, using pytest-cov. For the frontend, measure first with Vitest's coverage, then set the floor at today's figure rounded down to the nearest 5 if it's 80% or more, or at today's figure if it's lower. Leave out only files with no logic, such as main.tsx, and record each one as an exception in docs/coding/coding_applicability.md.
+Add npm run check:quick, which runs the same checks without the end-to-end tests, and npm run format, which fixes the formatting. Add npm run audit, which runs npm audit --audit-level=high and uv run --with pip-audit pip-audit. Keep audit out of npm run check, because it needs the internet.
+
+Add Python tools with uv add --dev and run them with uv run. Fix what the checks find at its cause, without weakening, switching off or ignoring any rule. To raise coverage, test real behaviour through public interfaces, never chart markup or internals. If a rule doesn't suit this project, ask me first. If I agree, record it as an exception with the reason: in docs/coding/coding_applicability.md, or in docs/security/security_applicability.md for a security rule. Don't change the catalogs in docs/standards/ or the rules in docs/STANDARDS.md.
+
+When everything passes:
+- In AGENTS.md, make npm run check the command to run before calling work finished, in place of npm test.
+- Update docs/coding/coding_applicability.md and docs/security/security_applicability.md: the tools that now exist, each rule these checks now meet as Met with its evidence, the gaps they close or narrow (CGAP-01, GAP-02), the exceptions, and a line in each validation log.
+- Update the Parked gaps table and the Harness section in docs/STATUS.md.
+- Add any lessons to docs/lessons_learned.md section 2.10.
+
+Run npm run check, npm run check:quick and npm run audit, and show me their output, the coverage for each side with the floor you set, and how long check and check:quick take. Leave the commits to me.
+```
+
 **What each check catches:**
 
 | Check | Catches |
@@ -475,3 +500,4 @@ Fill this in when the recommendations in section 3 are reviewed.
 |---|---|
 | 2026-12-15 | First version: the starting point, the six practices with their steps, the recommendations HR-1.1 to HR-6.5, and the templates. |
 | 2026-12-15 | Practice 1 done: the `harness` branch exists and gitleaks is installed. Practice 2 done: the docs are reorganized (see `docs/STATUS.md`). |
+| 2026-12-15 | Practice 3: the coding and security standards, `docs/STANDARDS.md`, and an updated prompt for step 3b. It follows the owner's decisions: recommendations HR-3.1, HR-3.3, HR-3.4, HR-3.5 and HR-3.7 are built into the prompt. HR-3.6 changed: dependency scans run in CI and by `npm run audit`, not in `npm run check`. |
