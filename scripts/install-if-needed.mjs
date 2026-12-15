@@ -1,5 +1,6 @@
 // Installs the npm and Python dependencies, but only when they're missing or
-// a lock file has changed since the last install. Uses built-in modules only,
+// a lock file has changed since the last install. In CI it installs from the
+// lock files exactly (npm ci, uv sync --locked). Uses built-in modules only,
 // so it can run before anything is installed.
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
@@ -44,6 +45,42 @@ export function needsInstall(root) {
   return readFileSync(stamp, "utf8").trim() !== lockHash(root);
 }
 
+// True when the CI environment variable is set, as GitHub Actions does.
+export function isCI(env = process.env) {
+  const value = String(env.CI ?? "")
+    .trim()
+    .toLowerCase();
+  return value !== "" && value !== "0" && value !== "false";
+}
+
+// On a person's machine the installs may bring a lock file up to date. In CI
+// they install exactly what the lock files say, and fail when one is out of
+// step with package.json or pyproject.toml, so a stale lock can't pass.
+export function installSteps(ci) {
+  if (ci) {
+    return [
+      { command: "npm", args: ["ci"], name: "npm ci" },
+      { command: "npm", args: ["ci", "--prefix", LINT_TOOLS], name: "npm ci of the lint tools" },
+      { command: "uv", args: ["sync", "--locked"], name: "uv sync --locked" },
+    ];
+  }
+  return [
+    { command: "npm", args: ["install"], name: "npm install" },
+    { command: "npm", args: ["install", "--prefix", LINT_TOOLS], name: "npm install of the lint tools" },
+    { command: "uv", args: ["sync"], name: "uv sync" },
+  ];
+}
+
+function installFailed(step, ci) {
+  if (ci) {
+    return (
+      `${step.name} failed. In CI this usually means a lock file is out of step with package.json ` +
+      "or pyproject.toml: run npm install or uv lock on your machine and commit the lock file."
+    );
+  }
+  return `${step.name} failed. Check your internet connection, then try again.`;
+}
+
 export function spawnOptions(platform = process.platform) {
   return { stdio: "inherit", shell: platform === "win32" };
 }
@@ -62,6 +99,7 @@ function defaultHasCommand(command) {
 export function installIfNeeded({
   root = ROOT,
   nodeVersion = process.versions.node,
+  env = process.env,
   hasCommand = defaultHasCommand,
   run = defaultRun,
   log = console.log,
@@ -89,17 +127,12 @@ export function installIfNeeded({
       ? "Installing for the first time. This takes a few minutes."
       : "The dependencies have changed. Installing the new ones.",
   );
-  if (run("npm", ["install"], root) !== 0) {
-    error("npm install failed. Check your internet connection, then try again.");
-    return 1;
-  }
-  if (run("npm", ["install", "--prefix", LINT_TOOLS], root) !== 0) {
-    error("npm install of the lint tools failed. Check your internet connection, then try again.");
-    return 1;
-  }
-  if (run("uv", ["sync"], root) !== 0) {
-    error("uv sync failed. Check your internet connection, then try again.");
-    return 1;
+  const ci = isCI(env);
+  for (const step of installSteps(ci)) {
+    if (run(step.command, step.args, root) !== 0) {
+      error(installFailed(step, ci));
+      return 1;
+    }
   }
   mkdirSync(dirname(stampPath(root)), { recursive: true });
   writeFileSync(stampPath(root), lockHash(root));

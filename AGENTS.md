@@ -33,7 +33,9 @@ The hooks run the checks for you and feed failures back. Their logic is in `scri
 - **Pre-commit (lefthook, `lefthook.yml`):** formats the staged files, then runs `npm run check`'s lint and type scripts, then gitleaks on the staged changes. It runs no tests. npm install sets it up. If it refuses a commit, fix the cause and commit again.
 - **End of turn (`.claude/settings.json`):** when you finish a turn after changing something, it runs `npm run check:quick` and sends any failure back to you once. Fix it at its cause, as with any failing check, and run `npm run check:quick` to confirm; don't stop with it still failing.
 - **`.env` guard (`.claude/settings.json`):** blocks reading or writing `.env` and `.env.*` files (not `.env.example`), with the file tools or the shell. The person edits them by hand. Commands that only name the file, such as `ls .env`, are allowed.
-- Never skip the hooks with `--no-verify` (MS-03 in `docs/STANDARDS.md`). CI, coming in harness practice 4b, will repeat every check, so a skipped hook will still be caught.
+- **CI (`.github/workflows/ci.yml`):** on every push to any branch, GitHub scans for secrets first, then runs `npm run check`, installing exactly what the lock files say (`npm ci`, `uv sync --locked`). If CI fails, find the root cause and fix it on the branch; don't skip or weaken a check. `scripts/tests/workflows.test.mjs` guards the security settings of every workflow: actions pinned to a commit SHA, a read-only token, and no secrets. Keep them when you change or add one.
+- **Security scans (`.github/workflows/security.yml`):** on every push and weekly, GitHub runs `npm run audit` and CodeQL. A vulnerable package fails the run: update it, and don't ignore the finding without asking the owner. CodeQL's findings go to the fork's Security tab and don't fail the run yet.
+- Never skip the hooks with `--no-verify` (MS-03 in `docs/STANDARDS.md`). CI repeats every check, so a skipped hook is still caught.
 
 # Preferences
 

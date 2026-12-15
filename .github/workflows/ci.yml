@@ -1,0 +1,88 @@
+# CI (harness practice 4, step 4b: feedback in the loop). It repeats every
+# check on each push, because the hooks on a person's machine can be skipped
+# (MS-03 in docs/STANDARDS.md). The secret scan runs first, so a leaked secret
+# fails the run straight away.
+#
+# Security (docs/security/security_applicability.md, section 3.5):
+# - every action is pinned to a full commit SHA, with its version in a comment;
+# - gitleaks is pinned to a version and checked against its release checksum;
+# - GitHub's token can only read the repo, and isn't left in .git/config;
+# - no secrets are used.
+# scripts/tests/ci.test.mjs and workflows.test.mjs check these stay in place.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # The version this project's machines use, so CI applies the same rules.
+      GITLEAKS_VERSION: 8.30.1
+      # gitleaks_8.30.1_linux_x64.tar.gz in gitleaks_8.30.1_checksums.txt,
+      # from the v8.30.1 release. Change both lines together.
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - name: Check out the whole history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tools/eslint/package-lock.json
+
+      - name: Install gitleaks
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/$archive" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archive"
+          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/gitleaks"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/gitleaks" gitleaks
+          echo "$RUNNER_TEMP/gitleaks" >> "$GITHUB_PATH"
+
+      - name: Scan the git history for secrets
+        run: npm run check:secrets-history
+
+      - name: Scan the working folder for secrets
+        run: npm run check:secrets-folder
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: latest
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      # Its precheck installs from the lock files (npm ci, uv sync --locked).
+      # The end-to-end tests use the Google Chrome already on the runner.
+      - name: Run every check
+        run: npm run check
+
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: ignore

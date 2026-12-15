@@ -360,6 +360,24 @@ Before any of this, create a branch for the work. Accountable's planning happene
 9. **Hooks can load without a restart.** In this session the new agent hooks took effect as soon as the shared settings file changed. Test them live straight away, but don't assume it: say what couldn't be tested live.
 10. **Read the feedback the way the agent will.** The first live run of the end-of-turn hook worked, but stderr lines from the check landed after the summary, because the two streams were captured apart. Running the check with `2>&1` kept everything in order. Unit tests with made-up output can't show this; one real failure can.
 
+**CI (step 4b):**
+
+11. **CI should install from the lock files, and fail when they're stale.** `npm install` and `uv sync` quietly bring a lock file up to date, so CI built on them passes with a lock that doesn't match. Use `npm ci` and `uv sync --locked` in CI, inside the same install script the person uses, so there's one install path. Check it by putting a `package.json` and a `pyproject.toml` out of step on purpose and seeing both refused.
+12. **When a script reads an environment variable, its tests must set it.** The install tests expected `npm install`, and in CI they would have seen `npm ci`. Passing the environment in as an option, and an empty one in the tests, keeps them the same on every machine. Run the tests with `CI=true` too.
+13. **Rehearse CI in a clean copy first.** Copy the tracked and new files into an empty folder, make it a repo, and run the check with `CI=true`. It catches files never added to git, a first install that fails, and lock drift, all without a 15-minute round trip to GitHub.
+14. **Pin the checksum in the workflow, not just the version.** A checksums file downloaded from the same release only proves the download wasn't damaged. If the release were changed, both would change together. Writing the SHA-256 into the workflow means a changed release fails the run.
+15. **Test the workflow's settings, since you can't run it locally.** A test that reads the workflow and checks the pinned SHAs, the read-only token, the absence of secrets and the step order stops a later edit from quietly dropping one. Skip comment lines when you look for commands, or a comment that mentions `npm ci` looks like a step.
+16. **Check that a report exists before uploading it.** The Playwright config had only the `list` reporter, so "upload the Playwright report on failure" would have uploaded nothing. Add the HTML reporter in CI and upload `test-results/` too, which holds the traces and screenshots.
+
+**Security scans in CI (step 4c):**
+
+17. **Put each check at the earliest point where it's fast, works offline, and gives the same answer for the same code.** Formatting, lint, types and secret scans pass that test, so they go in hooks. A dependency scan needs the internet and changes its answer overnight, and SAST takes minutes, so they go in CI.
+18. **Scan dependencies on a schedule as well as on each push.** Most new vulnerabilities turn up in packages that are already installed, on a day when nobody changes anything. Check which branch the schedule uses: GitHub runs it only from the default branch, so it does nothing until the workflow is merged there.
+19. **Keep scans whose results change by themselves in their own workflow.** Then a vulnerability published today doesn't look like broken code.
+20. **Lock the scanning tools too.** A command that fetches the newest scanner each time runs unreviewed code in CI. Make it a locked dev dependency.
+21. **Prove a scan can fail.** A scan that passes may not be scanning anything. List the packages it covers, then give it a package with a known vulnerability and see it refused. Listing that package in a lock file is enough, with no need to install it.
+22. **Test the tests that guard a setting.** Weaken the file on purpose, one setting at a time, and check that a test fails each time.
+
 ## 3. Technical gotchas
 
 These applied to Accountable's stack (Node, React with Vite, Python with FastAPI and uv, SQLite, Playwright). Most carry over to similar stacks.

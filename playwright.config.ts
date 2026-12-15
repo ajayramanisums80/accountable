@@ -15,7 +15,9 @@ export default defineConfig({
   retries: 0,
   timeout: 30_000,
   expect: { timeout: 7_000 },
-  reporter: [["list"]],
+  // In CI an HTML report is written too (playwright-report/), and uploaded
+  // when the run fails, with the traces and screenshots in test-results/.
+  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : [["list"]],
   use: {
     channel: "chrome",
     baseURL: `http://localhost:${E2E_WEB_PORT}`,

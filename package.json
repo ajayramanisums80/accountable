@@ -37,7 +37,7 @@
     "audit": "node scripts/audit.mjs",
     "audit:npm": "npm audit --audit-level=high",
     "audit:lint-tools": "npm audit --audit-level=high --prefix tools/eslint",
-    "audit:python": "uv run --with pip-audit pip-audit"
+    "audit:python": "uv run pip-audit"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",

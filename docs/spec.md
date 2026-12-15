@@ -294,7 +294,7 @@ Created when the database is new, and by `npm run seed`, which replaces all data
 ### 1.7 Running it
 
 - `npm run dev` does the whole start:
-  - it installs the npm and Python dependencies (`npm install`, `uv sync`), but only on the first start or when `package-lock.json` or `uv.lock` has changed since the last install. The first start needs the internet; later starts work offline;
+  - it installs the npm and Python dependencies (`npm install`, `uv sync`), but only on the first start or when `package-lock.json` or `uv.lock` has changed since the last install. The first start needs the internet; later starts work offline. In CI, the same install uses `npm ci` and `uv sync --locked`, so it fails when a lock file is out of step;
   - it creates and seeds the database if there isn't one;
   - it starts the backend and frontend and opens the browser at the dashboard.
   

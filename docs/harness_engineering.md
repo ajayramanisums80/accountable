@@ -49,7 +49,7 @@ A snapshot of the repo on `main` before the harness work begins (2026-12-15):
 | 1 | Shared capabilities | Start the `harness` branch; install gitleaks; check that `AGENTS.md`, permissions, skills and MCP servers suit the whole team | Person | (none) |
 | 2 | The repo as memory | Reorganize the docs for future changes | Agent | `Harness: reorganize the docs` |
 | 3 | Enforced standards | Write the coding standards, then add the checks | Person writes, agent wires up | `Harness: coding standards`, `Harness: npm run check` |
-| 4 | Feedback in the loop | Add the hooks, then CI | Agent, person pushes | `Harness: hooks`, `Harness: CI` |
+| 4 | Feedback in the loop | Add the hooks, then CI, then the security scans in CI | Agent, person pushes | `Harness: hooks`, `Harness: CI and security scans` |
 | 5 | Security | Prove a leaked secret is stopped by the hook and by CI | Person | (throwaway branch) |
 | 6 | Harness discipline | Add the improvement step, then merge `harness` into `main` | Agent, person merges | `Harness: improve` |
 
@@ -208,7 +208,7 @@ Run npm run check, npm run check:quick and npm run audit, and show me their outp
 **Goal:** mistakes are caught as early and as cheaply as possible:
 - the agent's own turn catches them first;
 - then the commit;
-- then CI on every push.
+- then CI on every push, with the security scans that are too slow or too changeable for a hook.
 
 #### Step 4a: Add the hooks
 
@@ -285,7 +285,9 @@ Don't change the catalogs in docs/standards/ or the rules in docs/STANDARDS.md. 
 
 **Commit:** `Harness: hooks`.
 
-#### Step 4b: Add CI
+#### Step 4b: Feedback in the loop: CI
+
+The second half of practice 4. Step 4a's hooks catch mistakes on the machine, and they can be skipped. CI repeats every check on each push, where nothing can be skipped.
 
 **First, by the person:**
 - fork the course repo on GitHub, and add the fork as a remote called `fork`;
@@ -298,6 +300,61 @@ The repo today has only `origin`, the course's repo. Never push to `origin`.
 ```
 Add .github/workflows/ci.yml with one job named check that runs on every push to any branch. It installs gitleaks and runs it across the repo first, so a leaked secret fails the run straight away. Then it installs Node and uv, and runs npm run check with the Google Chrome already on GitHub's runner. If it fails, upload the Playwright report. Add no secrets. astral-sh/setup-uv has no major version tags like v10, so use the full version number of its latest release, and let it install the latest uv.
 ```
+
+**The prompt for this repo (updated 2026-12-15).** It replaces the course prompt above. It builds on step 3b's scripts and step 4a's hooks, and brings in recommendations HR-1.8 and HR-4.5 to HR-4.8:
+
+```
+Add CI: .github/workflows/ci.yml, with one job named check that runs on every push to any branch (not on tags).
+
+The workflow:
+- Runs on ubuntu-24.04, with permissions: contents: read, timeout-minutes: 30, and a concurrency group per branch that cancels a run once a newer push replaces it.
+- Pins every action to a full commit SHA, with its version in a comment. Look up each action's latest release when you write it. astral-sh/setup-uv has no major version tags like v10, so use the SHA of its latest full release, and let it install the latest uv.
+- Checks out with fetch-depth: 0, so gitleaks sees the whole history, and persist-credentials: false.
+- Sets up Node from a new .nvmrc pinned to the major version this machine runs, with the npm cache keyed on both lock files (root and tools/eslint).
+- Installs gitleaks 8.30.1, the version this machine has, from its GitHub release, and checks the download against the release's checksums file. Then, before anything else is installed, it runs npm run check:secrets-history and npm run check:secrets-folder, so a leaked secret fails the run straight away.
+- Sets up uv with its cache, then runs npm run check. Its precheck installs the dependencies. The end-to-end tests use the Google Chrome already on the runner; don't install Playwright's browsers.
+- If the run fails, uploads the Playwright HTML report and test-results/ (traces and screenshots), kept for 7 days. Add the HTML reporter to playwright.config.ts only when CI is set, and set it never to open the report. Keep the list reporter.
+- Uses no secrets.
+
+Make scripts/install-if-needed.mjs install exactly what the lock files say when the CI environment variable is set: npm ci for the root and for tools/eslint, and uv sync --locked. That way CI fails when a lock file is out of step with package.json or pyproject.toml. On a person's machine it keeps running npm install and uv sync. Test both.
+
+Add scripts/tests/ci.test.mjs, which reads the workflow and checks that:
+- every action is pinned to a SHA with a version comment;
+- permissions are read-only, and no secrets are used;
+- checkout uses fetch-depth 0 and persist-credentials: false;
+- the secret scans come before setup-uv and npm run check;
+- the gitleaks download is checked against its checksum;
+- the report upload runs only on failure.
+
+Before I push, prove it the way CI will run it. Copy the tracked and new files (git ls-files -co --exclude-standard) into a scratch folder, make it a git repo, and run CI=true npm run check there. Tell me how long it took. Don't push; I push to the fork.
+
+Update AGENTS.md (CI in the Hooks section), both applicability files (CS-CHK-05 and CGAP-02; SEC-WEB-27, the SEC-CICD rows, GAP-04; validation logs), STATUS.md (Harness, Parked gaps, the fork remote in the prerequisites) and lessons section 2.11. Mark a row Met only after I report a green run. When I paste the run's result, fix any failure at its cause and record how long the run took.
+
+Don't change the catalogs in docs/standards/ or the rules in docs/STANDARDS.md. Leave the commits to me.
+```
+
+**Why the prompt differs from the course's:**
+
+| Change | Why |
+|---|---|
+| The early secret scan runs the npm scripts, with Node set up first | The gitleaks arguments live in `package.json`, and `.gitleaks.toml` holds the one allowance. Calling the same scripts keeps one definition. Setting up Node takes a few seconds and needs no `npm install`, so the scan still comes first. |
+| gitleaks is pinned to 8.30.1 and checked against its checksum | HR-4.7. The same version, so the same rules, as the pre-commit hook and `npm run check` on the machine. A checksum proves the download is the real one; piping an install script into the shell proves nothing. |
+| Actions are pinned to a SHA, with the version in a comment | HR-4.6. A tag can be moved and a SHA can't. The course's setup-uv note still applies: the comment names its full version. |
+| `permissions: contents: read`, a timeout and `concurrency` | HR-4.5: least privilege, no run left hanging for hours, and no queue of runs a newer push has replaced. |
+| `persist-credentials: false` | By default, checkout leaves GitHub's token in `.git/config`, and `npm run check` then runs a lot of third-party code that could read it. Nothing later needs the token. |
+| `fetch-depth: 0` | HR-4.7. A shallow checkout gives gitleaks only the last commit, so the history scan would miss old leaks. |
+| A new `.nvmrc` | HR-1.8. `package.json` says Node 24 or later, and this machine runs 26. setup-node needs one version, and teammates should use the same one. |
+| `ubuntu-24.04` rather than `ubuntu-latest` | `latest` moves to a new image without warning, and Chrome's version comes with the image. Naming the image keeps runs repeatable until we choose to move. |
+| `npm ci` and `uv sync --locked` in CI, done inside `install-if-needed.mjs` | Today the precheck runs `npm install` and `uv sync`, which quietly update a lock file that's out of step, so CI would pass anyway. Doing it in the precheck keeps one install path. If the workflow installed on its own, the precheck would find no install stamp and install a second time. |
+| The HTML reporter, only in CI | `playwright.config.ts` has only the `list` reporter, so the course's "upload the Playwright report" would upload nothing. The HTML report holds the traces and screenshots. Local runs stay as they are. |
+| Caches for npm and uv | HR-4.8. The course's run took about 15 minutes. |
+| The full `npm run check`, not `check:quick` | The end-to-end tests are the one suite no hook runs, so CI is the only automatic place they're enforced. HR-4.9 (moving to `check:quick`) stays for later. |
+| gitleaks also runs again inside `npm run check` | It takes seconds, and CI then runs exactly the same check as the machine. |
+| `ci.test.mjs` | GitHub Actions can't run on the machine. The test stops a later edit from quietly dropping a security setting (HR-5.4). |
+| A run in a clean copy with `CI=true` before pushing | It catches a file that never made it into git, the stricter install, and lock drift, without a 15-minute round trip to GitHub. |
+| Docs marked Met only after a green run | Until then the workflow is only a file. A passing run is the evidence. |
+
+Left as they are: lefthook in CI (`npm ci` runs `prepare`, which installs the pre-commit hook in the runner's checkout; harmless, since nothing commits there), and HR-4.10 branch protection (merges into `main` happen on the machine, so a rule on the fork wouldn't enforce anything yet).
 
 **Then, by the person:**
 ```
@@ -312,6 +369,87 @@ Watch the run in the **Actions** tab until it passes. The course's run took abou
 **Known problems:**
 - **"Set up job" fails:** an action version doesn't exist. Use the full version of `astral-sh/setup-uv`'s latest release.
 - **Browser:** use the Chrome already on the runner. Don't install Playwright's Chromium.
+
+#### Step 4c: Feedback in the loop: security scans in CI
+
+Two scans that look for security problems the other checks can't see. They carry out decisions 3 and 5 in `docs/STANDARDS.md` section 4. The course doesn't have this step.
+
+| Scan | The question it answers | Tool | On a finding |
+|---|---|---|---|
+| Dependency scan, also called SCA (software composition analysis) | Does a package we use have a publicly known vulnerability? | `npm audit` on both npm lock files, and pip-audit on the Python packages, through `npm run audit` | Fails the run: npm on high and critical, Python on any |
+| SAST (static application security testing) | Does our own code have a security flaw, such as user input reaching a database query? | CodeQL, with its `security-extended` queries, on the TypeScript and JavaScript, the Python, and the workflow files | Reports to the fork's **Security** tab. Doesn't fail the run yet. |
+
+**Why they're in CI and not in a hook**
+
+A check belongs at the earliest point where it's fast, works offline, and gives the same answer for the same code. These two don't meet that for a hook:
+
+| | Pre-commit hook | End-of-turn hook | `npm run check` | CI |
+|---|---|---|---|---|
+| Time it can take | About 4 seconds | About 17 seconds | About a minute | Minutes |
+| Must work offline | Yes | Yes | Yes | No |
+| Dependency scan | No | No | No | **Yes** |
+| SAST with CodeQL | No | No | No | **Yes** |
+| The fast security checks: secrets, ruff's `S` rules, ESLint's security rules | Yes | Yes | Yes | Yes |
+
+The dependency scan:
+- **It needs the internet.** It asks npm's and PyPI's advisory services about each package. A hook would stop people committing on a train, and `npm run check` is meant to work offline.
+- **Its answer changes when the code doesn't.** A vulnerability published this morning would refuse a commit that fixes a typo. The person would be blocked by something they didn't cause, and would learn to use `--no-verify`.
+- **A hook would miss the common case.** Most new vulnerabilities are found in packages that are already installed. Nobody commits anything that day, so no hook runs. Only a schedule catches those, and CI has one.
+
+SAST:
+- **It's slow.** CodeQL builds a database of the whole codebase, then runs its queries over it. That takes minutes, against a 4-second commit.
+- **It's a large separate tool.** Each person would have to install it. CI gets it ready-made.
+- **Its findings need judgement.** Some will be false alarms. A finding needs a place where it can be read, discussed and dismissed with a reason. The Security tab does that, and a refused commit doesn't.
+- **The hooks already have the fast part.** ruff and ESLint flag a risky line, such as `eval`. CodeQL follows a value through several functions and files, from where a user types it to where it's used. A lint rule looks at one place and can't do that.
+
+CI is also the one place that can't be skipped: hooks can be, with `--no-verify`.
+
+**How it's built, and why**
+
+| Choice | Why |
+|---|---|
+| Its own workflow, `.github/workflows/security.yml`, apart from `ci.yml` | A vulnerability published today then shows as "Security scans" failing, while "CI" stays green. It's clear the code didn't break. It also protects `ci.yml`: GitHub disables workflows with a schedule when a public repo is forked, and `ci.yml` has no schedule. |
+| On every push to any branch | It catches a vulnerable package or a flaw on the branch that adds it, before the merge. |
+| Every week too, Mondays at 06:17 UTC | It catches new vulnerabilities in packages that haven't changed, and runs CodeQL's newer queries on old code. The odd minute avoids the busy start of the hour, when GitHub delays schedules. |
+| By hand too (`workflow_dispatch`) | To rerun after a fix, or when a vulnerability is in the news. GitHub shows the button only once the file is on the default branch. |
+| The dependency job runs `npm run audit` | The same script as on the machine, so a failure in CI can be repeated locally with one command. |
+| pip-audit is now a locked dev dependency (`uv run pip-audit`) | It ran as `uv run --with pip-audit`, which fetches the newest release each time. CI would have run a version nobody had reviewed (SEC-WEB-13). |
+| `UV_LOCKED` is set for the dependency job | It scans exactly the versions in `uv.lock`, and fails if that file is out of step. |
+| npm fails on high and critical; Python fails on any | npm's lower levels are often in build tools and can't be reached. pip-audit has no severity filter. If that gets noisy, a single finding can be ignored by its ID, with the owner's approval and a recorded exception. |
+| CodeQL, not Semgrep | Decision 5: CodeQL if the fork is public, and it is. Code scanning is free for public repos. |
+| `security-extended` queries | They include the default queries plus more, with more false alarms. While it only reports, seeing more costs nothing. Review this choice before it starts failing runs. |
+| CodeQL covers the workflow files too (`actions`) | A workflow runs code with a token, so a flaw there matters as much as one in the app. |
+| It leaves out `course/` and `community_contributions/` | That's course material and other students' work. Nothing of Accountable's is left out, and a test checks the list. |
+| `security-events: write`, on the CodeQL job only | It's needed to post findings to the Security tab. It's the only write permission in either workflow, and it can't change code. A test refuses any other. |
+| SAST reports only, at first | Decision 5. Turning it on as a blocker before the first findings are read would make every run red from day one, and people ignore a check that's always red. |
+| The same safety settings as `ci.yml` | Actions pinned to a commit SHA, no secrets, no token left behind, a time limit. `scripts/tests/workflows.test.mjs` checks them for every file in `.github/workflows/`, so a new workflow is covered from the start. |
+
+**How it was tested**
+
+| Test | Result |
+|---|---|
+| `npm run audit` in a clean copy with nothing installed, as the job runs it | Passed, 6 seconds |
+| The same, with `lodash` 4.17.20 in the lock file (a known high vulnerability) | Failed, naming the package |
+| pip-audit on `jinja2` 2.11.2 (known vulnerabilities) | Failed, naming them |
+| `pyproject.toml` out of step with `uv.lock` | Refused |
+| Both workflows against GitHub's workflow schema, actionlint, and zizmor (a security linter for workflows) | No errors. zizmor's strictest mode had two minor notes: a job without a display name, and a permission whose comment it didn't recognize. |
+| Eight ways of weakening `security.yml`: an action on a tag, extra write permissions, the token kept, no schedule, a failure ignored, the backend left out, a secret used | The tests caught all eight |
+| **CodeQL itself** | **Not tested yet.** It runs only on GitHub, so the first push is its test. |
+
+**Then, by the person:**
+1. Commit and push to the fork, as in step 4b.
+2. In the fork's **Actions** tab, look for two workflows: "CI" and "Security scans". If "Security scans" says it's disabled, select **Enable workflow**.
+3. In the fork's **Security** tab, open **Code scanning**. It shows the default branch first, so filter by the branch `harness`.
+4. Go through the findings with the agent. Fix each one, or dismiss it with a reason.
+5. In the fork's settings, turn on **Dependabot alerts**. GitHub then tells you about a new vulnerability when it's published, without waiting for Monday. Leave **Dependabot security updates** off: they open pull requests, and merges here happen on the machine.
+
+**Good to know:**
+- The weekly run and Dependabot alerts use only the fork's default branch. They start once `harness` is merged into `main` (practice 6) and `main` is pushed to the fork.
+- GitHub switches schedules off in a public repo after 60 days with no activity. The Actions tab shows it.
+
+**Next, when the first findings are dealt with:** make SAST fail the run on new high findings. That closes GAP-10.
+
+**Commit:** `Harness: CI and security scans`, together with step 4b if that isn't committed yet.
 
 ### Practice 5: Security
 
@@ -511,6 +649,9 @@ Copy this list into the new project's harness doc, and fill in each `[Project: .
   - [ ] the secret scan first;
   - [ ] then the full check;
   - [ ] least-privilege permissions, a timeout, and pinned actions.
+- [ ] Security scans run in CI, in their own workflow:
+  - [ ] the dependency scan, on every push and weekly, failing on [Project: severity];
+  - [ ] SAST, reporting first, then failing once the first findings are dealt with.
 
 **Practice 5, security**
 - [ ] A fake key is refused by the hook.
@@ -557,3 +698,5 @@ Fill this in when the recommendations in section 3 are reviewed.
 | 2026-12-15 | Practice 1 done: the `harness` branch exists and gitleaks is installed. Practice 2 done: the docs are reorganized (see `docs/STATUS.md`). |
 | 2026-12-15 | Practice 3: the coding and security standards, `docs/STANDARDS.md`, and an updated prompt for step 3b. It follows the owner's decisions: recommendations HR-3.1, HR-3.3, HR-3.4, HR-3.5 and HR-3.7 are built into the prompt. HR-3.6 changed: dependency scans run in CI and by `npm run audit`, not in `npm run check`. |
 | 2026-12-15 | Practice 3 done: `npm run check` committed (see `docs/STATUS.md`). Practice 4: an updated prompt for step 4a, with the reasons for each change. It builds on step 3b's scripts and brings in HR-4.1 to HR-4.4. Following the owner's choices, the `.env` hook blocks shell commands that read or write `.env` but allows ones that only name it, and no hook blocks `--no-verify`, since CI will catch skipped hooks. |
+| 2026-12-15 | Practice 4, step 4a done: the hooks committed (see `docs/STATUS.md`). Step 4b, named "Feedback in the loop: CI": an updated prompt with the reasons for each change. It builds on step 3b's scripts and brings in HR-1.8 and HR-4.5 to HR-4.8: pinned actions and gitleaks, least privilege, locked installs, caches, and a run in a clean copy before the first push. |
+| 2026-12-15 | Practice 4, step 4b built, and step 4c added: the dependency scan and SAST (CodeQL) in CI, with the reasons they're in CI and not in a hook. They carry out decisions 3 and 5 in `docs/STANDARDS.md`. Both steps wait for their first run on GitHub. |

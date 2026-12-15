@@ -77,11 +77,7 @@ test("the dependency scans stay out of the check, because they need the internet
 test("the audit runs both dependency scans, each a script in package.json", () => {
   assert.deepEqual(
     AUDITS.map((a) => packageScripts[a.script]),
-    [
-      "npm audit --audit-level=high",
-      "npm audit --audit-level=high --prefix tools/eslint",
-      "uv run --with pip-audit pip-audit",
-    ],
+    ["npm audit --audit-level=high", "npm audit --audit-level=high --prefix tools/eslint", "uv run pip-audit"],
   );
   assert.equal(packageScripts.audit, "node scripts/audit.mjs");
 });

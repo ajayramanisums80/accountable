@@ -6,7 +6,7 @@ Which OWASP lists and rules in `docs/standards/secure_coding_standards.md` apply
 |---|---|
 | Catalog version checked against | 1.0.0 |
 | ASVS level | 1 for now: a local app for one person, with no sign-in. Review this when sign-in or publishing arrives. |
-| Last validated | 2026-12-15, on branch `harness`, after the hooks were added (harness practice 4) |
+| Last validated | 2026-12-15, on branch `harness`, after CI and its security scans were added (harness practice 4, steps 4b and 4c) |
 | Validated by | [Owner] (drafted by the coding agent, for the owner's review) |
 | Next validation | At the Design stage of the next change (dark mode) |
 
@@ -29,8 +29,8 @@ Which OWASP lists and rules in `docs/standards/secure_coding_standards.md` apply
 | Coding agents in development | Yes: Claude Code, with a skill, a plugin, the Playwright MCP server, and hooks being added | LLM and Agentic lists for development |
 | Trained or hosted models | No | No: ML list |
 | Mobile app | No | No: Mobile list |
-| CI/CD, deployments | Being added: git hooks and GitHub Actions (harness practice 4). No deployment. | CI/CD list |
-| Machine identities | None in the repo. CI's own token comes with practice 4. Each person's coding agent key is on their own machine. | Non-Human Identities list |
+| CI/CD, deployments | Git hooks (practice 4a) and two GitHub Actions workflows: `ci.yml` (practice 4b) and `security.yml` (practice 4c). No deployment. | CI/CD list |
+| Machine identities | None in the repo. CI uses only the token GitHub makes for each run, not kept in `.git/config`. It can read the repo, and in the CodeQL job also post findings. Each person's coding agent key is on their own machine. | Non-Human Identities list |
 | Containers, cloud, serverless, low-code | No | No: Containers and other lists |
 | Outside services called by the server, uploads | No | Later: SSRF, API10 and file-path rules |
 | Third-party scripts in the browser | No: fonts are served by the app itself, and there are no outside scripts | Client-Side rules (met by having none) |
@@ -74,10 +74,10 @@ Test files named below are in `backend/tests/` unless a path is given.
 | SEC-WEB-07 | Met | Host and CORS settings are checked at start, in the backend and in Vite. A bare `*`, a scheme, port or path are refused. | `test_app.py`: `test_host_settings_that_would_weaken_the_check_are_refused`; `frontend/allowedHosts.test.ts` | |
 | SEC-WEB-08 | Gap | No Content Security Policy or other security headers | | GAP-01 |
 | SEC-WEB-09 | Met | The backend and Vite answer only to `localhost`, `127.0.0.1` and names in `ACCOUNTABLE_ALLOWED_HOSTS` | `test_app.py`: `test_only_the_apps_own_host_names_are_answered`; `docs/security_fix.md` | |
-| SEC-WEB-10 | Gap | `package-lock.json` and `uv.lock` are committed. There's no CI yet to install from them. | Lock files in the repo | GAP-04 |
+| SEC-WEB-10 | Gap | `package-lock.json` and `uv.lock` are committed. In CI, `scripts/install-if-needed.mjs` installs exactly what they say (`npm ci` for the root and `tools/eslint`, `uv sync --locked`). Tested in a clean copy on 2026-12-15: a `package.json` and a `pyproject.toml` out of step with their lock files were each refused. Built in practice 4b; Met after its first green run on GitHub. | Lock files; `scripts/tests/install-if-needed.test.mjs` | GAP-04 (first CI run) |
 | SEC-WEB-11 | Met | Each library is named and justified in spec 2.1. New ones need the plan to make the case. | `docs/spec.md` 2.1 | |
-| SEC-WEB-12 | Gap | `npm run audit` runs `npm audit --audit-level=high` (the root, and the lint tools in `tools/eslint`) and pip-audit, by hand. It isn't in `npm run check`, because it needs the internet (`docs/STANDARDS.md` section 4, decision 3). The scans in CI, on every push and weekly, come in practice 4. | `npm run audit` on 2026-12-15: no known vulnerabilities in any of the three | GAP-02 (CI part) |
-| SEC-WEB-13 | Gap | The Playwright MCP server runs `@latest`. CI actions aren't written yet. | `.mcp.json` | GAP-03 |
+| SEC-WEB-12 | Gap | `npm run audit` runs `npm audit --audit-level=high` (the root, and the lint tools in `tools/eslint`) and pip-audit. It isn't in `npm run check`, because it needs the internet (`docs/STANDARDS.md` section 4, decision 3). `security.yml` runs it on every push and weekly. Tested on 2026-12-15: known-vulnerable npm and Python packages each failed the scan. Built in practice 4c; Met after its first green run on GitHub. | `npm run audit` on 2026-12-15: no known vulnerabilities in any of the three; `.github/workflows/security.yml`; `scripts/tests/security-scans.test.mjs` | GAP-02 (first CI run) |
+| SEC-WEB-13 | Gap | The CI actions are pinned to full commit SHAs, with the version in a comment, gitleaks to 8.30.1, and pip-audit by `uv.lock`; `scripts/tests/workflows.test.mjs` and `ci.test.mjs` check the pins stay. Left: the Playwright MCP server still runs `@latest`. | `.github/workflows/ci.yml`; `.mcp.json` | GAP-03 (MCP part) |
 | SEC-WEB-14 | Later | No cryptography in the app | | Sign-in, or data leaving the computer |
 | SEC-WEB-15 | Later | No tokens or secret IDs. ruff's `S311` already refuses Python's standard random generator, apart from the sample data's (SEXC-01). | `check:ruff` | Sign-in |
 | SEC-WEB-16 | Later | Runs on `localhost` only. `docs/security_fix.md` says publishing needs HTTPS through a proxy. | `docs/security_fix.md` | Publishing |
@@ -89,7 +89,7 @@ Test files named below are in `backend/tests/` unless a path is given.
 | SEC-WEB-22 | Gap | No threat model yet | | GAP-05 |
 | SEC-WEB-23 | Gap | Deal values are limited to $1,000,000,000,000 in the form and the API. Text fields (names, emails, notes) have no length limit in validation. The database columns say 200 characters, but SQLite doesn't enforce that, and Postgres would refuse longer text with an unexpected error. | Deal value tests in `test_deals.py` and `frontend/src/lib/money.test.ts` | GAP-06 |
 | SEC-WEB-24 to SEC-WEB-26 | Later | No sign-in | | Sign-in |
-| SEC-WEB-27 | Gap | `.env` is git-ignored, and the coding agent's `.env` hook blocks reading or writing it. `npm run check` runs gitleaks over the history and the working folder, ignored files included. `.gitleaks.toml` allows only the root `.env`, by path, with a comment saying why. The pre-commit hook scans the staged changes, redacted: a staged fake key was refused, naming the file, line and rule, and the key itself was never shown. Left: the scan in CI. | `check:secrets-history`, `check:secrets-folder`, `check:secrets-staged` (pre-commit); tested on 2026-12-15 | GAP-04 (CI part) |
+| SEC-WEB-27 | Gap | `.env` is git-ignored, and the coding agent's `.env` hook blocks reading or writing it. `npm run check` runs gitleaks over the history and the working folder, ignored files included. `.gitleaks.toml` allows only the root `.env`, by path, with a comment saying why. The pre-commit hook scans the staged changes, redacted: a staged fake key was refused, naming the file, line and rule, and the key itself was never shown. CI runs the history and folder scans as its first steps, on the whole history (`fetch-depth: 0`). Built in practice 4b; Met after its first green run on GitHub. | `check:secrets-history`, `check:secrets-folder`, `check:secrets-staged` (pre-commit); tested on 2026-12-15; `.github/workflows/ci.yml` | GAP-04 (first CI run) |
 | SEC-WEB-28 | Met | The frontend holds no secrets | `check:secrets-history`, `check:secrets-folder`; review | |
 | SEC-WEB-29 | Met | Deletes and moves run in one transaction each | Delete and move tests in `test_contacts.py`, `test_deals.py` and `test_organizations.py`; spec 2.2 | |
 | SEC-WEB-30 | Met | No `pickle`, `yaml.load` or `eval` anywhere. ruff's `S301`, `S506` and `S307` refuse them in Python. | `check:ruff` | |
@@ -146,8 +146,12 @@ Test files named below are in `backend/tests/` unless a path is given.
 | SEC-CICD-02 | Later | One person | | A team joins |
 | SEC-CICD-03 | Met | Dependencies come from npm and PyPI through the lock files | Lock files | |
 | SEC-CICD-04 | Later | No pull requests from forks | | Outside contributions |
-| SEC-CICD-05 to SEC-CICD-07, SEC-CICD-09, SEC-CICD-10 | Gap | CI is built in practice 4b | | GAP-04 |
-| SEC-CICD-11 | Gap | The pre-commit hook runs the fast checks (format, lint, types, staged secrets). CI, which repeats every check because hooks can be skipped, comes in practice 4b. | `lefthook.yml`; `scripts/hooks/pre-commit.mjs` | GAP-04 (CI part) |
+| SEC-CICD-05 | Gap | `permissions: contents: read` for both workflows. One job has more: CodeQL has `security-events: write`, to post its findings to the Security tab. A test refuses any other write permission. Built in practices 4b and 4c; Met after the first green runs on GitHub. | `.github/workflows/`; `scripts/tests/workflows.test.mjs` | GAP-04 (first CI run) |
+| SEC-CICD-06 | Gap | CI uses no secrets, and the secret scan runs first. Checkout doesn't keep the token (`persist-credentials: false`), so the third-party code `npm run check` runs can't read it. Built in practice 4b; Met after its first green run on GitHub. | `.github/workflows/ci.yml`; `scripts/tests/ci.test.mjs` | GAP-04 (first CI run) |
+| SEC-CICD-07 | Gap | Every action is pinned to a full commit SHA. Every job has a timeout, runs on GitHub's own patched `ubuntu-24.04` image, and gives way to a newer push. Built in practices 4b and 4c; Met after the first green runs on GitHub. | `.github/workflows/`; `scripts/tests/workflows.test.mjs` | GAP-04 (first CI run) |
+| SEC-CICD-09 | Gap | No release artifacts. The one tool downloaded in the pipeline, gitleaks, is checked against the SHA-256 from its release's checksums file, written into the workflow, before it runs. Built in practice 4b; Met after its first green run on GitHub. | `.github/workflows/ci.yml`; `scripts/tests/ci.test.mjs` | GAP-04 (first CI run) |
+| SEC-CICD-10 | Gap | GitHub keeps each run's log (90 days by default) and emails the person who pushed when a run fails. `scripts/tests/ci.test.mjs` fails if a security step or setting is removed from the workflow. The retention period is still to be chosen by the owner. Built in practice 4b; Met after its first green run on GitHub. | `.github/workflows/ci.yml`; `scripts/tests/ci.test.mjs` | GAP-04 (first CI run) |
+| SEC-CICD-11 | Gap | The pre-commit hook runs the fast checks (format, lint, types, staged secrets). CI repeats every check on each push, because hooks can be skipped. Built in practice 4b; Met after its first green run on GitHub. | `lefthook.yml`; `scripts/hooks/pre-commit.mjs`; `.github/workflows/ci.yml` | GAP-04 (first CI run) |
 | SEC-CICD-08 | Later | No outside CI apps | | One is added |
 
 ### 3.6 Non-Human Identities
@@ -155,7 +159,7 @@ Test files named below are in `backend/tests/` unless a path is given.
 | Rule | Status | How it's met in Accountable | Evidence | Trigger or gap |
 |---|---|---|---|---|
 | SEC-NHI-03 | Gap | No secrets in the repo (gitleaks clean, and now part of `npm run check`). On 2026-12-15 an API token was found in plain text in the owner's user-level coding agent settings, outside the repo. It's reported to the owner, and the value isn't recorded here. | gitleaks run | GAP-08 |
-| SEC-NHI-01, SEC-NHI-02, SEC-NHI-04 to SEC-NHI-10 | Later | No machine identities in the project yet | | CI's first token (practice 4), or deployment |
+| SEC-NHI-01, SEC-NHI-02, SEC-NHI-04 to SEC-NHI-10 | Later | No stored machine identities. CI uses only GitHub's own token for each run, read-only. | | A stored token or key, or deployment |
 
 ### 3.7 Client-Side
 
@@ -180,15 +184,15 @@ Test files named below are in `backend/tests/` unless a path is given.
 | Gap | Rules | What's missing | Plan | Owner | Due | Closed |
 |---|---|---|---|---|---|---|
 | GAP-01 | SEC-WEB-08 | Content Security Policy and other security headers | Decided: with the publishing change. Two API headers are optional before then (`docs/STANDARDS.md` section 4, decision 4). | [Owner] | | |
-| GAP-02 | SEC-WEB-12, SEC-WEB-18 to SEC-WEB-20 | Dependency scans (`npm audit`, `pip-audit`), and security lint rules (ruff `S`, ESLint `react/no-danger`, `no-eval`) | Decided (`docs/STANDARDS.md` section 4, decisions 2 and 3): lint rules in `npm run check` in practice 3; `npm run audit` in practice 3; scans in CI, on every push and weekly, in practice 4 | [Owner] | Harness branch | Narrowed 2026-12-15: the lint rules are in `npm run check` (SEC-WEB-18 to SEC-WEB-20 Met), and `npm run audit` exists. Left: the scans in CI (practice 4). |
-| GAP-03 | SEC-WEB-13, SEC-AGT-05 | MCP server unpinned. CI actions must be pinned when written. | Recommendation HR-1.3; pin actions in practice 4 (HR-4.6) | [Owner] | Harness branch | |
-| GAP-04 | SEC-WEB-10, SEC-WEB-27, SEC-AGT-09, SEC-CICD-05 to SEC-CICD-07, SEC-CICD-09 to SEC-CICD-11 | No hooks and no CI | Harness practice 4 | [Owner] | Harness branch | Narrowed 2026-12-15: the hooks are in (practice 4a), so SEC-AGT-09 is Met, and the secret scan runs on commit. Left: CI (practice 4b). |
+| GAP-02 | SEC-WEB-12, SEC-WEB-18 to SEC-WEB-20 | Dependency scans (`npm audit`, `pip-audit`), and security lint rules (ruff `S`, ESLint `react/no-danger`, `no-eval`) | Decided (`docs/STANDARDS.md` section 4, decisions 2 and 3): lint rules in `npm run check` in practice 3; `npm run audit` in practice 3; scans in CI, on every push and weekly, in practice 4 | [Owner] | Harness branch | Narrowed 2026-12-15: the lint rules are in `npm run check` (SEC-WEB-18 to SEC-WEB-20 Met), and `npm run audit` exists. The scans in CI are built, on every push and weekly (practice 4c). Left: their first green run on GitHub. The weekly run starts once the workflow is on the fork's default branch. |
+| GAP-03 | SEC-WEB-13, SEC-AGT-05 | MCP server unpinned. CI actions must be pinned when written. | Recommendation HR-1.3; pin actions in practice 4 (HR-4.6) | [Owner] | Harness branch | Narrowed 2026-12-15: the CI actions are pinned to commit SHAs (practice 4b). Left: the MCP server (HR-1.3). |
+| GAP-04 | SEC-WEB-10, SEC-WEB-27, SEC-AGT-09, SEC-CICD-05 to SEC-CICD-07, SEC-CICD-09 to SEC-CICD-11 | No hooks and no CI | Harness practice 4 | [Owner] | Harness branch | Narrowed 2026-12-15: the hooks are in (practice 4a), so SEC-AGT-09 is Met, and the secret scan runs on commit. CI is built (practice 4b), with locked installs, pinned actions and a read-only token. Left: its first green run on GitHub. |
 | GAP-05 | SEC-WEB-22 | No threat model | When the security process is applied (Prompt B in `docs/security_process/security_status.md`) | [Owner] | After Maintain | |
 | GAP-06 | SEC-WEB-23, SEC-API-04 | No length limits on text fields. SQLite ignores the 200-character column size, and Postgres wouldn't. | A change that adds limits in validation and the forms, with tests | [Owner] | Before the move to Postgres | |
 | GAP-07 | SEC-LLM-01, SEC-LLM-03, SEC-AGT-01, SEC-AGT-06 | Coding agent rules aren't stated in the repo | Add to `AGENTS.md` when it's next updated (the owner will do the `AGENTS.md` changes later) | [Owner] | | |
 | GAP-08 | SEC-NHI-03 | An API token in plain text in a user-level coding agent settings file, on the owner's machine | Move it to the keychain or an environment variable set outside the file. Rotate it if the file was ever shared or synced. | Owner | | |
 | GAP-09 | SEC-AGT-02 | The deny list covers only `./.env` | Recommendation HR-1.4 | [Owner] | | Narrowed 2026-12-15: the `.env` hook covers `.env` and `.env.*`, through the file tools and the shell. Left: keys (`*.pem`, `*.key`) and the database files. |
-| GAP-10 | SEC-WEB-14, SEC-WEB-15, SEC-WEB-18 to SEC-WEB-21 (the rules SAST checks) | No SAST scan | Decided (`docs/STANDARDS.md` section 4, decision 5): a CI job in practice 4, reporting at first, then failing | [Owner] | Harness branch | |
+| GAP-10 | SEC-WEB-14, SEC-WEB-15, SEC-WEB-18 to SEC-WEB-21 (the rules SAST checks) | No SAST scan | Decided (`docs/STANDARDS.md` section 4, decision 5): a CI job in practice 4, reporting at first, then failing | [Owner] | Harness branch | Narrowed 2026-12-15: the CodeQL job is built, reporting only (practice 4c). Left: its first run on GitHub, going through the findings, then making it fail on new high ones. |
 
 ## 5. Exceptions
 
@@ -204,5 +208,7 @@ SEC- rules that apply but are deliberately not followed. A **gap** is a rule tha
 | Date | Change (branch) | Catalog version | What changed in this file | By |
 |---|---|---|---|---|
 | 2026-12-15 | `harness` | 1.0.0 | First version | Drafted by the coding agent, for the owner's review |
+| 2026-12-15 | `harness` | 1.0.0 | Security scans added to CI (harness practice 4c): SEC-WEB-12 built and waiting for its first green run; SEC-CICD-05 records the CodeQL job's one write permission; SEC-CICD-07 covers both workflows; pip-audit now locked (SEC-WEB-13); GAP-02 and GAP-10 narrowed | The coding agent, for the owner's review |
+| 2026-12-15 | `harness` | 1.0.0 | CI added (harness practice 4b): SEC-WEB-10, SEC-WEB-27, SEC-CICD-05 to SEC-CICD-07 and SEC-CICD-09 to SEC-CICD-11 built and waiting for the first green run (SEC-CICD-05 to SEC-CICD-10 now have a row each); SEC-WEB-13 narrowed to the MCP server; GAP-03 and GAP-04 narrowed | The coding agent, for the owner's review |
 | 2026-12-15 | `harness` | 1.0.0 | The hooks added (harness practice 4a): SEC-AGT-09 Met; SEC-AGT-02, SEC-WEB-27 and SEC-CICD-11 narrowed; GAP-04 and GAP-09 narrowed | The coding agent, for the owner's review |
 | 2026-12-15 | `harness` | 1.0.0 | The checks added (harness practice 3): SEC-WEB-18 to SEC-WEB-20 and SEC-WEB-30 now checked by ruff `S` and ESLint; gitleaks in `npm run check` with the `.env` allowance (SEC-WEB-27, SEC-WEB-28); `npm run audit` for SEC-WEB-12; GAP-02 narrowed to the CI scans; exceptions SEXC-01 (`S311` in `seed.py`, under SEC-WEB-15) and SEXC-02 (`assert` in the tests) | The coding agent, for the owner's review |

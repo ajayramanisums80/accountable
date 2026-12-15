@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { installIfNeeded, LINT_TOOLS, lockHash, stampPath } from "../install-if-needed.mjs";
+import { installIfNeeded, installSteps, isCI, LINT_TOOLS, lockHash, stampPath } from "../install-if-needed.mjs";
 
 const ALL_INSTALLS = ["npm install", `npm install --prefix ${LINT_TOOLS}`, "uv sync"];
 
@@ -25,6 +25,8 @@ function standIns(root) {
     options: {
       root,
       nodeVersion: "26.1.0",
+      // An empty environment, so these tests behave the same inside CI.
+      env: {},
       hasCommand: () => true,
       run: (command, args) => {
         calls.push([command, ...args].join(" "));
@@ -132,4 +134,41 @@ test("a failed install of the lint tools says so and writes no stamp", (t) => {
   assert.equal(installIfNeeded(s.options), 1);
   assert.ok(!existsSync(stampPath(root)));
   assert.match(s.messages.join("\n"), /npm install of the lint tools failed/);
+});
+
+test("in CI it installs exactly what the lock files say", (t) => {
+  const root = project();
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const s = standIns(root);
+  s.options.env = { CI: "true" };
+  assert.equal(installIfNeeded(s.options), 0);
+  assert.deepEqual(s.calls, ["npm ci", `npm ci --prefix ${LINT_TOOLS}`, "uv sync --locked"]);
+  assert.equal(readFileSync(stampPath(root), "utf8"), lockHash(root));
+});
+
+test("in CI a failed install points to a lock file out of step and writes no stamp", (t) => {
+  const root = project();
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const s = standIns(root);
+  s.options.env = { CI: "true" };
+  s.options.run = (command) => (command === "uv" ? 1 : 0);
+  assert.equal(installIfNeeded(s.options), 1);
+  assert.ok(!existsSync(stampPath(root)));
+  assert.match(s.messages.join("\n"), /uv sync --locked failed/);
+  assert.match(s.messages.join("\n"), /lock file is out of step/);
+});
+
+test("isCI reads the CI variable the way CI services set it", () => {
+  assert.equal(isCI({ CI: "true" }), true);
+  assert.equal(isCI({ CI: "1" }), true);
+  assert.equal(isCI({ CI: "false" }), false);
+  assert.equal(isCI({ CI: "0" }), false);
+  assert.equal(isCI({ CI: "" }), false);
+  assert.equal(isCI({}), false);
+});
+
+test("installSteps uses npm ci and uv sync --locked only in CI", () => {
+  const names = (ci) => installSteps(ci).map((step) => [step.command, ...step.args].join(" "));
+  assert.deepEqual(names(false), ALL_INSTALLS);
+  assert.deepEqual(names(true), ["npm ci", `npm ci --prefix ${LINT_TOOLS}`, "uv sync --locked"]);
 });
