@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { decide, envFileForTool, envFileTouchedBy, isEnvName } from "../hooks/protect-env.mjs";
+import { decide, protectedFileForTool, protectedFileTouchedBy, isEnvName } from "../hooks/protect-env.mjs";
 import { ROOT } from "../install-if-needed.mjs";
 
 const BLOCKED = {
@@ -34,6 +35,22 @@ const BLOCKED = {
   "find running a command on it": "find . -name .env -exec cat {} +",
   "after another command": "ls && cat .env",
   "after a variable and sudo": "FOO=1 sudo cat .env",
+  "the same file in capitals, on a Mac": "cat .ENV",
+  "reading a private key": "cat certs/server.key",
+  "reading a .pem file": "openssl rsa -in server.pem -text",
+  "copying every key": "cp certs/*.key /tmp",
+  "writing a key": "echo x > server.key",
+  "inline code that opens a key": "node -e \"require('fs').readFileSync('certs/server.key')\"",
+  "querying the database": 'sqlite3 data/accountable.db "select * from contacts"',
+  "copying the database": "cp data/accountable.db /tmp/copy",
+  "deleting the database": "rm -f data/accountable.db",
+  "reading the database's log": "cat data/accountable.db-wal",
+  "globs that match the database": "cat data/*",
+  "a .db glob": "sqlite3 *.db .dump",
+  "inline code that opens the database": "uv run python -c \"import sqlite3; sqlite3.connect('data/accountable.db')\"",
+  "deleting the data folder": "rm -rf data",
+  "copying the data folder": "cp -r ./data/ /tmp/copy",
+  "searching the data folder": "grep -r Ajax data",
 };
 
 const ALLOWED = {
@@ -52,17 +69,26 @@ const ALLOWED = {
   "copying stderr to stdout": "npm test 2>&1",
   "a here-string": "cat <<< hello",
   "nothing about .env": "npm run check:quick",
+  "listing the data folder": "ls -la data",
+  "listing the database": "ls -la data/accountable.db",
+  "the tests' own database": "sqlite3 data/e2e.db .tables",
+  "a property called key in code": "node -e 'console.log([{key: 1}].map((s) => s.key))'",
+  "a jq filter that ends in .key": "jq .items.key package.json",
+  "grep for a property called key": "grep -rn s.key frontend/src",
+  "a glob in another folder": "rm -rf dist/*",
+  "the word data for another program": "npm run report data",
+  "a folder called data somewhere else": "rm -rf frontend/data",
 };
 
 for (const [what, command] of Object.entries(BLOCKED)) {
   test(`blocks a shell command ${what}: ${command}`, () => {
-    assert.ok(envFileTouchedBy(command), `${command} should be blocked`);
+    assert.ok(protectedFileTouchedBy(command), `${command} should be blocked`);
   });
 }
 
 for (const [what, command] of Object.entries(ALLOWED)) {
   test(`allows a shell command ${what}: ${command}`, () => {
-    assert.equal(envFileTouchedBy(command), null);
+    assert.equal(protectedFileTouchedBy(command), null);
   });
 }
 
@@ -74,18 +100,49 @@ test("the env files are .env and .env.*, apart from .env.example, as in .gitigno
 test("the file tools can't read, edit or write an env file", () => {
   const path = join(ROOT, ".env");
   for (const tool of ["Read", "Edit", "MultiEdit", "Write"]) {
-    assert.equal(envFileForTool(tool, { file_path: path }), path, tool);
+    assert.equal(protectedFileForTool(tool, { file_path: path }), path, tool);
   }
-  assert.ok(envFileForTool("NotebookEdit", { notebook_path: "backend/.env.local" }));
-  assert.ok(envFileForTool("Grep", { pattern: "KEY", path: ".env" }));
-  assert.ok(envFileForTool("Grep", { pattern: "KEY", glob: ".env*" }));
+  assert.ok(protectedFileForTool("NotebookEdit", { notebook_path: "backend/.env.local" }));
+  assert.ok(protectedFileForTool("Grep", { pattern: "KEY", path: ".env" }));
+  assert.ok(protectedFileForTool("Grep", { pattern: "KEY", glob: ".env*" }));
+});
+
+test("the file tools can't open a private key, the database or the data folder", () => {
+  for (const path of [join(ROOT, "certs", "server.key"), "server.pem", join(ROOT, "data", "accountable.db")]) {
+    for (const tool of ["Read", "Edit", "Write"]) {
+      assert.equal(protectedFileForTool(tool, { file_path: path }), path, `${tool} ${path}`);
+    }
+  }
+  assert.ok(protectedFileForTool("Grep", { pattern: "x", path: join(ROOT, "data") }));
+  assert.ok(protectedFileForTool("Grep", { pattern: "x", glob: "*.key" }));
+  assert.equal(protectedFileForTool("Read", { file_path: join(ROOT, "data", "e2e.db") }), null);
+});
+
+test("the denial says what the file is and what to do instead", () => {
+  const reason = (command) =>
+    decide({ tool_name: "Bash", tool_input: { command } }).hookSpecificOutput.permissionDecisionReason;
+  assert.match(reason("cat server.key"), /server\.key, which is a private key/);
+  assert.match(
+    reason("sqlite3 data/accountable.db"),
+    /accountable\.db, where the app keeps the person's own data.*Use test data/,
+  );
+  assert.match(reason("rm -rf data"), /write data, where the app keeps the person's own data/);
+});
+
+test("the shared settings back the hook up, and seeding asks first", () => {
+  const { permissions } = JSON.parse(readFileSync(join(ROOT, ".claude", "settings.json"), "utf8"));
+  for (const path of ["./.env", "**/*.pem", "**/*.key", "./data/accountable.db*"]) {
+    for (const tool of ["Read", "Edit"]) assert.ok(permissions.deny.includes(`${tool}(${path})`), `${tool}(${path})`);
+  }
+  assert.ok(permissions.ask.includes("Bash(npm run seed)"));
+  assert.ok(permissions.ask.includes("Bash(uv run -m backend.seed*)"));
 });
 
 test("the file tools can still work on other files, .env.example included", () => {
-  assert.equal(envFileForTool("Edit", { file_path: join(ROOT, ".env.example") }), null);
-  assert.equal(envFileForTool("Write", { file_path: join(ROOT, "backend", "config.py") }), null);
-  assert.equal(envFileForTool("Grep", { pattern: "KEY", path: "backend" }), null);
-  assert.equal(envFileForTool("Glob", { pattern: ".env" }), null);
+  assert.equal(protectedFileForTool("Edit", { file_path: join(ROOT, ".env.example") }), null);
+  assert.equal(protectedFileForTool("Write", { file_path: join(ROOT, "backend", "config.py") }), null);
+  assert.equal(protectedFileForTool("Grep", { pattern: "KEY", path: "backend" }), null);
+  assert.equal(protectedFileForTool("Glob", { pattern: ".env" }), null);
 });
 
 test("a blocked call gets a denial that says the person edits .env by hand", () => {

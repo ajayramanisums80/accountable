@@ -390,6 +390,8 @@ Before any of this, create a branch for the work. Accountable's planning happene
 8. **Turn a report-only scan into a blocking one as soon as its list is empty.** Then anything it finds is new, and the person who just pushed knows why.
 9. **A gate must fail when it can't read its input.** No file, an unknown format or a missing rule all count as failures. Otherwise a broken gate looks the same as clean code.
 10. **Think about who can read the log.** A public repo's CI log is public, while its security findings aren't. Name the kind of problem in the log, and leave the file and line where only the owner sees them.
+11. **Check a finished gap against the whole rule, not just the gap's own words.** Closing "the MCP server isn't pinned" turned up two more unpinned tools under the same rule.
+12. **A guard on file names must ignore upper and lower case.** On a Mac or Windows, `.ENV` opens `.env`. And look at how a pattern reads in ordinary code before blocking it: `.key` is a key file's ending, and also a very common property name.
 
 ## 3. Technical gotchas
 

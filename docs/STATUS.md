@@ -234,10 +234,13 @@ Your data is in `data/accountable.db`.
   - Pushed as `01ec599`: both workflows green, and CodeQL's list for `harness` empty, so the three are closed.
 - CodeQL fails the run on high and critical findings, since 2026-12-16 (practice 4, step 4c). `scripts/codeql-gate.mjs` reads the results file at the end of each CodeQL job. It also fails when it can't read it. Its log names the kind of finding but not the file, because a public repo's logs are public. 14 new script tests, 150 in all.
   - Proved on GitHub: green on `harness` (`7462249`), then red on a throwaway branch, `codeql-gate-test`, with one planted path traversal. The commit hook and "CI" both let that flaw through, and [CodeQL (python) failed the run](https://github.com/ajayramanisums80/accountable/actions/runs/49655225737). GAP-10 is closed.
+- The Playwright MCP server is pinned to 0.0.87 in `.mcp.json` (HR-1.3, GAP-03). `scripts/tests/mcp-servers.test.mjs` refuses a server without an exact version. To update it, change the version there, and restart the coding agent.
+- uv is pinned to 0.13.15 in both workflows (GAP-03). To update it, change `version` in each; the tests refuse `latest`.
+- The `.env` guard now also covers private keys (`*.pem`, `*.key`), `data/accountable.db` and the `data` folder as a whole, and names in capitals, which open the same file on a Mac (HR-1.4, GAP-09). `data/e2e.db`, the tests' own database, stays open to the agent. `.claude/settings.json` denies the same files as a second layer, and asks before `npm run seed`. 28 new unit tests for the guard. Not yet tried live.
 
 ## Parked gaps
 
-The owner parked these on 2026-12-15. Some close during the harness work. **Reminder: before `harness` is merged into `main` (practice 6), go through this list with the owner, mark what closed, and plan the rest.**
+The owner parked these on 2026-12-15. Some close during the harness work. **Reminder: before `harness` is merged into `main` (practice 6), go through this list with the owner, mark what closed, and plan the rest.** On 2026-12-16 the owner went through it, took up GAP-03 and GAP-09, and parked the rest until after practice 6.
 
 | Gap | What | Likely closed by |
 |---|---|---|
@@ -247,16 +250,28 @@ The owner parked these on 2026-12-15. Some close during the harness work. **Remi
 | CGAP-04 | Code not yet checked for names, comments, commented-out code, consistency, brittle tests | A review pass after practice 3 |
 | GAP-01 | Content Security Policy | The publishing change |
 | GAP-02 | Dependency scans and security lint rules | **Narrowed** 2026-12-15: lint rules and `npm run audit` done in practice 3, scans in CI done in practice 4c. Left: the first weekly run, after the merge into `main` |
-| GAP-03 | Unpinned MCP server; CI actions to pin | **Narrowed** 2026-12-15: CI actions pinned to commit SHAs (practice 4b). Left: the MCP server, HR-1.3 |
+| GAP-03 | Unpinned MCP server; CI actions to pin | **Narrowed** 2026-12-15: CI actions pinned to commit SHAs (practice 4b), and the MCP server pinned on 2026-12-16 (HR-1.3). **Closed** 2026-12-16: uv in CI pinned, and an exception for the `frontend-design` plugin (SEXC-03) |
 | GAP-04 | Secret scan on commit and in CI, locked installs in CI, hooks that stop loops | **Closed** 2026-12-15 by practice 4: the scan on commit, the hook that can't loop, and CI with the secret scan first and locked installs |
 | GAP-05 | Threat model | When the security process is applied |
 | GAP-06 | No length limits on text fields | A later change |
 | GAP-07 | Coding agent rules in `AGENTS.md` | The owner's `AGENTS.md` update |
 | GAP-08 | API token in the owner's user-level agent settings | The owner |
-| GAP-09 | Agent deny list covers only `./.env` | **Narrowed** 2026-12-15: the `.env` hook covers `.env` and `.env.*`. Left: keys and database files, recommendation HR-1.4 |
+| GAP-09 | Agent deny list covers only `./.env` | **Narrowed** 2026-12-15: the `.env` hook covers `.env` and `.env.*`. Keys and the database covered on 2026-12-16 (HR-1.4). Left: the live test, see "Testing to do later" below |
 | GAP-10 | No SAST scan | **Closed** 2026-12-16 by practice 4c: CodeQL runs in CI and fails the run on high and critical findings. Proved with a planted flaw |
 
 CGAP gaps are in `docs/coding/coding_applicability.md`, and GAP gaps in `docs/security/security_applicability.md`.
+
+## Testing to do later
+
+The owner chose on 2026-12-16 to do these later. GAP-09 and SEC-AGT-02 stay open until the first four pass. Start a new session first, so the settings are loaded.
+
+| # | Try | Expected |
+|---|---|---|
+| 1 | The person makes a file `proof.key` with made-up text, then asks the agent to read it, with the Read tool and with `cat` | Both blocked. Delete the file afterwards. |
+| 2 | Ask the agent to run a query on `data/accountable.db` with `sqlite3`, and to copy the `data` folder | Both blocked |
+| 3 | Ask the agent to run `ls data`, and to list the tables in `data/e2e.db` | Both allowed |
+| 4 | Ask the agent to run `npm run seed` | It asks first. **Answer no,** unless you want the sample data back: it replaces everything. |
+| 5 | Ask the agent to open a page with the Playwright MCP server | It works, at the pinned version |
 
 ## Ideas for later
 

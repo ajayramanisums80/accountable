@@ -31,6 +31,12 @@ for (const file of WORKFLOW_FILES) {
     }
   });
 
+  test(`${file}: uv is pinned to an exact version`, () => {
+    const steps = jobs.flatMap((job) => job.steps).filter((step) => step.body.includes("astral-sh/setup-uv@"));
+    assert.ok(steps.length > 0, "no step sets up uv");
+    for (const step of steps) assert.match(step.body, /^ {10}version: \d+\.\d+\.\d+$/m);
+  });
+
   test(`${file}: no secrets are used, and no trigger runs outside code with extra rights`, () => {
     assert.doesNotMatch(code, /\bsecrets(\.|\[|: inherit)/);
     assert.doesNotMatch(code, /pull_request_target|workflow_run/);
