@@ -299,6 +299,26 @@ Before any of this, create a branch for the work. Accountable's planning happene
 
 14. **Apply the project's own structure rules during fixes too.** A fix pushed a module past the agreed size limit, so it became a folder then, with re-exports so callers didn't change. After a split, check for undefined names as well as unused ones: a missing import only shows when that code runs.
 
+### 2.9 Harness: the repo as memory
+
+1. **After the first build, split product docs from change docs.**
+   - What happened: the MVP's spec said the intent wins where they differ. That works for one build. But once a second change starts, a single `intent.md` and `plan.md` describe one change, not the product.
+   - Do this:
+     - make `spec.md` the description of the whole product as it stands, and the authority;
+     - give each change a folder, `docs/changes/<branch name>/`, with its own `intent.md` and `plan.md`;
+     - have each change update the spec at Design, so the spec's diff is the design;
+     - have agents read the spec first and only the current change's folder, so old intents and plans don't steer new work.
+
+2. **Bring the problem into the spec.** Once the intent is history, the spec is the only place that says why the product exists. Move the problem statement, the users and the constraints into it, and say how the product answers each part of the problem.
+
+3. **Turn resolved concerns into numbered decisions.** "Concern 4, recommendation accepted" reads as a conversation. "Key decision 4" reads as a fact about the product. Keep the numbers, so existing references still work.
+
+4. **Keep section numbers stable when rewriting a spec.** Code comments, tests and plans cite sections such as "spec 2.5". Add new material in a new unnumbered section, or at the end, and search the code for references before renumbering anything.
+
+5. **Moving a doc moves its references too.** Search every file for the old path, and use `git mv` so history follows the file. Leave dated history entries as they were, with one note saying where the files went.
+
+6. **Make the review catch undocumented code.** A review pass that flags code the spec doesn't describe keeps the spec complete: either the spec is updated in the same change, or the code goes.
+
 ## 3. Technical gotchas
 
 These applied to Accountable's stack (Node, React with Vite, Python with FastAPI and uv, SQLite, Playwright). Most carry over to similar stacks.

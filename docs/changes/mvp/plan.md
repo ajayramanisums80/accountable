@@ -1,6 +1,6 @@
 # Plan: building the Accountable MVP
 
-This plan builds what `docs/spec.md` describes, for the goals in `docs/intent.md`. The spec is the authority on behaviour and look. This plan only says where the code goes, in what order, what could go wrong and how we'll know it works. Section numbers such as "1.3" refer to the spec.
+This plan builds what `docs/spec.md` describes, for the goals in `docs/changes/mvp/intent.md`. The spec is the authority on behaviour and look. This plan only says where the code goes, in what order, what could go wrong and how we'll know it works. Section numbers such as "1.3" refer to the spec.
 
 The repo has no code yet, so every file below is new except the docs. `README.md` is the course's guide and stays as it is.
 
@@ -96,7 +96,7 @@ Pages and components give elements stable labels or `data-testid`s for the tests
 | File | Change |
 |---|---|
 | `docs/STATUS.md` | A line at the end of each phase, and at the end:<ul><li>"How to run it": the prerequisites (Node.js 24 or later, uv, Google Chrome) with download links;</li><li>how to open a terminal in the project folder on Mac, Windows and Linux;</li><li>`npm run dev`, with a note that the first start takes a few minutes;</li><li>`npm run seed` and `npm test`;</li><li>what was built.</li></ul> |
-| `docs/plan.md` | This file. |
+| `docs/changes/mvp/plan.md` | This file. |
 
 ## 2. Order of work
 

@@ -1,4 +1,4 @@
-The MVP is built: all nine phases of `docs/plan.md` are done and `npm test` passes. The dashboard and pipeline have been compared with the chosen mockup and brought in line with it. Two code reviews found five issues each, and all are fixed (see the end of Build progress, and `docs/security_fix.md`). Next is the rest of the course's Test stage: the check in other browsers, the walkthrough by eye, and the owner's sign-off.
+The MVP is built: all nine phases of `docs/changes/mvp/plan.md` are done and `npm test` passes. The dashboard and pipeline have been compared with the chosen mockup and brought in line with it. Two code reviews found five issues each, and all are fixed (see the end of Build progress, and `docs/security_fix.md`). Next is the rest of the course's Test stage: the check in other browsers, the walkthrough by eye, and the owner's sign-off.
 
 ## How to run it
 
@@ -147,3 +147,19 @@ Your data is in `data/accountable.db`.
   - `npm test` passes after these fixes: type check, 21 script tests, 189 backend, 97 frontend, 64 end-to-end.
   - `docs/lessons_learned.md` 2.8 has six more lessons (reviewing the fixes, full-origin checks, checking settings at start, one set of rules for one setting, errors inside CORS, structure rules during fixes), plus three gotchas, two checklist items and a review question.
 - Worth knowing: the palette validator flags some brand stage colours in charts. Midnight and slate read as gray, Marigold is very light, and Marigold and Coral are close. Every chart part also carries a text label, legend or tooltip, and the colour-blind separation checks pass.
+
+## Harness
+
+- `docs/harness_engineering.md` written: where the repo starts, the six practices (shared capabilities, the repo as memory, enforced standards, feedback in the loop, security, harness discipline) with the steps for each, recommendations HR-1.1 to HR-6.5 for review later (none applied), and templates for future features and projects. The work itself happens on the `harness` branch.
+- The repo as memory: the docs are reorganized for future changes.
+  - `intent.md` and `plan.md` moved to `docs/changes/mvp/`. Each later change gets its own `docs/changes/<branch name>/`, and only the current one is read. History entries above that name `docs/intent.md` or `docs/plan.md` mean these files.
+  - `docs/spec.md` now describes the whole product as it stands: the problem and the product from the intent, the eight concerns rewritten as key decisions, and nothing that makes the intent the authority. Its numbered sections are unchanged, apart from the success criteria cross-check, which belonged to the MVP's intent and is removed.
+  - `AGENTS.md` says to read `spec.md` first and how change folders work. `docs/REVIEW.md` flags code that `spec.md` doesn't describe.
+  - No code changed.
+
+## Ideas for later
+
+Each idea is built as its own piece of work through the six stages: Plan, Design, Build, Test, Deploy and Maintain. Harness engineering applies throughout, and lessons learned go into `docs/lessons_learned.md`.
+
+- Add deal form: when the organization or main contact isn't in the list, let the user create it from inside the form, without leaving to add it on the Organizations or Contacts page first.
+- Dark mode: let the user choose between dark mode and the current light mode, using the brand's dark surfaces (page `#04232E`, black panels).

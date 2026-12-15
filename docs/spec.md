@@ -1,43 +1,75 @@
-# Spec: the Accountable MVP
+# Spec: Accountable
 
-This spec turns `docs/intent.md` into requirements and a design. Where they differ, the intent wins until the difference is resolved here. The look follows the brand skill (`.claude/skills/brand/SKILL.md`).
+This spec describes Accountable as it stands today: the problem it solves, what it does, the rules it follows, and how it's built and looks. It's the authority on behaviour and look. Code that it doesn't describe shouldn't be there.
 
-## Concerns
+Each change updates this spec at its Design stage, so that once the change is merged the spec describes the product with that change in it. The reasons for a change, and how it was built, are in that change's own folder, `docs/changes/<branch name>/`. The look follows the brand skill (`.claude/skills/brand/SKILL.md`), which takes priority over general design guidance.
 
-All eight are resolved: the owner accepted each recommendation, and the rest of the spec follows them.
+## Overview
 
-1. **Six stages, five brand colours.** The brand gives five colours in order for things side by side (Sea Green, Marigold, Coral, then Cerulean and Raspberry), but the pipeline has six stages, and Raspberry is also the alert colour, which we need for late deals and overdue follow-ups. **Recommendation:** the four open stages take the brand order: New Sea Green, Qualified Marigold, Proposal Coral, Negotiation Cerulean. Won takes Midnight, as the finished result, and Lost takes a muted slate grey. Raspberry is kept for things that need attention: late deals, overdue follow-ups and delete.
-2. **White text on Cerulean and Raspberry is hard to read.** The brand pairs both with white text, but the contrast is 3.96:1 for Cerulean and 3.62:1 for Raspberry. Normal-sized text needs at least 4.5:1. **Recommendation:** buttons and text use darker shades of those two colours, Cerulean `#0C6E8F` (5.77:1) and Raspberry `#BE1E47` (6.06:1). The brand colours themselves are kept for chart marks, dots and large shapes.
-3. **The fonts need the internet.** The brand takes its fonts from Google Fonts, but the app must work offline. **Recommendation:** install the three fonts as npm packages (Fontsource), so the app serves them itself.
-4. **Reopening a closed deal whose contact has moved.** A won or lost deal keeps its main contact after they move to another organization. If someone then drags that deal back to an open stage, it breaks the rule that the main contact works at the deal's organization while the deal is open. **Recommendation:** allow the move, clear the main contact, flag the deal as needing a contact (as already happens when a contact moves) and say so in a short message.
-5. **Organization history after a contact moves.** The organization's timeline and last activity are worked out from "its contacts and deals". When a contact moves, does their history go with them? **Recommendation:** it goes with them. The old organization keeps every activity on its own deals, but it no longer shows the contact's activities that aren't linked to one of its deals. This follows the links as they are now, and needs no extra history.
-6. **Activities dated in the future.** "When it happened" can be edited. A date in the future would put that date in the last activity column and push the record to the top of a sort. Follow-ups already cover things that still need doing. **Recommendation:** when it happened can't be later than now.
-7. **"One command" still needs a terminal.** Someone non-technical has to open a terminal in the project folder to type `npm run dev`. **Recommendation:** `docs/STATUS.md` says how to do that on Mac, Windows and Linux in two or three steps. The command opens the browser by itself, and it says the first start takes a few minutes while it installs everything.
-8. **A deal added straight into the Lost column has no stage it was lost from.** **Recommendation:** the funnel counts it as lost from New.
+### The problem
 
-A second review against the intent led to two more decisions by the owner, both now in the spec:
-- an organization's page can log activities, with an About field to pick one of its contacts or deals;
-- the dashboard has an open pipeline bar showing today's open value by stage, next to the cumulative funnel.
+A small business keeps track of its customers and sales in spreadsheets, inboxes and people's heads. Nobody can see at a glance:
+- which companies we deal with;
+- who our contacts are;
+- what's in the sales pipeline;
+- what happened last with a customer;
+- what needs doing next.
 
-That review also filled in smaller gaps:
-- adding a deal logs no move;
-- forms fill in probability and close date when a stage is picked;
-- the tests use their own ports;
-- later starts work offline;
-- other browsers are supported;
-- the sample data follows the rules;
-- the data stays ready for Postgres;
-- Won looks the same in every chart.
+Accountable answers each of these five questions within two clicks of its dashboard (1.4).
+
+### The product
+
+Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it's a complete sales CRM for one person, running on their own computer. It does the everyday CRM essentials well, and it should feel sharp, modern and professional.
+
+- **Who uses it:** one salesperson, every day, on their own computer. The rest of the sales team joins later.
+- **Other systems:** none yet.
+- **Technology:** as in `docs/TECH_STACK.md`.
+- **Where it runs:** locally, started with one documented command that works on Mac, Linux and Windows. It needs no internet connection to use, after the first start.
+- **Data:** every change is kept. It's still there after a browser refresh and after a restart. One command resets the data to the sample data.
+
+### Key decisions
+
+These decisions shape the rest of the spec. Other sections refer to them by number.
+
+1. **Stage colours.** The brand gives five colours in order for things side by side (Sea Green, Marigold, Coral, then Cerulean and Raspberry). The pipeline has six stages, and Raspberry is also the alert colour. So:
+   - the four open stages take the brand order: New Sea Green, Qualified Marigold, Proposal Coral, Negotiation Cerulean;
+   - Won takes Midnight, as the finished result, and Lost takes a muted slate grey;
+   - Raspberry is kept for things that need attention: late deals, overdue follow-ups and delete.
+2. **Darker Cerulean and Raspberry for text.** The brand pairs both with white text, but the contrast is 3.96:1 for Cerulean and 3.62:1 for Raspberry. Normal-sized text needs at least 4.5:1. So:
+   - buttons and text use darker shades: Cerulean `#0C6E8F` (5.77:1) and Raspberry `#BE1E47` (6.06:1);
+   - the brand colours themselves are used for chart marks, dots and large shapes.
+3. **Fonts served by the app.** The brand's fonts come from Google Fonts, but the app works offline. The three fonts are installed as npm packages (Fontsource), so the app serves them itself.
+4. **Reopening a closed deal whose contact has moved.** A won or lost deal keeps its main contact after they move to another organization. Dragging that deal back to an open stage would break the rule that the main contact works at the deal's organization while the deal is open. So the move is allowed, the main contact is cleared, the deal is flagged as needing a contact, and a short message says so.
+5. **A contact's history moves with them.** An organization's timeline and last activity come from its contacts and deals as they are now. When a contact moves, the old organization keeps every activity on its own deals. It no longer shows the contact's activities that aren't linked to one of its deals. This needs no extra history.
+6. **No activities in the future.** When an activity happened can't be later than now. A future date would put that date in the last activity column and push the record to the top of a sort. Follow-ups cover things that still need doing.
+7. **Starting it needs a terminal.** Someone non-technical has to open a terminal in the project folder to type `npm run dev`. `docs/STATUS.md` says how to do that on Mac, Windows and Linux in two or three steps. The command opens the browser by itself, and it says the first start takes a few minutes while it installs everything.
+8. **A deal added straight into Lost.** It has no stage it was lost from, so the funnel counts it as lost from New.
 
 ## 1. Requirements
 
 ### 1.1 Scope
 
-In: the five sections (Dashboard, Organizations, Contacts, Deals, Pipeline), the four kinds of record, sample data, a reset command, and one start command, all running locally for one person. Light mode, laptop and desktop screens.
+Accountable has:
+- five sections: Dashboard, Organizations, Contacts, Deals and Pipeline;
+- four kinds of record;
+- sample data, and a command to reset to it;
+- one start command.
+
+It all runs locally for one person, in light mode, on laptop and desktop screens.
 
 Browsers: built and tested in Google Chrome. It should also work in current Edge, Firefox and Safari, so the code only uses standard web features that all four support. The automated tests run in Chrome only.
 
-Out: sign-in and several users, dark mode, a phone layout, AI features, email, calendar or phone integrations, other currencies, reports beyond the dashboard, tags and custom fields, changing the stages, and import or export.
+Not in the product yet:
+- sign-in, several users, and a record of who did what;
+- access from anywhere other than the computer it runs on;
+- dark mode, and a phone layout;
+- AI features;
+- email, calendar or phone integrations;
+- currencies other than US dollars;
+- reports beyond the dashboard;
+- tags and custom fields;
+- changing the stages;
+- import and export.
 
 ### 1.2 Records
 
@@ -96,7 +128,7 @@ All four kinds of record have an id and keep when they were created and last upd
 3. Getting Won makes its main contact a Customer, if they aren't one already, and adds a "Became a customer" entry to the contact's timeline, naming the deal. A contact's status is never lowered by the app.
 4. When an existing deal moves to another stage, a "Moved from Proposal to Negotiation" entry is added to its timeline, dated now. It also shows in the dashboard's recent activity and the organization's timeline. Adding a deal doesn't log a move.
 5. In a form, as soon as a stage is picked, the probability and close date fields fill in with what steps 1 and 2 would set, so you can see what will be saved. A probability or close date you type after that, in the same save, wins. This is how a deal added in the Won or Lost column gets today as its close date even though close date is a required field.
-6. Moving a won or lost deal back to an open stage when its main contact no longer works at its organization clears the main contact and flags the deal (concern 4).
+6. Moving a won or lost deal back to an open stage when its main contact no longer works at its organization clears the main contact and flags the deal (key decision 4).
 
 These rules run in one place, the backend, so the board, the form and the sample data all behave the same.
 
@@ -115,7 +147,7 @@ These rules run in one place, the backend, so the board, the form and the sample
 
 **Last activity.** The latest "when it happened" among:
 - for a contact, every activity in their timeline;
-- for an organization, every activity on its current contacts or its deals (concern 5).
+- for an organization, every activity on its current contacts or its deals (key decision 5).
 
 The app's own entries count. It's empty when there are none. When the column is sorted, empty values go last in both directions.
 
@@ -155,7 +187,7 @@ The URL names the page and record, so refresh and the browser's back button work
 - a row count;
 - edit and delete on each row.
 
-Clicking a row opens the record. The tables show every row with no paging, which is fine at MVP sizes. When a search or filter finds nothing, the table says so and offers to clear it.
+Clicking a row opens the record. The tables show every row with no paging, which is fine for one person's data. When a search or filter finds nothing, the table says so and offers to clear it.
 
 | Table | Columns | Filter | Default sort |
 |---|---|---|---|
@@ -203,7 +235,7 @@ On the Deals table a late deal shows its close date in Raspberry with a "Late" b
 - Each column has an "Add deal" button that opens the deal form with that stage.
 - New deals, and deals whose stage changes in the edit form, go to the top of their column.
 - Cards can also be moved with the keyboard.
-- Won and Lost keep every closed deal, so they grow over time. That's fine at MVP sizes; a time limit on those columns can be a later change.
+- Won and Lost keep every closed deal, so they grow over time. That's fine for one person's data; a time limit on those columns can be a later change.
 
 **Dashboard.**
 The layout, top to bottom, follows the chosen mockup (2.6):
@@ -226,7 +258,7 @@ The layout, top to bottom, follows the chosen mockup (2.6):
 What the panels show:
 
 - **Bar chart:** deals won and deals lost by month over the same 12 months, side by side. Under it are the totals won and lost and the win rate. The win rate is deals won divided by deals won and lost, closed in those 12 months.
-- **Funnel:** for each open stage and Won, the value that reached it, with the count and the share of the stage before's value that carried on to it. Cumulative, as the intent describes: an open deal counts at its stage and every stage before it, a won deal at every stage, and a lost deal up to the stage it was lost from. A deal lost from Won counts up to Negotiation, so a lost deal never counts as won and the funnel's Won matches the won and lost chart.
+- **Funnel:** for each open stage and Won, the value that reached it, with the count and the share of the stage before's value that carried on to it. Cumulative: an open deal counts at its stage and every stage before it, a won deal at every stage, and a lost deal up to the stage it was lost from. A deal lost from Won counts up to Negotiation, so a lost deal never counts as won and the funnel's Won matches the won and lost chart.
 - **Follow-ups:** overdue first, oldest first, then due soon, soonest first. Each shows its description, its contact or deal, and its date. A checkbox marks it done, and clicking it opens its contact or deal. When there are none it says "Nothing due in the next 7 days". It has two groups, headed with a count: overdue rows sit on a pale Raspberry tint, and the next 7 days sit on white.
 - **Recent activity:** the 10 latest entries of any kind, newest first, each opening its record. The app's own entries are in muted italic, to tell them apart from logged activities.
 
@@ -270,7 +302,7 @@ Created when the database is new, and by `npm run seed`, which replaces all data
 - `npm run seed` resets the data to the sample data. It works whether or not the app is running. If it is, the page shows the new data when you next return to the browser tab or refresh.
 - `npm test` runs every test.
 - Every change is saved to the database at once, so it's there after a refresh and after a restart.
-- `docs/STATUS.md` lists the prerequisites (Node.js 24 or later, uv, Google Chrome) with where to get them, and how to open a terminal in the project folder (concern 7).
+- `docs/STATUS.md` lists the prerequisites (Node.js 24 or later, uv, Google Chrome) with where to get them, and how to open a terminal in the project folder (key decision 7).
 
 ## 2. Design
 
@@ -314,7 +346,7 @@ Libraries, all popular and well-supported:
   - activities also linked to the other record keep that link, and the deleted side is set to null.
 - Flags aren't stored. A record is flagged when its organization or main contact is empty.
 - `position` orders cards within a stage. A move renumbers the cards in the columns it touches, in one transaction.
-- The stage a lost deal was lost from is the `from_stage` of its latest move to Lost. If there's none, it's New (concern 8). If it's Won, the funnel counts it up to Negotiation.
+- The stage a lost deal was lost from is the `from_stage` of its latest move to Lost. If there's none, it's New (key decision 8). If it's Won, the funnel counts it up to Negotiation.
 - Dates are stored as ISO strings, close and follow-up dates as dates only, and times in local time.
 - Nothing SQLite-only: no SQLite-specific functions, column types or SQL, so moving to Supabase's Postgres later only changes the connection.
 
@@ -438,7 +470,7 @@ The brand skill comes first. These are its rules worked into tokens.
 | Ink | Midnight `#073B4C` for text | | |
 | Muted text | `#56737D` (5.07:1 on white, 4.58:1 on the background) | | |
 
-**Stage colours** (concern 1): New Sea Green, Qualified Marigold, Proposal Coral, Negotiation Cerulean, Won Midnight, Lost slate `#9AABB1`. They're used everywhere a stage appears: the stage badges, the board's column markers, the funnel, the open pipeline bar and the bar chart's won and lost bars. Contact statuses use pale tints with Midnight text: Lead Cerulean, Qualified Marigold, Customer Sea Green.
+**Stage colours** (key decision 1): New Sea Green, Qualified Marigold, Proposal Coral, Negotiation Cerulean, Won Midnight, Lost slate `#9AABB1`. They're used everywhere a stage appears: the stage badges, the board's column markers, the funnel, the open pipeline bar and the bar chart's won and lost bars. Contact statuses use pale tints with Midnight text: Lead Cerulean, Qualified Marigold, Customer Sea Green.
 
 **Components.**
 - **Buttons:** primary is Sea Green with Midnight text. Secondary is `#E3EAEC` with Midnight text. Destructive is `#BE1E47` with white text. All are 36px tall.
@@ -459,7 +491,7 @@ The brand skill comes first. These are its rules worked into tokens.
 
 ### 2.6 Chosen design
 
-Of the three mockups in `docs/mockups/`, the owner chose **2, Midnight hero** (`2-midnight-hero.html`, screenshots `2-midnight-hero-dashboard.png` and `2-midnight-hero-pipeline.png`). The reason: its dashboard and pipeline look much richer than the other two. The app follows this mockup's layout and styling, and the rest of this spec has been updated to match. Where the mockup and this spec differ, this spec wins.
+Of the three mockups in `docs/mockups/`, the owner chose **2, Midnight hero** (`2-midnight-hero.html`, screenshots `2-midnight-hero-dashboard.png` and `2-midnight-hero-pipeline.png`). The reason: its dashboard and pipeline look much richer than the other two. The app follows this mockup's layout and styling, as this spec describes. Where the mockup and this spec differ, this spec wins.
 
 **Dashboard.**
 - **Midnight panel:**
@@ -483,7 +515,7 @@ Of the three mockups in `docs/mockups/`, the owner chose **2, Midnight hero** (`
 - **Closed columns:** cards in Won and Lost are slightly faded. Below the cards drawn, the column says how many more there are ("8 more"), and the column scrolls to show them.
 - **Probability bar:** each card's thin bar is filled to its probability in its stage colour, in slate for Lost.
 
-**Left out from the mockup.** The mockup shows a search box in the dashboard's header and on the board. The MVP doesn't include either, since the intent only asks for search on each table. They can be added later.
+**Left out from the mockup.** The mockup shows a search box in the dashboard's header and on the board. Accountable has neither, since search is on each table. They can be added later.
 
 ### 2.7 Testing
 
@@ -497,7 +529,7 @@ Of the three mockups in `docs/mockups/`, the owner chose **2, Midnight hero** (`
   - last activity, follow-up windows, and the dashboard figures, including the cumulative funnel, against hand-worked data with a fixed today;
   - the sample data: its sizes, every stage and status present, lost deals with a stage they were lost from, and every rule in 1.3 holding for it (the list in 1.6).
 - **Frontend (Vitest):** date and money formatting, reading a typed value such as `12,500`, the stage colours and probabilities, a form filling in probability and close date when a stage is picked, the board's figures worked out on the client, and the sorting of empty last activity values.
-- **End to end (Playwright Test, installed Chrome, in `e2e/`):** one test per success criterion where a browser can check it:
+- **End to end (Playwright Test, installed Chrome, in `e2e/`):** tests for everything a browser can check, including:
   - add, search, sort, edit and delete on each table;
   - refresh and restart persistence;
   - the filters;
@@ -508,18 +540,4 @@ Of the three mockups in `docs/mockups/`, the owner chose **2, Midnight hero** (`
 
   They fail on any error in the browser console. They start their own backend and frontend on ports of their own, never 8000 or 5173, with their own database, and never reuse a server that's already running. So `npm test` can run while you're using the app, and never touches your data.
 
-Success criterion 8, the walkthrough by eye with screenshots followed by the owner's sign-off, comes after the tests pass and isn't replaced by them.
-
-## 3. Success criteria cross-check
-
-| Criterion | Covered by |
-|---|---|
-| 1. One command, lands on the dashboard with sample data | 1.6, 1.7 |
-| 2. Add, find, sort, edit, delete; persistence; required fields; duplicate email; delete results; reset | 1.2, 1.3, 1.4 Tables, 1.7 |
-| 3. Filters, linked records, organization totals and timeline, contact at the deal's organization | 1.3, 1.4 Tables and record pages |
-| 4. Dragging, probabilities, Won and Lost effects, positions kept, live totals, adding in a column, late deals, same effects in the form | 1.3 Stages, 1.4 Pipeline, 2.2 position |
-| 5. Timelines, entries on both deal and contact, read-only stage entries, follow-ups on the dashboard | 1.3 Activities and follow-ups, 1.4 |
-| 6. Dashboard figures match, cumulative funnel, live updates | 1.4 Dashboard, 2.4 |
-| 7. Sharp, on brand, stunning dashboard with line, bar and pipeline visuals | 1.4 Dashboard, 2.5, 2.6 |
-| 8. Walkthrough in Chrome, then the owner signs off | 2.7 |
-| 9. Five questions within two clicks; last activity right and current | 1.3 Last activity, 1.4 table of questions, 2.4 |
+Passing tests isn't enough on its own. After the tests pass, every change is used end to end in a real browser, the way a salesperson would, with screenshots, and the owner signs it off.
