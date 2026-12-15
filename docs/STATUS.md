@@ -226,7 +226,12 @@ Your data is in `data/accountable.db`.
   - Tests: `workflows.test.mjs` checks the security settings of every workflow file, and `security-scans.test.mjs` what this one runs. 130 script tests in all. Weakening `security.yml` in eight ways was caught each time.
   - Tested: the dependency scan passes in a clean copy in 6 seconds, and fails on a known-vulnerable npm package and Python package. Both workflows pass GitHub's schema, actionlint and zizmor.
   - First run on GitHub, 2026-12-15 (commit `4f5cd4b`): green, in 1 minute 11 seconds. CodeQL scanned all three languages. It only reports, so green doesn't mean no findings.
-  - Left: go through CodeQL's findings with the owner. The weekly run starts once the file is on the fork's default branch.
+  - The weekly run starts once the file is on the fork's default branch.
+- Security test (practice 5), done 2026-12-16. The changes, results and links are in `docs/harness_engineering.md` practice 5.
+  - Five planted flaws on a throwaway branch, `make-it-fail`: a fake key, raw HTML, a shell command and a file path built from user input, and an old `lodash`. The end-of-turn and pre-commit hooks caught the first three. With the hook skipped, CI failed on those three and on `lodash`. Only CodeQL found the file path.
+  - CI stopped the fake key in 13 seconds. The branch is deleted on the machine and on the fork.
+  - CodeQL's first three findings in our own code are fixed. Two were a real but small problem: the pre-commit formatter could overwrite an edit saved while it ran (`scripts/hooks/format-staged.mjs`). The third was a loose test. 4 new script tests, 136 in all.
+  - Left: push, and check in the Security tab that the three are closed. Then make CodeQL fail the run on new high findings (GAP-10).
 
 ## Parked gaps
 
@@ -247,7 +252,7 @@ The owner parked these on 2026-12-15. Some close during the harness work. **Remi
 | GAP-07 | Coding agent rules in `AGENTS.md` | The owner's `AGENTS.md` update |
 | GAP-08 | API token in the owner's user-level agent settings | The owner |
 | GAP-09 | Agent deny list covers only `./.env` | **Narrowed** 2026-12-15: the `.env` hook covers `.env` and `.env.*`. Left: keys and database files, recommendation HR-1.4 |
-| GAP-10 | No SAST scan | **Narrowed** 2026-12-15: CodeQL runs in CI, reporting only (practice 4c). Left: going through its findings, then making it fail on new high ones |
+| GAP-10 | No SAST scan | **Narrowed** 2026-12-15: CodeQL runs in CI, reporting only (practice 4c). Its first three findings are fixed. Left: a run that shows them closed, then making it fail on new high ones |
 
 CGAP gaps are in `docs/coding/coding_applicability.md`, and GAP gaps in `docs/security/security_applicability.md`.
 

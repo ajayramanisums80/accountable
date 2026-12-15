@@ -378,6 +378,16 @@ Before any of this, create a branch for the work. Accountable's planning happene
 21. **Prove a scan can fail.** A scan that passes may not be scanning anything. List the packages it covers, then give it a package with a known vulnerability and see it refused. Listing that package in a lock file is enough, with no need to install it.
 22. **Test the tests that guard a setting.** Weaken the file on purpose, one setting at a time, and check that a test fails each time.
 
+### 2.12 Harness: security test
+
+1. **Test every security check, not just the secret scan.** Plant one flaw for each kind of check, and write down which layer should catch it before you run anything. A table of expected against actual shows both the gaps and the overlaps.
+2. **Include flaws you expect to get through.** The file path flaw passed all twelve checks, and only SAST found it. That's the evidence for having SAST at all.
+3. **Mind the order when checks stop early.** The secret scan runs first and stops the run, so a planted key hides every later result. Push the other flaws first and the key last, and let each run finish.
+4. **Use a throwaway branch, and keep the notes somewhere else.** Whatever is committed on the branch goes when it's deleted. Read any findings tied to the branch before deleting it.
+5. **A planted secret affects every branch.** The history scan reads them all, so delete the test branch in every place before pushing anything else. Use random characters that open nothing: a public push can't be fully taken back.
+6. **A report-only scan needs someone to read it.** Its run stays green whatever it finds. Agree who looks and when, or make it fail the run.
+7. **Read a scanner's findings before dismissing them.** Two findings about a file race looked academic, and turned out to mean the commit hook could overwrite an edit saved at the wrong moment. Write a test that shows the problem first; if you can't, it may be a false alarm.
+
 ## 3. Technical gotchas
 
 These applied to Accountable's stack (Node, React with Vite, Python with FastAPI and uv, SQLite, Playwright). Most carry over to similar stacks.

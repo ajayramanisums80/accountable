@@ -156,12 +156,14 @@ Rules in the coding catalog (CS-), Accountable's own rules (PR-CS-) and the work
 |---|---|---|---|---|---|
 | CEXC-01 | MS-01 | The `harness` branch | It's a one-off setup of the tooling around the code (docs layout, standards, checks, hooks, CI), done by following `docs/harness_engineering.md` step by step. That document plays the part of its intent and plan, and its security work is recorded in `docs/security/`. So it has no `docs/changes/harness/` folder. | Owner, 2026-12-15 | When `harness` is merged into `main`; the exception ends then |
 | CEXC-02 | CS-TST-04 | `frontend/src/main.tsx`, left out of the frontend coverage | It has no logic: it creates the query client with its settings and mounts the app. A unit test would only repeat it, and every end-to-end test loads it. | Owner, 2026-12-15 (the practice 3 prompt names it) | When `main.tsx` gains logic |
+| CEXC-03 | MS-03 | Two commits on the throwaway branch `make-it-fail` (`9737ad4`, `5c7e239`) | Practice 5 had to skip the hook with `--no-verify` to prove that CI catches what a skipped hook lets through. | Owner, 2026-12-15 | Ended 2026-12-16: the branch is deleted and was never merged |
 
 ## 7. Validation log
 
 | Date | Change (branch) | Catalog version | What changed | By |
 |---|---|---|---|---|
 | 2026-12-15 | `harness` | 1.0.0 | First version | Drafted by the coding agent, for the owner's review |
+| 2026-12-16 | `harness` | 1.0.0 | Practice 5, the security test: CEXC-03 added, already ended. The pre-commit formatter no longer overwrites an edit saved while it runs. | The coding agent, for the owner's review |
 | 2026-12-15 | `harness` | 1.0.0 | First green run of CI on GitHub (commit `4f5cd4b`): CS-CHK-05 Met, CGAP-02 closed. | The coding agent, for the owner's review |
 | 2026-12-15 | `harness` | 1.0.0 | Security scans added to CI (harness practice 4c): the SAST row, and the dependency scan in CI, in section 2; pip-audit locked as a dev dependency. | The coding agent, for the owner's review |
 | 2026-12-15 | `harness` | 1.0.0 | CI added (harness practice 4b): the CI row and notes in section 2; locked installs in CI; CS-CHK-05 and CGAP-02 wait only for the first green run. | The coding agent, for the owner's review |

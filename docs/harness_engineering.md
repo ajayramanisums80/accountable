@@ -50,7 +50,7 @@ A snapshot of the repo on `main` before the harness work begins (2026-12-15):
 | 2 | The repo as memory | Reorganize the docs for future changes | Agent | `Harness: reorganize the docs` |
 | 3 | Enforced standards | Write the coding standards, then add the checks | Person writes, agent wires up | `Harness: coding standards`, `Harness: npm run check` |
 | 4 | Feedback in the loop | Add the hooks, then CI, then the security scans in CI | Agent, person pushes | `Harness: hooks`, `Harness: CI and security scans` |
-| 5 | Security | Prove a leaked secret is stopped by the hook and by CI | Person | (throwaway branch) |
+| 5 | Security | Prove a leaked secret and four other flaws are stopped by the hooks or by CI | Person, agent makes the changes | (throwaway branch), then `Harness: security test` |
 | 6 | Harness discipline | Add the improvement step, then merge `harness` into `main` | Agent, person merges | `Harness: improve` |
 
 These six practices cover the six activities we agreed on:
@@ -481,6 +481,71 @@ CI is also the one place that can't be skipped: hooks can be, with `--no-verify`
 - CI failed at the secret scan;
 - the throwaway branch is gone locally and on the fork.
 
+#### What we did in this repo (2026-12-15)
+
+The course tests one thing, a fake key. We tested five, one for each kind of security check, so we'd know which layer catches what. The person made the branch, the commits and the pushes. The agent made the changes, checked each one with its tool first, and read the results.
+
+**The changes on `make-it-fail`.** None was used by the app, and none reached `harness`.
+
+| # | Change | Where | What it stands for |
+|---|---|---|---|
+| 1 | A made-up key of 32 random characters, in a comment | `frontend/src/main.tsx`, line 1 | A leaked secret |
+| 2 | A component that shows raw HTML with `dangerouslySetInnerHTML` | `frontend/src/ProofRawHtml.tsx` | Cross-site scripting |
+| 3 | A route that puts user input in a shell command | `backend/proof_shell.py` | Command injection |
+| 4 | A route that opens any file the user names | `backend/proof_path.py` | Path traversal |
+| 5 | `lodash` 4.17.20, which has a known high vulnerability | `package.json` and `package-lock.json` | A vulnerable package |
+
+**What happened, step by step**
+
+| Step | Done by | Outcome |
+|---|---|---|
+| End of the agent's turn, with all five in | The end-of-turn hook | Sent back three failures, for 1, 2 and 3 |
+| Normal commit, with all five in | Person | **Refused** in 4.15 seconds: `eslint`, `ruff` and `secrets` failed. The key was shown as `REDACTED`, with its file and line. |
+| Key taken out | Agent | Secret scans clean. The key was never committed. |
+| Push 1: flaws 2 to 5, committed with `--no-verify` | Person | [CI failed](https://github.com/ajayramanisums80/accountable/actions/runs/49644691362) in 2 minutes 59 seconds, on `eslint` and `ruff`; the other 10 checks passed. [Security scans failed](https://github.com/ajayramanisums80/accountable/actions/runs/49644691369): the dependency scan, on `lodash`. |
+| CodeQL's findings read in the Security tab | Person | Flaw 3, "Uncontrolled command line", critical. Flaw 4, "Uncontrolled data used in path expression", high. |
+| Push 2: a new fake key, committed with `--no-verify` | Person | [CI failed](https://github.com/ajayramanisums80/accountable/actions/runs/49647451208) in 13 seconds, at "Scan the git history for secrets". `npm run check` never started. |
+| `make-it-fail` deleted on the machine and on the fork | Person | Checked: gone from both, and the history scan is clean again |
+
+**Which layer caught what**
+
+| Flaw | End-of-turn hook | Pre-commit hook | CI: `npm run check` and secret scans | CI: security scans |
+|---|---|---|---|---|
+| 1. Fake key | Caught | Caught | Caught, gitleaks | Not its job |
+| 2. Raw HTML | Caught | Caught | Caught, ESLint `react/no-danger` | Not listed by CodeQL |
+| 3. Shell command | Caught | Caught | Caught, ruff `S602` | Caught, CodeQL |
+| 4. File path | Missed | Missed | Missed | **Caught, CodeQL only** |
+| 5. Old `lodash` | Missed | Missed | Missed | **Caught, dependency scan only** |
+
+**What it showed**
+- Every flaw was caught by at least one layer, and no layer caught all five. Flaws 4 and 5 are the reason step 4c exists.
+- Skipping the hook with `--no-verify` didn't get anything past CI.
+- Flaw 4 didn't fail any run, because CodeQL only reports for now. Someone has to open the Security tab to see it. GAP-10 stays open until CodeQL fails the run on new high findings.
+- CodeQL didn't list flaw 2, most likely because no user input reaches that component. ESLint flags the risky line wherever it is, so the two complement each other.
+
+**How our steps differ from the course's, and why**
+
+| Difference | Why |
+|---|---|
+| The key is pushed last, on its own | The secret scan is CI's first step, so with a key in the branch CI never reaches the other checks. |
+| Each push waits for the one before to finish | A newer push cancels the older run. |
+| The results are written on `harness`, not on `make-it-fail` | Anything committed on the throwaway branch is lost with it. |
+| CodeQL's findings are read before the branch is deleted | They belong to the branch, so they may go with it. |
+| `harness` isn't pushed until the branch is gone from both places | gitleaks scans every branch, so the key would fail CI for `harness` too. |
+
+`--no-verify` breaks MS-03, and was used for these two commits only, with the owner's approval (CEXC-03).
+
+**CodeQL's findings in our own code.** The first scan of `harness` listed three, all rated high and all in the tooling, not the app:
+
+| # | Finding | Where | What we did |
+|---|---|---|---|
+| 1, 2 | Potential file system race condition | `scripts/hooks/format-staged.mjs` | Real, though small. The commit hook read a file, formatted it, then wrote it back, so an edit saved in between was overwritten, and a file deleted in between came back. Two new tests failed and proved it. The hook now compares and writes through one open file, and leaves a file that has changed. |
+| 3 | Missing regular expression anchor | `scripts/tests/install-if-needed.test.mjs` | A false alarm: the test only checks that a message has the right link in it. It now compares the whole message, which is also a stricter test. |
+
+The next push to the fork shows whether CodeQL agrees that all three are gone.
+
+**Commit:** `Harness: security test`.
+
 ### Practice 6: Harness discipline
 
 **Goal:** the harness gets better after every change. A mistake that happens twice becomes a rule, or a check that catches it.
@@ -656,6 +721,8 @@ Copy this list into the new project's harness doc, and fill in each `[Project: .
 **Practice 5, security**
 - [ ] A fake key is refused by the hook.
 - [ ] The same key, pushed with the hook skipped, fails CI.
+- [ ] One flaw for each other security check (lint rules, dependency scan, SAST) is caught by the layer it's meant for.
+- [ ] The key is pushed last, and the results are written on the main working branch.
 - [ ] Evidence is kept.
 - [ ] The throwaway branch is deleted everywhere.
 
@@ -700,3 +767,4 @@ Fill this in when the recommendations in section 3 are reviewed.
 | 2026-12-15 | Practice 3 done: `npm run check` committed (see `docs/STATUS.md`). Practice 4: an updated prompt for step 4a, with the reasons for each change. It builds on step 3b's scripts and brings in HR-4.1 to HR-4.4. Following the owner's choices, the `.env` hook blocks shell commands that read or write `.env` but allows ones that only name it, and no hook blocks `--no-verify`, since CI will catch skipped hooks. |
 | 2026-12-15 | Practice 4, step 4a done: the hooks committed (see `docs/STATUS.md`). Step 4b, named "Feedback in the loop: CI": an updated prompt with the reasons for each change. It builds on step 3b's scripts and brings in HR-1.8 and HR-4.5 to HR-4.8: pinned actions and gitleaks, least privilege, locked installs, caches, and a run in a clean copy before the first push. |
 | 2026-12-15 | Practice 4, step 4b built, and step 4c added: the dependency scan and SAST (CodeQL) in CI, with the reasons they're in CI and not in a hook. They carry out decisions 3 and 5 in `docs/STANDARDS.md`. Both ran green on GitHub the same day: "CI" in 3 minutes 28 seconds, "Security scans" in 1 minute 11 seconds. |
+| 2026-12-16 | Practice 5 done: a fake key and four other flaws tested on `make-it-fail`, with what each layer caught. The branch is deleted in both places. CodeQL's first three findings in our own code are fixed. |

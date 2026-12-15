@@ -111,9 +111,10 @@ test("with a Node.js older than 24 it says so and where to get a newer one", (t)
   s.options.nodeVersion = "22.11.0";
   assert.equal(installIfNeeded(s.options), 1);
   assert.deepEqual(s.calls, []);
-  assert.match(s.messages.join("\n"), /Node\.js 24 or later/);
-  assert.match(s.messages.join("\n"), /22\.11\.0/);
-  assert.match(s.messages.join("\n"), /https:\/\/nodejs\.org/);
+  assert.deepEqual(s.messages, [
+    "Accountable needs Node.js 24 or later, and this computer has 22.11.0. " +
+      "Get a newer one from https://nodejs.org, then try again.",
+  ]);
 });
 
 test("a failed install says so and writes no stamp", (t) => {

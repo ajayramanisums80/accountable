@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { formatStaged, formatterFor, stagedFiles } from "../hooks/format-staged.mjs";
@@ -43,6 +43,54 @@ test("a partly staged file has its staged lines formatted, and its unstaged line
   // The unstaged change is still in the working copy, formatted, and still unstaged.
   assert.equal(read("a.ts"), "export const a = 10;\n\nexport const b = 20;\n");
   assert.match(git("diff", "a.ts"), /\+export const b = 20;/);
+});
+
+// A formatter that fixes the spacing, after something else has touched the
+// working copy, as an editor can while a real formatter runs.
+function formatterDuring(touch) {
+  return () => (_root, _path, text) => {
+    touch();
+    return Promise.resolve(text.replaceAll("   =  ", " = "));
+  };
+}
+
+test("an edit saved while the file is being formatted is kept", async (t) => {
+  const { root, git, read } = repo(t);
+  const edit = "export const a = 1;\n\nexport const b = 3; // saved during the commit\n";
+  writeFileSync(join(root, "a.ts"), "export const a   =  1;\n\nexport const b = 2;\n");
+  git("add", "a.ts");
+  const formatter = formatterDuring(() => writeFileSync(join(root, "a.ts"), edit));
+  assert.equal(await formatStaged({ root, formatter, ...quiet }), 0);
+  assert.equal(git("show", ":a.ts"), "export const a = 1;\n\nexport const b = 2;\n");
+  assert.equal(read("a.ts"), edit);
+});
+
+test("an edit saved while a partly staged file is being formatted is kept", async (t) => {
+  const { root, git, read } = repo(t);
+  const edit = "export const a = 1;\n\nexport const b = 4; // saved during the commit\n";
+  writeFileSync(join(root, "a.ts"), "export const a   =  1;\n\nexport const b = 2;\n");
+  git("add", "a.ts");
+  writeFileSync(join(root, "a.ts"), "export const a   =  1;\n\nexport const b   =  3;\n");
+  const formatter = formatterDuring(() => writeFileSync(join(root, "a.ts"), edit));
+  assert.equal(await formatStaged({ root, formatter, ...quiet }), 0);
+  assert.equal(read("a.ts"), edit);
+});
+
+test("a file deleted while it's being formatted isn't brought back", async (t) => {
+  const { root, git } = repo(t);
+  writeFileSync(join(root, "a.ts"), "export const a   =  1;\n\nexport const b = 2;\n");
+  git("add", "a.ts");
+  const formatter = formatterDuring(() => rmSync(join(root, "a.ts"), { force: true }));
+  assert.equal(await formatStaged({ root, formatter, ...quiet }), 0);
+  assert.equal(existsSync(join(root, "a.ts")), false);
+});
+
+test("formatting that makes a file shorter leaves nothing of the old text behind", async (t) => {
+  const { root, git, read } = repo(t);
+  writeFileSync(join(root, "a.ts"), `export const a   =  "caf\u00e9";${" ".repeat(200)}\n`);
+  git("add", "a.ts");
+  assert.equal(await formatStaged({ root, ...quiet }), 0);
+  assert.equal(read("a.ts"), 'export const a = "caf\u00e9";\n');
 });
 
 test("a file that doesn't parse fails, and is left as it was", async (t) => {

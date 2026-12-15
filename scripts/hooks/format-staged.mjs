@@ -4,7 +4,7 @@
 // stay out of the commit. Files Prettier ignores, and Python outside backend/,
 // are left alone, the same as npm run check.
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { closeSync, ftruncateSync, openSync, readFileSync, writeSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import * as prettier from "prettier";
@@ -58,13 +58,42 @@ function stage(root, path, text) {
   git(root, ["update-index", "--cacheinfo", `${mode},${blob},${path}`]);
 }
 
-async function formatWorkingCopy(root, path, format) {
-  const file = join(root, path);
-  if (!existsSync(file)) return;
-  const text = readFileSync(file, "utf8");
+// Runs `use` on a file, or returns null when there's no such file. It tries,
+// instead of checking first, since the file can go between a check and its use.
+function ifPresent(use) {
+  try {
+    return use();
+  } catch (err) {
+    if (err.code === "ENOENT") return null;
+    throw err;
+  }
+}
+
+function readWorkingCopy(file) {
+  return ifPresent(() => readFileSync(file, "utf8"));
+}
+
+// Formatting takes a moment, and an editor can save the file meanwhile. So
+// this compares and writes through one open file, and leaves a file that has
+// changed, or is gone, as it is.
+function writeIfUnchanged(file, before, after) {
+  const open = ifPresent(() => openSync(file, "r+"));
+  if (open === null) return;
+  try {
+    if (readFileSync(open, "utf8") !== before) return;
+    const bytes = Buffer.from(after);
+    let written = 0;
+    while (written < bytes.length) written += writeSync(open, bytes, written, bytes.length - written, written);
+    ftruncateSync(open, bytes.length);
+  } finally {
+    closeSync(open);
+  }
+}
+
+async function formatWorkingCopy(root, path, format, text) {
   try {
     const formatted = await format(root, path, text);
-    if (formatted !== text) writeFileSync(file, formatted);
+    if (formatted !== text) writeIfUnchanged(join(root, path), text, formatted);
   } catch {
     // The unstaged lines may not parse yet. They aren't being committed, so
     // the working copy is left as it is.
@@ -74,12 +103,14 @@ async function formatWorkingCopy(root, path, format) {
 // Formats one staged file. Returns true when its staged copy changed.
 async function formatOne(root, path, format) {
   const staged = git(root, ["show", `:${path}`]).toString("utf8");
-  const file = join(root, path);
-  const partlyStaged = !existsSync(file) || readFileSync(file, "utf8") !== staged;
+  const working = readWorkingCopy(join(root, path));
   const formatted = await format(root, path, staged);
   if (formatted !== staged) stage(root, path, formatted);
-  if (partlyStaged) await formatWorkingCopy(root, path, format);
-  else if (formatted !== staged) writeFileSync(file, formatted);
+  if (working === staged) {
+    if (formatted !== staged) writeIfUnchanged(join(root, path), staged, formatted);
+  } else if (working !== null) {
+    await formatWorkingCopy(root, path, format, working);
+  }
   return formatted !== staged;
 }
 
